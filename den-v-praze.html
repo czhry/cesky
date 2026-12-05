@@ -166,7 +166,6 @@ h3 { font-size: .85rem; font-weight: 400; color: var(--muted); margin: 4px 0 0; 
         <label><input type="radio" name="level" value="b1"><span>B1</span></label>
         <label><input type="radio" name="level" value="b2"><span>B2</span></label>
         <label><input type="radio" name="level" value="c1"><span>C1</span></label>
-        <label><input type="radio" name="level" value="obchod"><span data-t>Il negozio</span></label>
       </div>
     </fieldset>
     <p class="lead" id="levelLead"></p>
@@ -196,7 +195,7 @@ h3 { font-size: .85rem; font-weight: 400; color: var(--muted); margin: 4px 0 0; 
     <div class="stats">
       <div><b id="endRight">0</b><small data-t>al primo colpo</small></div>
       <div><b id="endMood"></b><small data-t>umore</small></div>
-      <div><b id="endMoney">0</b><small id="endMoneyLabel">Kč rimaste</small></div>
+      <div><b id="endMoney">0</b><small data-t>Kč rimaste</small></div>
     </div>
     <div class="block" id="errBlock">
       <h3 data-t>Da ripassare</h3>
@@ -219,11 +218,6 @@ h3 { font-size: .85rem; font-weight: 400; color: var(--muted); margin: 4px 0 0; 
 const MAX_MOOD = 5;
 const placesOf = l => [...new Set(Object.values(STORY).filter(n => (n.lvl || 'a1') === l).map(n => n.place))];
 const seenKey = l => (l === 'a1' ? 'seen' : 'seen.' + l);
-/* Nel negozio non si contano i luoghi ma i clienti. */
-const isShop = l => Boolean(LEVELS[l].customers);
-const seenAll = l => (isShop(l) ? LEVELS[l].customers : placesOf(l));
-/* Orari dei clienti del negozio, uno dopo l'altro. */
-const CLOCK = [[8, '8:15'], [9, '9:40'], [11, '11:20'], [14, '14:05'], [16, '16:30'], [17, '17:15']];
 const pickedLevel = () => document.querySelector('input[name="level"]:checked').value;
 
 const store = makeStore('denvpraze.');
@@ -254,42 +248,19 @@ function showView(id) {
 function renderHud() {
   $('mood').textContent = '♥'.repeat(game.mood) + '♡'.repeat(MAX_MOOD - game.mood);
   $('money').textContent = game.money;
-  $('money').parentElement.hidden = !LEVELS[game.level].money && !LEVELS[game.level].till;
+  $('money').parentElement.hidden = !LEVELS[game.level].money;
 }
 
 function renderSeen() {
   const l = pickedLevel();
-  const all = seenAll(l);
+  const all = placesOf(l);
   const seen = store.get(seenKey(l), []).filter(p => all.includes(p));
-  const msg = isShop(l) ? 'Clienti conosciuti finora: {a} su {b}' : 'Luoghi visti finora: {a} su {b}';
-  $('seenInfo').textContent = seen.length ? T(msg, { a: seen.length, b: all.length }) : '';
+  $('seenInfo').textContent = seen.length ? T('Luoghi visti finora: {a} su {b}', { a: seen.length, b: all.length }) : '';
 }
 
 function renderLevel() {
   $('levelLead').textContent = T(LEVELS[pickedLevel()].lead);
   renderSeen();
-}
-
-/* I clienti della giornata: prima quelli mai visti, poi gli altri, in ordine casuale. */
-function shopQueue(level) {
-  const lv = LEVELS[level];
-  if (!lv.customers) return [];
-  const seen = store.get(seenKey(level), []);
-  const fresh = shuffle(lv.customers.filter(c => !seen.includes(c)));
-  const old = shuffle(lv.customers.filter(c => seen.includes(c)));
-  return [...fresh, ...old].slice(0, lv.perDay);
-}
-
-function nextCustomer() {
-  const id = game.queue.shift();
-  if (!id) {
-    game.clock = null;
-    return LEVELS[game.level].close;
-  }
-  game.clock = CLOCK[Math.min(game.served, CLOCK.length - 1)];
-  game.served++;
-  game.places.add(id);
-  return id;
 }
 
 function startGame() {
@@ -300,7 +271,7 @@ function startGame() {
   game = {
     gender, showIt, level, logs: [], mood: 3, money: LEVELS[level].money, flags: {}, node: null, place: null,
     asked: 0, first: 0, missed: false, solved: false, pending: null,
-    errors: [], phrases: [], places: new Set(), queue: shopQueue(level), served: 0, clock: null
+    errors: [], phrases: [], places: new Set()
   };
   logEl.textContent = '';
   showView('playView');
@@ -358,7 +329,6 @@ const visible = choice => !choice.when ||
   Object.entries(choice.when).every(([k, v]) => game.flags[k] === v);
 
 function go(id) {
-  if (id === '@next') id = nextCustomer();
   if (id === null) return endGame();
   const node = STORY[id];
   game.node = node;
@@ -367,17 +337,13 @@ function go(id) {
   game.pending = null;
   game.places.add(node.place);
 
-  /* I nodi dei clienti non hanno l'ora: la prendono dal loro turno nella giornata. */
-  const time = node.time || (game.clock ? game.clock[1] : '');
-  const hour = node.hour ?? (game.clock ? game.clock[0] : 12);
-  const spot = node.cust || node.place;
-  $('where').textContent = `${time} · ${node.place}`;
-  paintSky(hour);
-  if (game.place !== spot) {
-    game.place = spot;
+  $('where').textContent = `${node.time} · ${node.place}`;
+  paintSky(node.hour);
+  if (game.place !== node.place) {
+    game.place = node.place;
     const d = document.createElement('div');
     d.className = 'divider';
-    d.textContent = `${time} · ${node.cust ? T(node.who) : node.place}`;
+    d.textContent = `${node.time} · ${node.place}`;
     logEl.append(d);
   }
   if (node.say) addLine('npc', tpl(node.say), trl(node.it), T(node.who));
@@ -443,8 +409,7 @@ function choose(c, btn) {
   if (c.log) game.logs.push(tpl(c.log));
   if (c.mood) game.mood = Math.min(MAX_MOOD, game.mood + c.mood);
   const cost = (c.pay || 0) + (node.payOnExit || 0);
-  const earn = c.earn || 0;
-  game.money += earn - cost;
+  game.money -= cost;
   renderHud();
 
   const text = answer(c);
@@ -453,8 +418,7 @@ function choose(c, btn) {
   if (!node.route) game.phrases.push({ cs: text, it: meaning });
   optionsEl.textContent = '';
   $('task').textContent = '';
-  let extra = cost ? ` ${tpl(T('Hai speso {n} Kč.', { n: cost }))}` : '';
-  if (earn) extra += ` ${tpl(T('Hai incassato {n} Kč.', { n: earn }))}`;
+  const extra = cost ? ` ${tpl(T('Hai speso {n} Kč.', { n: cost }))}` : '';
   if (c.why || extra) setTip('good', (tpl(c.why || '') + extra).trim());
   game.pending = c.next;
   nextBtn.hidden = false;
@@ -465,10 +429,9 @@ function endGame() {
   const g = game;
   game = null;
   const pct = g.first / g.asked;
-  const shop = isShop(g.level);
-  let title = shop ? 'Negoziante alle prime armi' : 'Sei sopravvissut{o|a} a Praga';
-  if (pct >= 0.9) title = shop ? '{Il re|La regina} del quartiere!' : 'Quasi {un praghese|una praghese}!';
-  else if (pct >= 0.7) title = shop ? 'Ottim{o|a} negoziante' : 'Ottim{o|a} turista';
+  let title = 'Sei sopravvissut{o|a} a Praga';
+  if (pct >= 0.9) title = 'Quasi {un praghese|una praghese}!';
+  else if (pct >= 0.7) title = 'Ottim{o|a} turista';
   const pick = s => T(s).replace(/\{([^|}]*)\|([^}]*)\}/g, (_, m, f) => (g.gender === 'm' ? m : f));
   $('endTitle').textContent = pick(title);
 
@@ -483,8 +446,7 @@ function endGame() {
   $('endRight').textContent = `${g.first}/${g.asked}`;
   $('endMood').textContent = '♥'.repeat(g.mood) || '–';
   $('endMoney').textContent = g.money;
-  $('endMoney').parentElement.hidden = !LEVELS[g.level].money && !LEVELS[g.level].till;
-  $('endMoneyLabel').textContent = T(shop ? 'Kč incassate' : 'Kč rimaste');
+  $('endMoney').parentElement.hidden = !LEVELS[g.level].money;
 
   const errList = $('errList');
   errList.textContent = '';
@@ -511,22 +473,16 @@ function endGame() {
     list.append(li);
   }
 
-  const all = seenAll(g.level);
+  const all = placesOf(g.level);
   const seen = new Set([...store.get(seenKey(g.level), []), ...g.places]);
   store.set(seenKey(g.level), [...seen].filter(p => all.includes(p)));
   const left = all.length - [...seen].filter(p => all.includes(p)).length;
-  if (shop) {
-    $('endSeen').textContent = left
-      ? T('Ti restano {n} clienti da conoscere: domani ne entreranno altri.', { n: left })
-      : T('Conosci tutti i clienti del quartiere.');
-  } else {
-    $('endSeen').textContent = left
-      ? T('Ti restano {n} luoghi da vedere: la prossima volta scegli strade diverse.', { n: left })
-      : T('Hai visto tutti i luoghi della giornata.');
-  }
+  $('endSeen').textContent = left
+    ? T('Ti restano {n} luoghi da vedere: la prossima volta scegli strade diverse.', { n: left })
+    : T('Hai visto tutti i luoghi della giornata.');
   renderSeen();
   showView('endView');
-  Punti.partita({ giuste: g.first, totale: g.asked, livello: { a1: 1, a2: 2, b1: 3, b2: 4, c1: 5, obchod: 3 }[g.level], livelli: 5 });
+  Punti.partita({ giuste: g.first, totale: g.asked, livello: { a1: 1, a2: 2, b1: 3, b2: 4, c1: 5 }[g.level], livelli: 5 });
   if (pct >= 0.7) celebrate();
   scrollTo(0, 0);
 }
