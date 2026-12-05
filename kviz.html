@@ -123,10 +123,16 @@ const ROUND = 10;
 const IDX = { it: 0, cs: 1, uk: 2 };
 
 let game = null;
-const bags = {};
+/* Il mazzo di domande non ancora uscite resta salvato: una domanda torna solo dopo tutte le altre. */
 function draw(level) {
-  if (!bags[level] || bags[level].length < ROUND) bags[level] = shuffle([...QUESTIONS[level]]);
-  return bags[level].splice(0, ROUND).map(q => ({ ...q, options: shuffle([q.a, ...q.w]) }));
+  const byKey = new Map(QUESTIONS[level].map(q => [q.q[0], q]));
+  const bags = store.get('bags', {});
+  let bag = (bags[level] || []).filter(k => byKey.has(k));
+  if (bag.length < ROUND) bag = shuffle([...byKey.keys()]);
+  const picked = bag.splice(0, ROUND);
+  bags[level] = bag;
+  store.set('bags', bags);
+  return picked.map(k => byKey.get(k)).map(q => ({ ...q, options: shuffle([q.a, ...q.w]) }));
 }
 
 function showView(id) {
