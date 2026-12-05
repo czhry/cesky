@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="it" data-game="zajmena">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Mě, mi, mně</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #dcefe6;
+  --bad-soft: #f8e1e2;
+  --focus: #2b5fab;
+  --face: #fffdf8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #21392f;
+    --bad-soft: #43282d;
+    --focus: #8fb8ee;
+    --face: #2a2e37;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startStats { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.2em; }
+.hud { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; }
+.hud b { color: var(--ink); }
+.q { margin: 0; text-align: center; }
+.q b { display: block; font: 700 1.3rem/1.3 var(--serif); }
+.q span { display: block; color: var(--muted); font-size: .9rem; margin-bottom: 6px; }
+.shown { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.page { min-width: 150px; padding: 0 0 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); text-align: center; overflow: hidden; box-shadow: var(--soft-shadow); }
+.page i { display: block; padding: 4px 10px; background: var(--accent); color: #fff; font: 600 .85rem/1.4 system-ui, sans-serif; font-style: normal; }
+.page b { display: block; font: 700 1.5rem/1.1 var(--serif); padding: 6px 16px 0; }
+.pic { font: 3rem/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.arrow { font: 700 1.4rem/1 var(--serif); color: var(--accent); }
+.shown small { color: var(--muted); }
+.explain p { margin: 4px 0 0; color: var(--muted); }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt {
+  padding: 12px 8px; border: 2px solid var(--line); background: var(--panel); color: var(--ink);
+  cursor: pointer; font: 600 1.05rem/1.25 var(--serif); touch-action: manipulation;
+}
+.opt:hover:not(:disabled) { border-color: var(--ink); }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.wrong { border-color: var(--accent); background: var(--bad-soft); }
+.opt:disabled { cursor: default; }
+.explain { background: var(--panel); border: 1px solid var(--line); border-left-width: 5px; padding: 8px 12px; }
+.explain.good { border-left-color: var(--ok); }
+.explain.bad { border-left-color: var(--accent); }
+.explain[hidden], #nextBtn[hidden] { display: none; }
+.explain p { margin: 4px 0 0; color: var(--muted); font-size: .92rem; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+.big { font: 700 2.4rem/1 var(--serif); text-align: center; margin: 0; }
+@media (max-width: 400px) {
+  .options { grid-template-columns: 1fr; }
+}
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Mě, mi, mně</h1>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Mě, mi, mně</h2>
+    <p class="lead" data-t>I pronomi personali cambiano forma con il caso: Petr mě vidí, Petr mi dal dárek, mluvili jsme o mně, Petr půjde se mnou.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile: io e tu</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio: tutte le persone, senza preposizioni</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: con le preposizioni (něj, něm, nimi)</span></label>
+      </div>
+    </fieldset>
+    <p id="startStats"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="hud"><span id="qCount"></span><span><span data-t>Punti</span>: <b id="score">0</b></span></div>
+    <p class="q"><span id="qTr"></span><b id="qCz"></b></p>
+    <div class="shown" id="shown"></div>
+    <div class="options" id="options"></div>
+    <div class="explain" id="result" hidden aria-live="polite"></div>
+    <button type="button" class="primary" id="nextBtn" hidden data-t>Avanti</button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 data-t>Risultato</h2>
+    <p class="big" id="endScore"></p>
+    <p class="lead" id="endText"></p>
+    <div class="row">
+      <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+
+
+
+
+
+<script src="data/zajmena.js"></script>
+<script>
+'use strict';
+
+const store = makeStore('zajmena.');
+const ROUND = 10;
+const OPTION_COUNT = { 1: 4, 2: 5, 3: 6 };
+/* Facile: io e tu in tutte le frasi; Medio: tutte le persone, frasi senza preposizione; Difficile: con la preposizione. */
+const ALL_FRAMES = FRAMES.map((f, i) => i);
+const LEVELS = {
+  1: { people: [0, 1], frames: ALL_FRAMES },
+  2: { people: [0, 1, 2, 3, 4, 5, 6], frames: ALL_FRAMES.filter(i => !FRAMES[i].prep) },
+  3: { people: [0, 1, 2, 3, 4, 5, 6], frames: ALL_FRAMES.filter(i => FRAMES[i].prep) }
+};
+/* also: forme che in quella frase sono giuste anche loro (Petr tebe vidí, Petr mně dal): mai come esche. */
+const alsoRight = fi => FRAMES[fi].also || [];
+const bare = f => (f.includes(' ') ? f.slice(f.lastIndexOf(' ') + 1) : f);
+
+function wrongs(fi, pi) {
+  const fr = FRAMES[fi];
+  const right = fr.forms[pi];
+  const mine = [...new Set(FRAMES.map(x => bare(x.forms[pi])))];
+  const out = [];
+  if (!fr.prep) {
+    for (const f of mine) if (f !== right && !alsoRight(fi).includes(f)) out.push(f);
+  } else {
+    for (const f of mine) if (f !== 'tě') out.push(`${fr.prep} ${f}`);
+    if (pi === 0) out.push(fr.prep === 's' ? 's mnou' : fr.prep === 'k' ? 'k mně' : `${fr.prep} mně`);
+    for (const w of PREP_WRONG[fr.prep]) {
+      const p = bare(w);
+      if ((pi === 0 && p.startsWith('m')) || ((pi === 2 || pi === 6) && /^[jn]/.test(p))) out.push(w);
+    }
+  }
+  return [...new Set(out)].filter(x => x !== right);
+}
+
+function makeQuestion(level, seen) {
+  const L = LEVELS[level];
+  for (let tries = 0; tries < 80; tries++) {
+    const fi = any(L.frames);
+    const pi = any(L.people);
+    if (seen.has(`${fi}.${pi}`)) continue;
+    const right = FRAMES[fi].forms[pi];
+    const pool = shuffle(wrongs(fi, pi));
+    /* Se mancano esche: la stessa frase con un'altra persona. */
+    const others = shuffle(FRAMES[fi].forms.filter(f => f !== right));
+    const opts = [right];
+    for (const x of [...pool, ...others]) if (opts.length < OPTION_COUNT[level] && !opts.includes(x)) opts.push(x);
+    seen.add(`${fi}.${pi}`);
+    return { fi, pi, answer: right, options: shuffle(opts) };
+  }
+  return null;
+}
+
+let game = null;
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+}
+const levelNow = () => Number(document.querySelector('input[name="level"]:checked').value);
+
+function startGame() {
+  const level = levelNow();
+  store.set('level', level);
+  const seen = new Set();
+  const qs = [];
+  while (qs.length < ROUND) {
+    const q = makeQuestion(level, seen);
+    if (q) qs.push(q);
+    if (seen.size > 60) seen.clear();
+  }
+  game = { level, qs, i: 0, score: 0, answered: false };
+  showView('playView');
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = game.qs[game.i];
+  game.answered = false;
+  $('result').hidden = true;
+  $('nextBtn').hidden = true;
+  const box = $('options');
+  box.textContent = '';
+  for (const o of q.options) {
+    const b = el('button', 'opt', o);
+    b.type = 'button';
+    b.dataset.v = o;
+    b.addEventListener('click', () => answer(b));
+    box.append(b);
+  }
+  renderTexts();
+}
+
+function answer(btn) {
+  if (game.answered) return;
+  game.answered = true;
+  const q = game.qs[game.i];
+  q.ok = btn.dataset.v === q.answer;
+  for (const b of $('options').children) {
+    b.disabled = true;
+    if (b.dataset.v === q.answer) b.classList.add('right');
+  }
+  if (q.ok) {
+    game.score++;
+    sparkle(btn);
+    sfx.good();
+  } else {
+    btn.classList.add('wrong');
+    sfx.bad();
+  }
+  $('result').hidden = false;
+  $('nextBtn').hidden = false;
+  renderTexts();
+  $('nextBtn').focus();
+}
+
+function renderTexts() {
+  if (!game || $('playView').hidden) return;
+  const q = game.qs[game.i];
+  const fr = FRAMES[q.fi];
+  const who = PEOPLE[q.pi];
+  $('qCount').textContent = T('Frase {a} di {b}', { a: game.i + 1, b: game.qs.length });
+  $('score').textContent = game.score;
+  $('qTr').textContent = '';
+  $('qCz').textContent = fr.cs.replace('___', game.answered ? q.answer : '___');
+  const shown = $('shown');
+  shown.textContent = '';
+  const card = el('div', 'page');
+  card.append(el('i', '', T('Chi?')), el('span', 'pic', who[1]), el('b', '', who[0]));
+  shown.append(card);
+  if (lang !== 'cs') shown.append(el('small', '', itUk(fr.it[q.pi], fr.uk[q.pi])));
+  if (!game.answered) return;
+  const res = $('result');
+  res.className = 'explain ' + (q.ok ? 'good' : 'bad');
+  res.textContent = '';
+  res.append(el('b', '', q.ok ? T('Giusto!') : T('No: la risposta giusta è')), ' ', el('b', '', q.answer));
+  /* Tutte le forme della persona, per confrontarle. */
+  const forms = [...new Set(FRAMES.map(f => f.forms[q.pi]))].join(' · ');
+  res.append(el('p', '', `${T('Tutte le forme di «{p}»:', { p: who[0] })} ${forms}`));
+}
+
+function nextQuestion() {
+  game.i++;
+  if (game.i < game.qs.length) return showQuestion();
+  const best = store.get('best', {});
+  const games = store.get('games', {});
+  games[game.level] = (games[game.level] || 0) + 1;
+  best[game.level] = Math.max(best[game.level] || 0, game.score);
+  store.set('best', best);
+  store.set('games', games);
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: game.score, totale: ROUND, livello: game.level });
+  if (game.score >= ROUND - 1) celebrate();
+  else sfx.level();
+}
+
+function renderEnd() {
+  if (!game || $('endView').hidden) return;
+  $('endScore').textContent = `${game.score} / ${ROUND}`;
+  const best = store.get('best', {})[game.level] || 0;
+  $('endText').textContent = `${T('{a} risposte giuste su {b}.', { a: game.score, b: ROUND })} ${T('Record di questo livello: {n} su {b}.', { n: best, b: ROUND })}`;
+}
+
+function renderStartStats() {
+  const l = levelNow();
+  const g = store.get('games', {})[l];
+  const n = store.get('best', {})[l] || 0;
+  $('startStats').textContent = g ? T('Finora: {g} partite, record {n} su {b}.', { g, n, b: ROUND }) : '';
+}
+
+function onLang() {
+  renderStartStats();
+  renderTexts();
+  renderEnd();
+}
+
+const saved = document.querySelector(`input[name="level"][value="${store.get('level', 1)}"]`);
+if (saved) saved.checked = true;
+document.querySelectorAll('input[name="level"]').forEach(i => i.addEventListener('change', renderStartStats));
+$('startBtn').addEventListener('click', startGame);
+$('nextBtn').addEventListener('click', nextQuestion);
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => { game = null; renderStartStats(); showView('startView'); });
+
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="it" data-game="den-v-praze">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Den v Praze</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --npc: #ffffff;
+  --me: #dcecf7;
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --bad-soft: #f8e1e2;
+  --ok-soft: #dcefe6;
+  --city: #3b3f4c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --npc: #2d313b;
+    --me: #2b4052;
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --bad-soft: #43282d;
+    --ok-soft: #21392f;
+    --city: #0f1116;
+  }
+}
+html, body { height: 100%; margin: 0; }
+.app {
+  height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 10px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.app.page { height: auto; min-height: 100dvh; }
+header { display: flex; align-items: center; gap: 12px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.hud { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.hud b { font-size: 1.02rem; }
+#mood { color: var(--accent); letter-spacing: 1px; }
+.sky {
+  position: relative;
+  height: 64px;
+  flex: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(var(--sky-a, #bcd9ea), var(--sky-b, #fbe7c6));
+}
+.sky svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46px; fill: var(--city); }
+.sky[hidden] { display: none; }
+#where {
+  position: absolute; left: 12px; top: 8px;
+  padding: 2px 9px; border-radius: 6px;
+  background: var(--panel); font-size: .88rem; font-weight: 600;
+}
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+#startView, #endView { justify-content: center; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+.primary[hidden] { display: none; }
+
+#log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
+.divider { text-align: center; font-size: .8rem; color: var(--muted); margin-top: 4px; }
+.msg { max-width: 86%; padding: 8px 12px; border-radius: 12px; }
+.msg .who { display: block; font-size: .74rem; color: var(--muted); }
+.msg .cs { font: 600 1.1rem/1.3 var(--serif); }
+.msg .it { display: block; font-size: .88rem; color: var(--muted); }
+.msg .it[hidden] { display: none; }
+.npc { align-self: flex-start; background: var(--npc); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
+.me { align-self: flex-end; background: var(--me); border-bottom-right-radius: 3px; }
+.tr {
+  display: block; margin-top: 2px; padding: 0; border: 0; background: none;
+  color: var(--muted); font-size: .8rem; text-decoration: underline; cursor: pointer;
+}
+.tr[hidden] { display: none; }
+#task { margin: 0; font-size: .95rem; font-weight: 600; }
+.options { display: grid; gap: 6px; }
+.opt {
+  position: relative;
+  padding: 10px 12px 10px 30px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  cursor: pointer;
+  text-align: left;
+  font: 600 1.05rem/1.25 var(--serif);
+  touch-action: manipulation;
+}
+.opt small { display: block; font: 400 .84rem/1.25 system-ui, sans-serif; color: var(--muted); }
+.opt:hover:not(:disabled) { border-color: var(--ink); }
+.opt:disabled { cursor: default; opacity: .75; }
+.opt.wrong { border-color: var(--accent); background: var(--bad-soft); opacity: 1; }
+.opt kbd { position: absolute; left: 11px; top: 12px; font: 600 .76rem/1 system-ui, sans-serif; color: var(--muted); }
+.tip {
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: .93rem;
+  border-left: 5px solid var(--line);
+  background: var(--panel);
+}
+.tip[hidden] { display: none; }
+.tip.good { border-left-color: var(--ok); }
+.tip.bad { border-left-color: var(--accent); }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stats b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+#endMood { color: var(--accent); }
+h3 { font-size: .85rem; font-weight: 400; color: var(--muted); margin: 4px 0 0; }
+.list { list-style: none; padding: 0; margin: 0; font-size: .93rem; }
+.list li { padding: 6px 0; border-top: 1px solid var(--line); }
+.list b { font-family: var(--serif); }
+.list small { display: block; color: var(--muted); }
+.block[hidden] { display: none; }
+@media (hover: none) { .opt { padding-left: 12px; } .opt kbd { display: none; } }
+@media (max-width: 420px) {
+  h1 { font-size: 1.05rem; }
+  .sky { height: 48px; }
+  .sky svg { height: 34px; }
+  .msg .cs { font-size: 1.02rem; }
+  .opt { font-size: 1rem; padding-top: 8px; padding-bottom: 8px; }
+}
+.langs { display: flex; justify-content: flex-end; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app page" id="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Den v Praze</h1>
+    <div class="hud" id="hud" hidden>
+      <span id="mood" role="img" aria-label="Umore" data-ta></span>
+      <span><b id="money">0</b> Kč</span>
+    </div>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <div class="sky" id="sky" hidden>
+    <svg viewBox="0 0 488 46" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 46V30h30v-8h26v10h34V18h8l6-14 6 14h8v14h40v-8h22v-6l8-8 8 8v6h20v12h44V22h10l7-18 7 18h10v12h36v-9h28v9h42V20h18v14h40v-10h30v22z"/>
+    </svg>
+    <span id="where"></span>
+  </div>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Una giornata a Praga</h2>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="a1" checked><span>A1</span></label>
+        <label><input type="radio" name="level" value="a2"><span>A2</span></label>
+        <label><input type="radio" name="level" value="b1"><span>B1</span></label>
+        <label><input type="radio" name="level" value="b2"><span>B2</span></label>
+        <label><input type="radio" name="level" value="c1"><span>C1</span></label>
+        <label><input type="radio" name="level" value="obchod"><span data-t>Il negozio</span></label>
+      </div>
+    </fieldset>
+    <p class="lead" id="levelLead"></p>
+    <fieldset>
+      <legend data-t>Parli di te al</legend>
+      <div class="chips">
+        <label><input type="radio" name="gender" value="m" checked><span data-t>Maschile: byl jsem</span></label>
+        <label><input type="radio" name="gender" value="f"><span data-t>Femminile: byla jsem</span></label>
+      </div>
+    </fieldset>
+    <label class="check only-tr"><input type="checkbox" id="showIt"> <span data-t>Mostra subito l'italiano</span></label>
+    <button type="button" class="primary" id="startBtn" data-t>Inizia la giornata</button>
+    <p class="lead" id="seenInfo"></p>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div id="log" aria-live="polite"></div>
+    <p id="task"></p>
+    <div class="options" id="options"></div>
+    <div class="tip" id="tip" hidden></div>
+    <button type="button" class="primary" id="nextBtn" hidden></button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <p class="lead" id="endStory"></p>
+    <div class="stats">
+      <div><b id="endRight">0</b><small data-t>al primo colpo</small></div>
+      <div><b id="endMood"></b><small data-t>umore</small></div>
+      <div><b id="endMoney">0</b><small id="endMoneyLabel">Kč rimaste</small></div>
+    </div>
+    <div class="block" id="errBlock">
+      <h3 data-t>Da ripassare</h3>
+      <ul class="list" id="errList"></ul>
+    </div>
+    <div class="block">
+      <h3 data-t>Le frasi della tua giornata</h3>
+      <ul class="list" id="phraseList"></ul>
+    </div>
+    <p class="lead" id="endSeen"></p>
+    <button type="button" class="primary" id="againBtn" data-t>Rivivi la giornata</button>
+  </section>
+</div>
+
+<script src="data/den-v-praze.js"></script>
+<script>
+'use strict';
+
+
+const MAX_MOOD = 5;
+const placesOf = l => [...new Set(Object.values(STORY).filter(n => (n.lvl || 'a1') === l).map(n => n.place))];
+const seenKey = l => (l === 'a1' ? 'seen' : 'seen.' + l);
+/* Nel negozio non si contano i luoghi ma i clienti. */
+const isShop = l => Boolean(LEVELS[l].customers);
+const seenAll = l => (isShop(l) ? LEVELS[l].customers : placesOf(l));
+/* Orari dei clienti del negozio, uno dopo l'altro. */
+const CLOCK = [[8, '8:15'], [9, '9:40'], [11, '11:20'], [14, '14:05'], [16, '16:30'], [17, '17:15']];
+const pickedLevel = () => document.querySelector('input[name="level"]:checked').value;
+
+const store = makeStore('denvpraze.');
+
+const logEl = $('log');
+const optionsEl = $('options');
+const tipEl = $('tip');
+const nextBtn = $('nextBtn');
+
+/* Partita */
+let game = null;
+
+const tpl = s => T(s || '').replace(/\{([^|}]*)\|([^}]*)\}/g, (_, m, f) => (game.gender === 'm' ? m : f));
+/* Traduzione delle battute ceche: in ceco non serve. */
+const trl = s => (lang === 'cs' ? '' : tpl(s));
+const gen = s => s.replace(/\{([^|}]*)\|([^}]*)\}/g, (_, m, f) => (game.gender === 'm' ? m : f));
+/* Testo della risposta: le risposte di comprensione stanno in TR.cs, perché la chiave è italiana. */
+const answer = c => (c.plain ? gen(TR.cs[c.t] ?? c.t) : tpl(c.t));
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  const playing = id === 'playView';
+  $('hud').hidden = !playing;
+  $('sky').hidden = !playing;
+  $('app').classList.toggle('page', !playing);
+}
+
+function renderHud() {
+  $('mood').textContent = '♥'.repeat(game.mood) + '♡'.repeat(MAX_MOOD - game.mood);
+  $('money').textContent = game.money;
+  $('money').parentElement.hidden = !LEVELS[game.level].money && !LEVELS[game.level].till;
+}
+
+function renderSeen() {
+  const l = pickedLevel();
+  const all = seenAll(l);
+  const seen = store.get(seenKey(l), []).filter(p => all.includes(p));
+  const msg = isShop(l) ? 'Clienti conosciuti finora: {a} su {b}' : 'Luoghi visti finora: {a} su {b}';
+  $('seenInfo').textContent = seen.length ? T(msg, { a: seen.length, b: all.length }) : '';
+}
+
+function renderLevel() {
+  $('levelLead').textContent = T(LEVELS[pickedLevel()].lead);
+  renderSeen();
+}
+
+/* I clienti della giornata: prima quelli mai visti, poi gli altri, in ordine casuale. */
+function shopQueue(level) {
+  const lv = LEVELS[level];
+  if (!lv.customers) return [];
+  const seen = store.get(seenKey(level), []);
+  const fresh = shuffle(lv.customers.filter(c => !seen.includes(c)));
+  const old = shuffle(lv.customers.filter(c => seen.includes(c)));
+  return [...fresh, ...old].slice(0, lv.perDay);
+}
+
+function nextCustomer() {
+  const id = game.queue.shift();
+  if (!id) {
+    game.clock = null;
+    return LEVELS[game.level].close;
+  }
+  game.clock = CLOCK[Math.min(game.served, CLOCK.length - 1)];
+  game.served++;
+  game.places.add(id);
+  return id;
+}
+
+function startGame() {
+  const gender = document.querySelector('input[name="gender"]:checked').value;
+  const showIt = $('showIt').checked;
+  const level = pickedLevel();
+  store.set('settings', { gender, showIt, level });
+  game = {
+    gender, showIt, level, logs: [], mood: 3, money: LEVELS[level].money, flags: {}, node: null, place: null,
+    asked: 0, first: 0, missed: false, solved: false, pending: null,
+    errors: [], phrases: [], places: new Set(), queue: shopQueue(level), served: 0, clock: null
+  };
+  logEl.textContent = '';
+  showView('playView');
+  renderHud();
+  go(LEVELS[level].first);
+}
+
+const SKY = [
+  [11, '#bcd9ea', '#fbe7c6'],
+  [15, '#9fcdf0', '#e6f1f7'],
+  [18, '#f6c98c', '#f7dfc2'],
+  [24, '#39406b', '#c9806f']
+];
+function paintSky(hour) {
+  const [, a, b] = SKY.find(s => hour < s[0]);
+  $('sky').style.setProperty('--sky-a', a);
+  $('sky').style.setProperty('--sky-b', b);
+}
+
+function addLine(kind, cs, it, who) {
+  const m = document.createElement('div');
+  m.className = 'msg ' + kind;
+  if (who) {
+    const w = document.createElement('span');
+    w.className = 'who';
+    w.textContent = who;
+    m.append(w);
+  }
+  const c = document.createElement('span');
+  c.className = 'cs';
+  c.textContent = cs;
+  m.append(c);
+  if (it) {
+    const t = document.createElement('span');
+    t.className = 'it';
+    t.textContent = it;
+    t.hidden = kind === 'npc' && !game.showIt;
+    m.append(t);
+    if (t.hidden) {
+      const b = document.createElement('button');
+      b.className = 'tr';
+      b.textContent = T('Traduci');
+      b.addEventListener('click', () => {
+        t.hidden = false;
+        b.hidden = true;
+      });
+      m.append(b);
+    }
+  }
+  logEl.append(m);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+const visible = choice => !choice.when ||
+  Object.entries(choice.when).every(([k, v]) => game.flags[k] === v);
+
+function go(id) {
+  if (id === '@next') id = nextCustomer();
+  if (id === null) return endGame();
+  const node = STORY[id];
+  game.node = node;
+  game.missed = false;
+  game.solved = false;
+  game.pending = null;
+  game.places.add(node.place);
+
+  /* I nodi dei clienti non hanno l'ora: la prendono dal loro turno nella giornata. */
+  const time = node.time || (game.clock ? game.clock[1] : '');
+  const hour = node.hour ?? (game.clock ? game.clock[0] : 12);
+  const spot = node.cust || node.place;
+  $('where').textContent = `${time} · ${node.place}`;
+  paintSky(hour);
+  if (game.place !== spot) {
+    game.place = spot;
+    const d = document.createElement('div');
+    d.className = 'divider';
+    d.textContent = `${time} · ${node.cust ? T(node.who) : node.place}`;
+    logEl.append(d);
+  }
+  if (node.say) addLine('npc', tpl(node.say), trl(node.it), T(node.who));
+  $('task').textContent = tpl(node.task);
+  tipEl.hidden = true;
+  nextBtn.hidden = true;
+
+  const list = node.route ? node.choices : shuffle(node.choices.filter(visible));
+  optionsEl.textContent = '';
+  list.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    const k = document.createElement('kbd');
+    k.textContent = i + 1;
+    b.append(k, answer(c));
+    if (node.route) {
+      const s = document.createElement('small');
+      s.textContent = lang === 'cs' ? (TR.cs[c.tr] || '') : tpl(c.tr);
+      b.append(s);
+    }
+    b.addEventListener('click', () => {
+      choose(c, b);
+      b.blur();
+    });
+    optionsEl.append(b);
+  });
+  if (!node.route) game.asked++;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function setTip(kind, text) {
+  tipEl.className = 'tip ' + kind;
+  tipEl.textContent = text;
+  tipEl.hidden = false;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function choose(c, btn) {
+  if (!game || game.solved) return;
+  const node = game.node;
+  if (!node.route && !c.ok) {
+    btn.classList.add('wrong');
+    btn.disabled = true;
+    if (!game.missed) {
+      game.missed = true;
+      game.mood = Math.max(0, game.mood - 1);
+      const right = node.choices.find(x => x.ok && visible(x));
+      game.errors.push({ wrong: answer(c), right: answer(right), why: tpl(c.why) });
+    }
+    setTip('bad', tpl(c.why));
+    sfx.bad();
+    renderHud();
+    return;
+  }
+
+  game.solved = true;
+  if (!node.route) {
+    if (!game.missed) game.first++;
+    sfx.good();
+    sparkle(btn);
+  }
+  if (c.set) Object.assign(game.flags, c.set);
+  if (c.log) game.logs.push(tpl(c.log));
+  if (c.mood) game.mood = Math.min(MAX_MOOD, game.mood + c.mood);
+  const cost = (c.pay || 0) + (node.payOnExit || 0);
+  const earn = c.earn || 0;
+  game.money += earn - cost;
+  renderHud();
+
+  const text = answer(c);
+  const meaning = trl(c.plain ? c.t : c.tr);
+  addLine('me', text, meaning);
+  if (!node.route) game.phrases.push({ cs: text, it: meaning });
+  optionsEl.textContent = '';
+  $('task').textContent = '';
+  let extra = cost ? ` ${tpl(T('Hai speso {n} Kč.', { n: cost }))}` : '';
+  if (earn) extra += ` ${tpl(T('Hai incassato {n} Kč.', { n: earn }))}`;
+  if (c.why || extra) setTip('good', (tpl(c.why || '') + extra).trim());
+  game.pending = c.next;
+  nextBtn.hidden = false;
+  nextBtn.textContent = T(c.next === null ? 'Fine della giornata' : 'Avanti');
+}
+
+function endGame() {
+  const g = game;
+  game = null;
+  const pct = g.first / g.asked;
+  const shop = isShop(g.level);
+  let title = shop ? 'Negoziante alle prime armi' : 'Sei sopravvissut{o|a} a Praga';
+  if (pct >= 0.9) title = shop ? '{Il re|La regina} del quartiere!' : 'Quasi {un praghese|una praghese}!';
+  else if (pct >= 0.7) title = shop ? 'Ottim{o|a} negoziante' : 'Ottim{o|a} turista';
+  const pick = s => T(s).replace(/\{([^|}]*)\|([^}]*)\}/g, (_, m, f) => (g.gender === 'm' ? m : f));
+  $('endTitle').textContent = pick(title);
+
+  if (g.level === 'a1') {
+    const m = T(g.flags.morning === 'hrad' ? 'al Castello' : 'al Museo Nazionale');
+    const l = T(g.flags.lunch === 'guláš' ? 'un gulasch al ristorante' : 'un hot dog al chiosco');
+    const a = T(g.flags.afternoon === 'lékárna' ? 'un salto in farmacia' : 'una tazza come souvenir');
+    $('endStory').textContent = T('Mattina {m}, pranzo con {l}, {a} e la sera in hospoda con Eva.', { m, l, a });
+  } else {
+    $('endStory').textContent = [T(LEVELS[g.level].recap), ...g.logs].join(' ').replace(/[.,]?$/, '.');
+  }
+  $('endRight').textContent = `${g.first}/${g.asked}`;
+  $('endMood').textContent = '♥'.repeat(g.mood) || '–';
+  $('endMoney').textContent = g.money;
+  $('endMoney').parentElement.hidden = !LEVELS[g.level].money && !LEVELS[g.level].till;
+  $('endMoneyLabel').textContent = T(shop ? 'Kč incassate' : 'Kč rimaste');
+
+  const errList = $('errList');
+  errList.textContent = '';
+  for (const e of g.errors) {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = e.right;
+    const s = document.createElement('small');
+    s.textContent = T('Avevi scelto "{w}". {y}', { w: e.wrong, y: e.why });
+    li.append(b, s);
+    errList.append(li);
+  }
+  $('errBlock').hidden = g.errors.length === 0;
+
+  const list = $('phraseList');
+  list.textContent = '';
+  for (const p of g.phrases) {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = p.cs;
+    const s = document.createElement('small');
+    s.textContent = p.it;
+    li.append(b, s);
+    list.append(li);
+  }
+
+  const all = seenAll(g.level);
+  const seen = new Set([...store.get(seenKey(g.level), []), ...g.places]);
+  store.set(seenKey(g.level), [...seen].filter(p => all.includes(p)));
+  const left = all.length - [...seen].filter(p => all.includes(p)).length;
+  if (shop) {
+    $('endSeen').textContent = left
+      ? T('Ti restano {n} clienti da conoscere: domani ne entreranno altri.', { n: left })
+      : T('Conosci tutti i clienti del quartiere.');
+  } else {
+    $('endSeen').textContent = left
+      ? T('Ti restano {n} luoghi da vedere: la prossima volta scegli strade diverse.', { n: left })
+      : T('Hai visto tutti i luoghi della giornata.');
+  }
+  renderSeen();
+  showView('endView');
+  Punti.partita({ giuste: g.first, totale: g.asked, livello: { a1: 1, a2: 2, b1: 3, b2: 4, c1: 5, obchod: 3 }[g.level], livelli: 5 });
+  if (pct >= 0.7) celebrate();
+  scrollTo(0, 0);
+}
+
+/* Eventi */
+$('startBtn').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', () => showView('startView'));
+nextBtn.addEventListener('click', () => {
+  nextBtn.blur();
+  if (game && game.solved) go(game.pending);
+});
+document.addEventListener('keydown', e => {
+  if (!game || e.repeat) return;
+  if (game.solved) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      go(game.pending);
+    }
+    return;
+  }
+  const btn = optionsEl.children[Number(e.key) - 1];
+  if (btn && !btn.disabled) {
+    e.preventDefault();
+    btn.click();
+  }
+});
+
+const saved = store.get('settings', null);
+if (saved) {
+  const r = document.querySelector(`input[name="gender"][value="${saved.gender}"]`);
+  if (r) r.checked = true;
+  $('showIt').checked = Boolean(saved.showIt);
+  const lv = document.querySelector(`input[name="level"][value="${saved.level}"]`);
+  if (lv) lv.checked = true;
+}
+document.querySelectorAll('input[name="level"]').forEach(r => r.addEventListener('change', renderLevel));
+function onLang() {
+  renderLevel();
+}
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

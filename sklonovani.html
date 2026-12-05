@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="it" data-game="sklonovani">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Skloňování</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #dcefe6;
+  --bad-soft: #f8e1e2;
+  --focus: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #21392f;
+    --bad-soft: #43282d;
+    --focus: #8fb8ee;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startStats { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.2em; }
+
+.word { text-align: center; }
+.word b { display: block; font: 700 2rem/1.1 var(--serif); }
+.word span { color: var(--muted); font-size: .92rem; }
+
+table.decl { width: 100%; border-collapse: separate; border-spacing: 5px; table-layout: fixed; }
+.decl th { font: 600 .8rem/1.1 system-ui, sans-serif; color: var(--muted); padding: 0 2px; }
+.decl thead th { text-align: left; }
+.decl th.case { width: 3.9em; text-align: left; vertical-align: middle; }
+.decl th.case b { display: block; font-size: 1.05rem; color: var(--ink); }
+.decl th.case small { display: block; font-weight: 400; font-size: .68rem; line-height: 1.15; }
+.cell {
+  width: 100%; min-height: 44px; padding: 6px 8px;
+  border: 2px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--ink);
+  font: 600 1.05rem/1.2 var(--serif);
+  text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.cell.empty { color: var(--muted); font-weight: 400; }
+.cell.given { border-style: dashed; cursor: default; }
+.cell.active { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+.cell.right { border-color: var(--ok); background: var(--ok-soft); }
+.cell.wrong { border-color: var(--accent); background: var(--bad-soft); }
+.cell s { color: var(--muted); font-weight: 400; }
+.cell .fix { color: var(--ok); }
+.cell small { display: block; font: 400 .72rem/1.2 system-ui, sans-serif; color: var(--muted); }
+.cell:disabled { cursor: default; }
+
+#prompt { margin: 0; font-size: .9rem; color: var(--muted); min-height: 1.2em; }
+.options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.opt {
+  padding: 11px 6px; border: 2px solid var(--line); background: var(--panel); color: var(--ink);
+  cursor: pointer; font: 600 1.1rem/1.2 var(--serif); touch-action: manipulation; overflow-wrap: anywhere;
+}
+.opt:hover { border-color: var(--ink); }
+.opt.picked { border-color: var(--focus); }
+.options[hidden] { display: none; }
+.explain { background: var(--panel); border: 1px solid var(--line); border-left-width: 5px; border-radius: 12px; padding: 8px 12px; }
+.explain.good { border-left-color: var(--ok); }
+.explain.bad { border-left-color: var(--accent); }
+.explain[hidden] { display: none; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+.row[hidden] { display: none; }
+@media (max-width: 420px) {
+  .options { grid-template-columns: repeat(2, 1fr); }
+  .cell { font-size: .95rem; padding: 5px 6px; }
+  .decl { border-spacing: 4px; }
+  .word b { font-size: 1.7rem; }
+}
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Skloňování</h1>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Scrivi la parola in tutti i casi</h2>
+    <p class="lead" data-t>Il nominativo singolare è già scritto. Tocca una casella e scegli la forma giusta fra sei: singolare a sinistra, plurale a destra. Alla fine controlli tutta la tabella.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile: modelli regolari</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio: altri modelli</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: parole irregolari</span></label>
+      </div>
+    </fieldset>
+    <p id="startStats"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="word"><b id="wordText"></b><span id="wordTrans" class="only-tr"></span></div>
+    <table class="decl">
+      <thead><tr><th class="case" data-t>Caso</th><th data-t>Singolare</th><th data-t>Plurale</th></tr></thead>
+      <tbody id="grid"></tbody>
+    </table>
+    <p id="prompt" aria-live="polite"></p>
+    <div class="options" id="options"></div>
+    <div class="explain" id="result" hidden aria-live="polite"></div>
+    <button type="button" class="primary" id="checkBtn" data-t>Controlla</button>
+    <div class="row" id="afterRow" hidden>
+      <button type="button" class="primary" id="nextBtn" data-t>Nuova parola</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+<script src="data/sklonovani.js"></script>
+<script>
+'use strict';
+
+const store = makeStore('sklonovani.');
+const OPTIONS = 6;
+/* Ordine delle caselle: singolare dal 2° caso, poi tutto il plurale. */
+const ORDER = [1, 2, 3, 4, 5, 6].map(c => [0, c]).concat([0, 1, 2, 3, 4, 5, 6].map(c => [1, c]));
+
+/* Errori di ortografia tipici su una forma: i/y, vocali lunghe e brevi, ě/e. */
+const LONG = { a: 'á', e: 'é', i: 'í', y: 'ý', u: 'ů', á: 'a', é: 'e', í: 'i', ý: 'y', ů: 'u' };
+const IY = { i: 'y', y: 'i', í: 'ý', ý: 'í' };
+function misspell(w) {
+  const out = new Set();
+  const at = (i, ch) => w.slice(0, i) + ch + w.slice(i + 1);
+  const from = Math.max(0, w.length - 3);
+  for (let i = w.length - 1; i >= from; i--) {
+    const ch = w[i];
+    if (IY[ch]) out.add(at(i, IY[ch]));
+    if (LONG[ch] && !(ch === 'u' && (i === 0 || 'aeiouyáéíóúůýě'.includes(w[i - 1])))) out.add(at(i, LONG[ch]));
+    if (ch === 'ě') out.add(at(i, 'e'));
+  }
+  /* Lunghezza sbagliata nella radice: klůk, pan. */
+  const v = [...w].findIndex((ch, i) => i > 0 && i < w.length - 1 && LONG[ch]);
+  if (v > 0) out.add(at(v, LONG[w[v]]));
+  out.delete(w);
+  return [...out];
+}
+
+/* Sei forme per una casella, a coppie: la giusta con un suo errore di ortografia,
+   poi altre forme vere della tabella, ognuna con un suo errore (ženy/žený, ženu/ženů, ženě/žene).
+   Così la giusta non si riconosce perché le altre le somigliano tutte. */
+function optionsFor(noun, n, c) {
+  const ok = new Set(noun.cells[n][c]);
+  const answer = noun.cells[n][c][0];
+  const used = new Set([answer]);
+  const out = [answer];
+  const add = f => { out.push(f); used.add(f); };
+  const twin = f => shuffle(misspell(f).filter(x => !ok.has(x) && !used.has(x)))[0];
+  const real = shuffle([...new Set(noun.cells.flat(2))].filter(f => !ok.has(f)));
+  const t = twin(answer);
+  if (t) {
+    add(t);
+    for (const r of real) {
+      if (out.length > OPTIONS - 2) break;
+      if (used.has(r)) continue;
+      const tr = twin(r);
+      if (tr && tr !== r) { add(r); add(tr); }
+    }
+  }
+  /* Se mancano coppie: forme vere singole, poi altri errori. */
+  for (const r of real) if (out.length < OPTIONS && !used.has(r)) add(r);
+  for (const r of [answer, ...real]) for (const f of misspell(r)) if (out.length < OPTIONS && !ok.has(f) && !used.has(f)) add(f);
+  return shuffle(out);
+}
+
+let game = null;
+const bags = {};
+
+function showView(id) {
+  for (const v of ['startView', 'playView']) $(v).hidden = v !== id;
+}
+
+function pickNoun(level) {
+  if (!bags[level] || !bags[level].length) bags[level] = shuffle(NOUNS.filter(x => x.lvl === level));
+  return bags[level].pop();
+}
+
+function startGame() {
+  const level = Number(document.querySelector('input[name="level"]:checked').value);
+  store.set('level', level);
+  const noun = pickNoun(level);
+  game = {
+    level, noun, checked: false,
+    picks: [[noun.cells[0][0][0], null, null, null, null, null, null], Array(7).fill(null)],
+    opts: {}, active: ORDER[0]
+  };
+  for (const [n, c] of ORDER) game.opts[`${n}${c}`] = optionsFor(noun, n, c);
+  $('wordText').textContent = noun.word;
+  $('result').hidden = true;
+  $('afterRow').hidden = true;
+  $('checkBtn').hidden = false;
+  $('options').hidden = false;
+  showView('playView');
+  renderGrid();
+  renderOptions();
+  onLang();
+}
+
+function renderGrid() {
+  const body = $('grid');
+  body.textContent = '';
+  for (let c = 0; c < 7; c++) {
+    const tr = el('tr');
+    const th = el('th', 'case');
+    th.append(el('b', '', `${c + 1}.`), el('small', '', CASE_Q[c]));
+    tr.append(th);
+    for (const n of [0, 1]) {
+      const td = el('td');
+      const btn = el('button', 'cell');
+      btn.type = 'button';
+      const given = n === 0 && c === 0;
+      const pick = game.picks[n][c];
+      if (given) {
+        btn.classList.add('given');
+        btn.disabled = true;
+        btn.textContent = pick;
+      } else if (game.checked) {
+        btn.disabled = true;
+        const ok = game.noun.cells[n][c];
+        if (ok.includes(pick)) {
+          btn.classList.add('right');
+          btn.textContent = pick;
+          if (ok.length > 1) btn.append(el('small', '', T('Vale anche: {a}', { a: ok.filter(f => f !== pick).join(', ') })));
+        } else {
+          btn.classList.add('wrong');
+          btn.append(el('s', '', pick), ' → ', el('b', 'fix', ok[0]));
+        }
+      } else {
+        btn.textContent = pick || '…';
+        if (!pick) btn.classList.add('empty');
+        if (game.active[0] === n && game.active[1] === c) btn.classList.add('active');
+        btn.addEventListener('click', () => {
+          game.active = [n, c];
+          renderGrid();
+          renderOptions();
+        });
+      }
+      td.append(btn);
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+}
+
+function caseLabel([n, c]) {
+  return `${c + 1}. pád, ${T(n ? 'plurale' : 'singolare')}`;
+}
+
+function renderOptions() {
+  const box = $('options');
+  box.textContent = '';
+  if (game.checked) return;
+  const [n, c] = game.active;
+  $('prompt').textContent = T('Scegli la forma per: {c}', { c: caseLabel(game.active) });
+  game.opts[`${n}${c}`].forEach(form => {
+    const b = el('button', 'opt', form);
+    b.type = 'button';
+    if (game.picks[n][c] === form) b.classList.add('picked');
+    b.addEventListener('click', () => choose(form));
+    box.append(b);
+  });
+}
+
+function choose(form) {
+  const [n, c] = game.active;
+  game.picks[n][c] = form;
+  /* Si passa alla prossima casella vuota, dopo questa. */
+  const i = ORDER.findIndex(([a, b]) => a === n && b === c);
+  const next = [...ORDER.slice(i + 1), ...ORDER.slice(0, i)].find(([a, b]) => !game.picks[a][b]);
+  if (next) game.active = next;
+  renderGrid();
+  renderOptions();
+}
+
+function check() {
+  const missing = ORDER.filter(([n, c]) => !game.picks[n][c]).length;
+  if (missing) {
+    $('prompt').textContent = T('Mancano {n} caselle.', { n: missing });
+    sfx.bad();
+    return;
+  }
+  game.checked = true;
+  const right = ORDER.filter(([n, c]) => game.noun.cells[n][c].includes(game.picks[n][c])).length;
+  const total = ORDER.length;
+  const st = store.get('stats', {});
+  const s = st[game.level] || (st[game.level] = { words: 0, right: 0, total: 0, perfect: 0 });
+  s.words++;
+  s.right += right;
+  s.total += total;
+  if (right === total) s.perfect++;
+  store.set('stats', st);
+
+  renderGrid();
+  $('options').textContent = '';
+  $('options').hidden = true;
+  $('prompt').textContent = '';
+  $('checkBtn').hidden = true;
+  $('afterRow').hidden = false;
+  const res = $('result');
+  res.hidden = false;
+  res.className = 'explain ' + (right === total ? 'good' : 'bad');
+  res.dataset.right = right;
+  renderResult();
+  Punti.partita({ giuste: right, totale: total, livello: game.level });
+  if (right === total) {
+    sfx.good();
+    celebrate();
+  } else {
+    sfx.bad();
+  }
+}
+
+function renderResult() {
+  const res = $('result');
+  if (res.hidden || !game) return;
+  const right = Number(res.dataset.right);
+  const total = ORDER.length;
+  res.textContent = '';
+  res.append(el('b', '', right === total ? T('Tutta la tabella è giusta!') : T('{a} giuste su {b}.', { a: right, b: total })));
+  if (right < total) res.append(' ', T('Le caselle rosse mostrano accanto la forma giusta.'));
+}
+
+function renderStartStats() {
+  const level = Number(document.querySelector('input[name="level"]:checked').value);
+  const s = store.get('stats', {})[level];
+  $('startStats').textContent = s && s.words
+    ? T('Finora: {w} parole, {p}% di caselle giuste, {f} tabelle perfette.', { w: s.words, p: Math.round(s.right / s.total * 100), f: s.perfect })
+    : '';
+}
+
+function onLang() {
+  renderStartStats();
+  if (!game) return;
+  $('wordTrans').textContent = trObj(game.noun);
+  renderGrid();
+  if (!game.checked) renderOptions();
+  renderResult();
+}
+
+const savedLevel = store.get('level', 1);
+const lv = document.querySelector(`input[name="level"][value="${savedLevel}"]`);
+if (lv) lv.checked = true;
+document.querySelectorAll('input[name="level"]').forEach(i => i.addEventListener('change', renderStartStats));
+$('startBtn').addEventListener('click', startGame);
+$('checkBtn').addEventListener('click', check);
+$('nextBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => {
+  game = null;
+  renderStartStats();
+  showView('startView');
+});
+
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

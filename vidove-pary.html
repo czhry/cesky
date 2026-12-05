@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="it" data-game="vidove-pary">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Vidové páry</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --back: #2b5fab;
+  --back-2: #3d72c2;
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #dcefe6;
+  --bad-soft: #f8e1e2;
+  --pick: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --back: #2c4a78;
+    --back-2: #375a90;
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #21392f;
+    --bad-soft: #43282d;
+    --pick: #8fb8ee;
+  }
+}
+html, body { height: 100%; margin: 0; }
+.app {
+  min-height: 100dvh;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 10px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.app.playing { height: 100dvh; }
+header { display: flex; align-items: center; gap: 12px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.hud { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.hud b { font-size: 1.05rem; }
+.icon[hidden] { display: none; }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+.rule {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: .94rem;
+}
+.rule p { margin: 0 0 4px; }
+.rule p:last-child { margin: 0; }
+.rule i { font-family: var(--serif); }
+.chips input:focus-visible + span { outline: 2px solid var(--pick); outline-offset: 2px; }
+
+#playView { justify-content: flex-start; }
+.board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-auto-rows: 1fr;
+  perspective: 900px;
+}
+.card {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transform-style: preserve-3d;
+  transition: transform .28s ease;
+}
+.card.up { transform: rotateY(180deg); }
+.face {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.back {
+  background: repeating-linear-gradient(45deg, var(--back), var(--back) 8px, var(--back-2) 8px, var(--back-2) 16px);
+  border: 2px solid var(--back);
+}
+.front {
+  transform: rotateY(180deg);
+  background: var(--panel);
+  border: 2px solid var(--line);
+}
+.word { font: 600 1.15rem/1.15 var(--serif); text-align: center; }
+.card.long .word { font-size: .98rem; }
+.kind { font-size: .7rem; color: var(--muted); }
+.card.pick .front { border-color: var(--pick); }
+.card.done { cursor: default; }
+.card.done .front { background: var(--ok-soft); border-color: var(--ok); }
+.card.wrong .front { background: var(--bad-soft); border-color: var(--accent); }
+.status {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left-width: 5px;
+  border-radius: 8px;
+  padding: 6px 12px;
+  min-height: 3.5em;
+  font-size: .95rem;
+}
+.status.good { border-left-color: var(--ok); }
+.status.bad { border-left-color: var(--accent); }
+.status small { display: block; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+caption { text-align: left; font-size: .85rem; color: var(--muted); padding-bottom: 4px; }
+th, td { padding: 5px 4px; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+thead th { color: var(--muted); font-size: .8rem; border-top: 0; }
+td:nth-child(-n+2) { font-family: var(--serif); }
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}
+@media (max-width: 480px) {
+  h1 { font-size: 1.05rem; }
+  .board { gap: 6px; }
+  .word { font-size: .98rem; }
+  .card.long .word { font-size: .86rem; }
+  .kind { font-size: .64rem; }
+  .face { padding: 2px; }
+}
+@media (max-width: 420px) {
+  .app.playing h1 { display: none; }
+  .app.playing .hud { margin-right: auto; }
+}
+.langs { display: flex; justify-content: flex-end; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Vidové páry</h1>
+    <div class="hud" id="hud" hidden>
+      <span><small data-t>Tempo</small> <b id="clock">0:00</b></span>
+      <span><small data-t>Mosse</small> <b id="moves">0</b></span>
+    </div>
+    <button type="button" class="icon" id="quitBtn" title="Torna al menu" aria-label="Torna al menu" data-ta hidden>✕</button>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Trova le coppie di verbi</h2>
+    <p class="lead" data-t>Quasi ogni verbo ceco ha due forme. Abbina ogni imperfettivo al suo perfettivo, il più in fretta che puoi.</p>
+    <div class="rule">
+      <p data-t><b>Imperfettivo:</b> azione in corso o ripetuta. <i>Psal jsem dopis.</i> Stavo scrivendo una lettera.</p>
+      <p data-t><b>Perfettivo:</b> azione compiuta, con un risultato. <i>Napsal jsem dopis.</i> Ho scritto la lettera.</p>
+    </div>
+    <fieldset>
+      <legend data-t>Carte</legend>
+      <div class="chips">
+        <label><input type="radio" name="mode" value="hidden" checked><span data-t>Coperte</span></label>
+        <label><input type="radio" name="mode" value="open"><span data-t>Scoperte: errore = +3 secondi</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Coppie sul tabellone</legend>
+      <div class="chips">
+        <label><input type="radio" name="size" value="6" checked><span>6</span></label>
+        <label><input type="radio" name="size" value="8"><span>8</span></label>
+        <label><input type="radio" name="size" value="10"><span>10</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Tipo di coppia</legend>
+      <div class="chips">
+        <label><input type="radio" name="group" value="all" checked><span data-t>Tutte</span></label>
+        <label><input type="radio" name="group" value="prefix"><span data-t>Con prefisso</span></label>
+        <label><input type="radio" name="group" value="suffix"><span data-t>Cambia il tema</span></label>
+        <label><input type="radio" name="group" value="irregular"><span data-t>Irregolari</span></label>
+      </div>
+    </fieldset>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="board" id="board"></div>
+    <div class="status" id="status" aria-live="polite"></div>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <p class="lead" id="endBest"></p>
+    <div class="stats">
+      <div><b id="endTime">0:00</b><small data-t>tempo</small></div>
+      <div><b id="endMoves">0</b><small data-t>mosse</small></div>
+      <div><b id="endWrong">0</b><small data-t>errori</small></div>
+    </div>
+    <table>
+      <caption data-t>Le coppie di questa partita</caption>
+      <thead><tr><th data-t>Imperfettivo</th><th data-t>Perfettivo</th><th class="only-tr" data-t>Italiano</th></tr></thead>
+      <tbody id="endPairs"></tbody>
+    </table>
+    <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+    <button type="button" class="secondary" id="menuBtn" data-t>Cambia impostazioni</button>
+  </section>
+</div>
+
+<script src="data/vidove-pary.js"></script>
+<script>
+'use strict';
+
+const PAIRS = Object.entries(GROUPS).flatMap(([group, g]) =>
+  g.list.split('\n').map(line => {
+    const [imp, perf, it, uk] = line.split('|');
+    return { imp, perf, it, uk, group };
+  })
+).map((p, id) => ({ ...p, id }));
+
+/* Traduzione nella lingua scelta: in ceco resta solo il verbo. */
+const tr = p => (lang === 'cs' ? '' : trObj(p));
+const eq = (word, p) => (tr(p) ? `${word} = ${tr(p)}` : word);
+
+const PENALTY = 3;
+const LONG_WORD = 8;
+
+const store = makeStore('vidovepary.');
+
+const boardEl = $('board');
+const statusEl = $('status');
+const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const fmt = s => {
+  const t = Math.floor(s);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+};
+
+/* Coppie: una partita dopo l'altra passano tutte, prima di ripetersi. */
+function pickPairs(group, size) {
+  const pool = group === 'all' ? PAIRS : PAIRS.filter(p => p.group === group);
+  const key = `seen.${group}`;
+  let seen = store.get(key, []);
+  let fresh = shuffle(pool.filter(p => !seen.includes(p.id)));
+  if (fresh.length < size) {
+    const rest = shuffle(pool.filter(p => seen.includes(p.id)));
+    seen = fresh.map(p => p.id);
+    fresh = [...fresh, ...rest];
+  }
+  const chosen = fresh.slice(0, size);
+  store.set(key, [...seen, ...chosen.map(p => p.id)]);
+  return chosen;
+}
+
+/* Partita */
+let game = null;
+let clockTimer = 0;
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  const playing = id === 'playView';
+  $('hud').hidden = !playing;
+  $('quitBtn').hidden = !playing;
+  $('app').classList.toggle('playing', playing);
+}
+
+function columnsFor(cards) {
+  if (innerWidth <= 480) return 3;
+  return cards === 20 ? 5 : 4;
+}
+
+function setStatus(kind, text, sub) {
+  statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  statusEl.textContent = text;
+  if (sub) {
+    const s = document.createElement('small');
+    s.textContent = sub;
+    statusEl.append(s);
+  }
+}
+
+function startGame() {
+  const mode = radio('mode');
+  const size = Number(radio('size'));
+  const group = radio('group');
+  store.set('settings', { mode, size, group });
+  const pairs = pickPairs(group, size);
+  /* Se un gruppo avesse meno coppie del richiesto, la partita deve poter finire lo stesso. */
+  const cards = shuffle(pairs.flatMap(p => [
+    { pair: p, word: p.imp, kind: 'imp' },
+    { pair: p, word: p.perf, kind: 'perf' }
+  ]));
+  game = {
+    mode, size: pairs.length, group, pairs, cards, open: [], locked: false,
+    moves: 0, wrong: 0, found: 0, penalty: 0, base: 0, startedAt: null
+  };
+  buildBoard();
+  renderClock();
+  $('moves').textContent = '0';
+  setStatus('', T(mode === 'hidden' ? 'Gira due carte: un imperfettivo e il suo perfettivo.' : 'Tocca due carte della stessa coppia.'));
+  showView('playView');
+}
+
+function buildBoard() {
+  boardEl.textContent = '';
+  boardEl.style.setProperty('--cols', columnsFor(game.cards.length));
+  game.cards.forEach((c, i) => {
+    const b = document.createElement('button');
+    const longest = Math.max(...c.word.split(' ').map(w => w.length));
+    b.className = 'card' + (longest >= LONG_WORD ? ' long' : '') + (game.mode === 'open' ? ' up' : '');
+    b.setAttribute('aria-label', game.mode === 'open' ? c.word : T('Carta {n}, coperta', { n: i + 1 }));
+    const back = document.createElement('span');
+    back.className = 'face back';
+    const front = document.createElement('span');
+    front.className = 'face front';
+    const word = document.createElement('span');
+    word.className = 'word';
+    word.textContent = c.word;
+    const kind = document.createElement('span');
+    kind.className = 'kind';
+    kind.textContent = T(c.kind === 'imp' ? 'imperfettivo' : 'perfettivo');
+    front.append(word, kind);
+    b.append(back, front);
+    b.addEventListener('click', () => flip(i));
+    c.el = b;
+    c.done = false;
+    boardEl.append(b);
+  });
+}
+
+const elapsed = () => {
+  const running = game.startedAt === null ? 0 : (performance.now() - game.startedAt) / 1000;
+  return game.base + running + game.penalty;
+};
+function renderClock() {
+  if (game) $('clock').textContent = fmt(elapsed());
+}
+function startClock() {
+  game.startedAt = performance.now();
+  clearInterval(clockTimer);
+  clockTimer = setInterval(renderClock, 200);
+}
+function stopClock() {
+  clearInterval(clockTimer);
+  if (game && game.startedAt !== null) {
+    game.base += (performance.now() - game.startedAt) / 1000;
+    game.startedAt = null;
+  }
+}
+
+function flip(i) {
+  if (!game || game.locked) return;
+  const c = game.cards[i];
+  if (c.done || game.open.includes(c)) return;
+  if (game.startedAt === null) startClock();
+  c.el.classList.add('up', 'pick');
+  if (game.mode === 'hidden') c.el.setAttribute('aria-label', c.word);
+  game.open.push(c);
+  if (game.open.length < 2) return;
+
+  game.moves++;
+  $('moves').textContent = game.moves;
+  const [a, b] = game.open;
+  if (a.pair === b.pair) matched(a, b);
+  else mismatch(a, b);
+}
+
+function matched(a, b) {
+  for (const c of [a, b]) {
+    c.done = true;
+    c.el.classList.remove('pick');
+    c.el.classList.add('done');
+    c.el.setAttribute('aria-disabled', 'true');
+  }
+  game.open = [];
+  game.found++;
+  const p = a.pair;
+  setStatus('good', eq(`${p.imp} → ${p.perf}`, p), T(GROUPS[p.group].note));
+  if (game.found === game.size) {
+    Punti.partita({ giuste: game.size, livello: { 6: 1, 8: 2, 10: 3 }[game.size] || 2, perfetta: game.wrong === 0 });
+    celebrate();
+    stopClock();
+    renderClock();
+    game.locked = true;
+    const g = game;
+    setTimeout(() => { if (game === g) endGame(); }, 1100);
+  } else {
+    sfx.good();
+    sparkle(b.el);
+  }
+}
+
+function mismatch(a, b) {
+  game.wrong++;
+  game.locked = true;
+  sfx.bad();
+  const open = game.mode === 'open';
+  if (open) {
+    game.penalty += PENALTY;
+    renderClock();
+  }
+  for (const c of [a, b]) c.el.classList.add('wrong');
+  const sub = a.kind === b.kind
+    ? T(a.kind === 'imp' ? 'Sono entrambi imperfettivi: una coppia ne ha uno per tipo.' : 'Sono entrambi perfettivi: una coppia ne ha uno per tipo.')
+    : (open ? T('+{n} secondi', { n: PENALTY }) : T('Non sono la stessa coppia.'));
+  setStatus('bad', `${eq(a.word, a.pair)} · ${eq(b.word, b.pair)}`, sub);
+  const g = game;
+  setTimeout(() => {
+    if (game !== g) return;
+    for (const c of [a, b]) {
+      c.el.classList.remove('wrong', 'pick');
+      if (!open) {
+        c.el.classList.remove('up');
+        c.el.setAttribute('aria-label', T('Carta coperta'));
+      }
+    }
+    game.open = [];
+    game.locked = false;
+  }, open ? 600 : 1300);
+}
+
+function endGame() {
+  if (!game) return;
+  const g = game;
+  const time = elapsed();
+  game = null;
+  const key = `best.${g.mode}.${g.size}.${g.group}`;
+  const best = store.get(key, null);
+  const record = best === null || time < best;
+  if (record) store.set(key, time);
+  $('endTitle').textContent = T(record ? 'Nuovo record!' : 'Tutte le coppie trovate');
+  $('endBest').textContent = T('Tempo migliore con queste impostazioni: {t}', { t: fmt(record ? time : best) });
+  $('endTime').textContent = fmt(time);
+  $('endMoves').textContent = g.moves;
+  $('endWrong').textContent = g.wrong;
+  const body = $('endPairs');
+  body.textContent = '';
+  for (const p of g.pairs) {
+    const row = document.createElement('tr');
+    for (const text of [p.imp, p.perf, ...(tr(p) ? [tr(p)] : [])]) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      row.append(td);
+    }
+    body.append(row);
+  }
+  showView('endView');
+}
+
+function onLang() { /* il testo della partita si scrive quando serve */ }
+
+/* Eventi */
+$('startBtn').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', startGame);
+$('menuBtn').addEventListener('click', () => showView('startView'));
+$('quitBtn').addEventListener('click', () => {
+  stopClock();
+  game = null;
+  showView('startView');
+});
+/* Il tempo si ferma se cambi scheda. */
+document.addEventListener('visibilitychange', () => {
+  if (!game || game.found === game.size) return;
+  if (document.hidden) stopClock();
+  else if (game.moves > 0 || game.open.length) startClock();
+});
+addEventListener('resize', () => {
+  if (game) boardEl.style.setProperty('--cols', columnsFor(game.cards.length));
+});
+
+const saved = store.get('settings', null);
+if (saved) {
+  for (const [name, value] of [['mode', saved.mode], ['size', saved.size], ['group', saved.group]]) {
+    const r = document.querySelector(`input[name="${name}"][value="${value}"]`);
+    if (r) r.checked = true;
+  }
+}
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

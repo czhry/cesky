@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="it" data-game="ten-ta-to">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Jaký? Jaká? Jaké?</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --sky-a: #e3ecf2;
+  --sky-b: #f7efe0;
+  --ground: #8a6f52;
+  --tile: #fffdf8;
+  --adj: #f3ecff;
+  --adj-line: #8a6bc4;
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --sel: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sky-a: #1d2431;
+    --sky-b: #262a33;
+    --ground: #6e5a45;
+    --tile: #2d313b;
+    --adj: #352f45;
+    --adj-line: #b49ae6;
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --sel: #8fb8ee;
+  }
+}
+html, body { height: 100%; margin: 0; }
+.app {
+  height: 100dvh;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 10px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0; margin-right: auto; }
+.hud { display: flex; align-items: center; gap: 14px; font-variant-numeric: tabular-nums; }
+.hud b { font-size: 1.05rem; }
+#lives { color: var(--accent); letter-spacing: 2px; min-width: 3.4em; }
+.icon {
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: 8px; height: 34px; min-width: 34px; padding: 0 8px; cursor: pointer; font-size: .95rem;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 260px;
+  border: 1px solid var(--line);
+  border-bottom: 8px solid var(--ground);
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(var(--sky-a), var(--sky-b));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+#line line { stroke: var(--sel); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 8; }
+.tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 48px;
+  box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--tile);
+  border: 2px solid var(--line);
+  font: 600 1.25rem/1.1 var(--serif);
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgb(0 0 0 / .14);
+  cursor: pointer;
+  will-change: transform;
+  z-index: 2;
+}
+.tile.adj { background: var(--adj); border-color: var(--adj-line); border-style: dashed; font-style: italic; }
+.tile small {
+  display: block;
+  font: 400 .74rem/1.2 system-ui, sans-serif;
+  font-style: normal;
+  color: var(--muted);
+}
+.tile.floor { transition: transform .25s ease; }
+.tile.sel { border-color: var(--sel); border-style: solid; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sel) 35%, transparent), 0 3px 10px rgb(0 0 0 / .2); }
+.tile.good { border-color: var(--ok); opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+.tile.bad { border-color: var(--accent); animation: shake .4s ease; }
+@keyframes shake {
+  0%, 100% { translate: 0; }
+  25% { translate: -5px; }
+  75% { translate: 5px; }
+}
+.banner {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font: 700 2.2rem/1 var(--serif);
+  color: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+}
+.banner.show { animation: flash 1.2s ease; }
+@keyframes flash {
+  0% { opacity: 0; transform: scale(.92); }
+  20%, 70% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+.overlay {
+  position: absolute; inset: 0;
+  display: flex;
+  padding: 16px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  z-index: 5;
+  touch-action: auto;
+}
+.overlay[hidden] { display: none; }
+.card { margin: auto; width: 100%; max-width: 460px; }
+.card h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0 0 6px; }
+.card p { margin: 0 0 12px; color: var(--muted); }
+fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+legend { padding: 0; margin-bottom: 4px; font-size: .85rem; color: var(--muted); }
+.seg { display: flex; flex-direction: column; gap: 6px; }
+.seg label { cursor: pointer; }
+.seg input { position: absolute; opacity: 0; }
+.seg span {
+  display: block; text-align: center; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: .92rem;
+}
+.seg input:checked + span { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.seg input:focus-visible + span { outline: 2px solid var(--sel); outline-offset: 2px; }
+.check { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; font-size: .92rem; cursor: pointer; }
+.primary, .secondary {
+  width: 100%; padding: 12px; border-radius: 10px; font-family: inherit; font-size: 1.05rem; font-weight: 600; cursor: pointer;
+}
+.secondary { background: var(--panel); color: var(--ink); border: 1px solid var(--line); margin-top: 8px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; text-align: center; }
+#mistakes { list-style: none; padding: 0; margin: 0 0 12px; max-height: 190px; overflow-y: auto; font-size: .92rem; }
+#mistakes small { display: block; color: var(--muted); }
+#mistakes li { margin-bottom: 6px; }
+.feedback {
+  min-height: 3.1em;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left-width: 5px;
+  font-size: .95rem;
+}
+.feedback.good { border-left-color: var(--ok); }
+.feedback.bad { border-left-color: var(--accent); }
+.feedback small { display: block; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .banner.show { animation-duration: .01s; }
+  .tile.good, .tile.floor { transition: none; }
+  .tile.bad { animation: none; }
+}
+@media (max-width: 600px) {
+  .app:has(.overlay:not([hidden])) .feedback { display: none; }
+}
+@media (max-width: 420px) {
+  h1 { display: none; }
+  header { flex-wrap: nowrap; }
+  .hud { gap: 10px; margin-right: auto; }
+  .tile { font-size: 1.1rem; padding: 0 10px; height: 44px; }
+}
+.langs { display: flex; justify-content: flex-end; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Jaký? Jaká? Jaké?</h1>
+    <div class="hud">
+      <span id="lives" role="img" aria-label="Vite" data-ta>♥♥♥</span>
+      <span><small data-t>Punti</small> <b id="score">0</b></span>
+      <span><small data-t>Livello</small> <b id="level">1</b></span>
+    </div>
+    <button type="button" class="icon" id="pauseBtn" title="Pausa" aria-label="Pausa" data-ta>❚❚</button>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <svg id="line" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" visibility="hidden"></line></svg>
+    <div class="banner" id="banner"></div>
+
+    <section class="overlay" id="startView">
+      <div class="card">
+        <div class="langs" id="langs" role="group" aria-label="Language"></div>
+        <h2 data-t>Collega l'aggettivo al suo nome</h2>
+        <p data-t>Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata costa una vita, e ne hai 3.</p>
+
+        <fieldset>
+          <legend data-t>Difficoltà</legend>
+          <div class="seg">
+            <label><input type="radio" name="diff" value="1" checked><span data-t>Facile: conta solo il genere</span></label>
+            <label><input type="radio" name="diff" value="2"><span data-t>Medio: più parole, più veloci</span></label>
+            <label><input type="radio" name="diff" value="3"><span data-t>Difficile: conta anche il significato</span></label>
+          </div>
+        </fieldset>
+        <p data-t>Al livello difficile la coppia deve anche avere senso: smutná smrt va bene, hezká smrt no.</p>
+
+        <label class="check only-tr"><input type="checkbox" id="showTrans" checked> <span data-t>Mostra la traduzione sulle parole</span></label>
+
+        <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="pauseView" hidden>
+      <div class="card">
+        <h2 data-t>Pausa</h2>
+        <p data-t>Le parole ti aspettano.</p>
+        <button type="button" class="primary" id="resumeBtn" data-t>Riprendi</button>
+        <button type="button" class="secondary" id="quitBtn" data-t>Termina partita</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="endView" hidden>
+      <div class="card">
+        <h2 id="endTitle">Partita finita</h2>
+        <p id="endBest"></p>
+        <div class="stats">
+          <div><b id="endScore">0</b><small data-t>punti</small></div>
+          <div><b id="endLevel">1</b><small data-t>livello</small></div>
+          <div><b id="endPairs">0</b><small data-t>coppie</small></div>
+        </div>
+        <ul id="mistakes"></ul>
+        <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+        <button type="button" class="secondary" id="menuBtn" data-t>Cambia impostazioni</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+</div>
+
+<script src="data/ten-ta-to.js"></script>
+<script>
+'use strict';
+
+const END = { m: 'ý', f: 'á', n: 'é' };
+const GENDER = { m: 'maschile', f: 'femminile', n: 'neutro' };
+const ADJ_RULE = {
+  m: "Al maschile l'aggettivo finisce in -ý.",
+  f: "Al femminile l'aggettivo finisce in -á.",
+  n: "Al neutro l'aggettivo finisce in -é."
+};
+const VOWELS = 'aeiouyáéíóúůýě';
+const base = g => (g === 'ma' || g === 'mi') ? 'm' : g;
+
+/* I nomi del gioco: genere e traduzioni da WORDS, tipo da KINDS. */
+const BY_WORD = {};
+for (const g of Object.keys(WORDS)) {
+  for (const line of WORDS[g].split('\n')) {
+    const [word, it, uk, note] = line.split('|');
+    BY_WORD[word] = { word, it, uk, note, g };
+  }
+}
+const NOUNS = Object.entries(KINDS).flatMap(([k, list]) => list.split(' ').map(w => ({ ...BY_WORD[w], k })));
+const ADJS = ADJ.map(([root, it, uk, kinds]) => ({ root, it, uk, kinds }));
+const form = (adj, g) => adj.root + END[base(g)];
+const fits = (adj, noun) => adj.kinds.includes(noun.k);
+
+/* Traduzione nella lingua scelta (in ceco nessuna). */
+const tr = o => (lang === 'cs' ? '' : trObj(o));
+
+function explain(w) {
+  if (w.note) return T(w.note);
+  const s = w.word.toLowerCase();
+  const last = s.slice(-1);
+  const b = base(w.g);
+  if (b === 'm') {
+    if (!VOWELS.includes(last)) {
+      if (w.g === 'ma') return T('Finisce in consonante ed è una persona o un animale: maschile animato.');
+      if (w.g === 'mi') return T('Finisce in consonante ed è una cosa: maschile inanimato.');
+      return T('Finisce in consonante: tipico del maschile.');
+    }
+    return T('Maschile nonostante la desinenza: da memorizzare.');
+  }
+  if (b === 'f') {
+    if (last === 'a') return T('Finisce in -a: tipico del femminile.');
+    if (last === 'e' || last === 'ě') return T('Finisce in -e/-ě: spesso femminile.');
+    if (s.endsWith('ost')) return T('Le parole in -ost sono femminili.');
+    return T('Femminile anche se finisce in consonante: da memorizzare.');
+  }
+  if (s.endsWith('um')) return T('Le parole in -um sono neutre.');
+  if (last === 'o') return T('Finisce in -o: tipico del neutro.');
+  if (last === 'í') return T('Finisce in -í: tipico del neutro.');
+  if (s.endsWith('iště') || s.endsWith('ště')) return T('Le parole in -iště sono neutre.');
+  if (last === 'e' || last === 'ě') return T('Neutro in -e/-ě: da memorizzare, molte parole così sono femminili.');
+  return T('Neutro: da memorizzare.');
+}
+
+/* Difficoltà: secondi per cadere dall'alto a terra, secondi fra due parole, punti. */
+const MODES = {
+  1: { fall: 15, gap: 1.4, minGap: 0.7, sameRoot: true, meaning: false, mult: 1 },
+  2: { fall: 12, gap: 1.1, minGap: 0.55, sameRoot: false, meaning: false, mult: 1.5 },
+  3: { fall: 13, gap: 1.1, minGap: 0.55, sameRoot: false, meaning: true, mult: 2 }
+};
+const PAIRS_PER_LEVEL = 8;
+const GAP_X = 4;
+
+const store = makeStore('tentato.');
+const ui = {
+  stage: $('stage'), banner: $('banner'), lives: $('lives'), score: $('score'), level: $('level'),
+  feedback: $('feedback'), startView: $('startView'), pauseView: $('pauseView'), endView: $('endView'),
+  showTrans: $('showTrans'), pauseBtn: $('pauseBtn'), mistakes: $('mistakes'), line: document.querySelector('#line line')
+};
+
+const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const settings = () => ({ diff: Number(radio('diff')), showTrans: ui.showTrans.checked });
+function restoreSettings() {
+  const s = store.get('pairs', null);
+  if (!s) return;
+  const d = document.querySelector(`input[name="diff"][value="${s.diff}"]`);
+  if (d) d.checked = true;
+  ui.showTrans.checked = s.showTrans !== false;
+}
+
+/* Stato di gioco */
+let game = null;
+let stageW = ui.stage.clientWidth;
+let stageH = ui.stage.clientHeight;
+/* Se il campo cambia misura (per esempio il messaggio sotto va a capo), la pila resta appoggiata sul fondo. */
+new ResizeObserver(() => {
+  stageW = ui.stage.clientWidth;
+  stageH = ui.stage.clientHeight;
+  if (!game) return;
+  for (const o of game.items) {
+    o.x = Math.max(6, Math.min(o.x, stageW - o.w - 6));
+    if (o.state === 'floor') o.y = rowY(o.row);
+    place(o);
+  }
+}).observe(ui.stage);
+
+const fallSeconds = () => Math.max(5, game.mode.fall - 0.9 * (game.level - 1));
+const spawnGap = () => Math.max(game.mode.minGap, game.mode.gap - 0.13 * (game.level - 1));
+const rowH = () => (game.tileH || 48) + 4;
+/* Si perde quando la pila arriva in cima al campo. */
+const maxRows = () => Math.max(2, Math.floor((stageH - 8) / rowH()));
+
+/* Per ogni nome cadono tre aggettivi, uno per genere: solo uno va bene.
+   Al facile è lo stesso aggettivo in tre forme (hezký, hezká, hezké), poi tre aggettivi diversi.
+   Al difficile c'è anche una trappola: un aggettivo del genere giusto che con quel nome non ha senso. */
+function refill() {
+  /* Ogni nome porta tre aggettivi ma ne usa uno: se sul campo ce ne sono già molti in più,
+     arriva solo un nome che si può abbinare a uno di loro (la scelta resta, la partita resta giocabile). */
+  const onField = game.items.concat(game.queue.map(t => ({ t })));
+  const adjs = onField.filter(o => o.t.type === 'adj').map(o => o.t);
+  const nouns = onField.filter(o => o.t.type === 'noun').length;
+  if (adjs.length >= nouns + 6) {
+    const a = any(adjs);
+    const fit = NOUNS.filter(w => base(w.g) === a.g && fits(a.adj, w));
+    if (fit.length) {
+      game.queue.push({ type: 'noun', w: any(fit) });
+      return;
+    }
+  }
+  const n = any(NOUNS);
+  const g = base(n.g);
+  const right = any(ADJS.filter(a => fits(a, n)));
+  const group = [{ type: 'noun', w: n }];
+  const used = new Set([right.root]);
+  for (const x of ['m', 'f', 'n']) {
+    let adj = right;
+    if (x !== g && !game.mode.sameRoot) {
+      adj = any(ADJS.filter(a => !used.has(a.root)));
+      used.add(adj.root);
+    }
+    group.push({ type: 'adj', adj, g: x });
+  }
+  if (game.mode.meaning) {
+    const trap = ADJS.filter(a => !fits(a, n) && !used.has(a.root));
+    if (trap.length) group.push({ type: 'adj', adj: any(trap), g });
+  }
+  game.queue.push(...shuffle(group));
+}
+
+function startGame() {
+  const s = settings();
+  store.set('pairs', s);
+  clearTiles();
+  game = {
+    s, mode: MODES[s.diff], queue: [], items: [], sel: null, drag: null,
+    lives: 3, score: 0, level: 1, streak: 0, pairs: 0, errors: [],
+    spawnIn: 0, paused: false, ending: false, lastX: -999, lastT: performance.now(), tileH: 0
+  };
+  renderHud();
+  setFeedback('', hint());
+  showView(null);
+  schedule();
+}
+
+function hint() {
+  return matchMedia('(hover: none)').matches
+    ? T("Tocca un aggettivo e poi un nome, oppure trascina dall'uno all'altro.")
+    : T("Tocca un aggettivo e poi un nome, oppure trascina dall'uno all'altro. P mette in pausa.");
+}
+
+function clearTiles() {
+  ui.stage.querySelectorAll('.tile').forEach(t => t.remove());
+  ui.line.setAttribute('visibility', 'hidden');
+}
+function showView(id) {
+  for (const v of ['startView', 'pauseView', 'endView']) ui[v].hidden = v !== id;
+}
+function renderHud() {
+  ui.lives.textContent = '♥'.repeat(game.lives) + '♡'.repeat(3 - game.lives);
+  ui.score.textContent = game.score;
+  ui.level.textContent = game.level;
+}
+function setFeedback(kind, text, sub) {
+  ui.feedback.className = 'feedback' + (kind ? ' ' + kind : '');
+  ui.feedback.textContent = text;
+  if (sub) ui.feedback.append(el('small', '', sub));
+}
+
+/* Le tessere */
+function spawn() {
+  if (!game.queue.length) refill();
+  const t = game.queue.shift();
+  const node = el('div', 'tile' + (t.type === 'adj' ? ' adj' : ''));
+  const word = t.type === 'adj' ? form(t.adj, t.g) : t.w.word;
+  node.append(word);
+  const sub = t.type === 'adj' ? tr(t.adj) : tr(t.w);
+  if (game.s.showTrans && sub) node.append(el('small', '', sub));
+  ui.stage.append(node);
+  const w = node.offsetWidth;
+  game.tileH = node.offsetHeight;
+  let x;
+  let tries = 0;
+  do { x = 6 + Math.random() * Math.max(0, stageW - w - 12); } while (Math.abs(x - game.lastX) < w * 0.6 && ++tries < 12);
+  game.lastX = x;
+  const item = { t, node, word, x, y: -game.tileH, w, state: 'fall', row: -1 };
+  node.item = item;
+  game.items.push(item);
+  place(item);
+}
+
+function place(item) {
+  item.node.style.transform = `translate(${Math.round(item.x)}px, ${Math.round(item.y)}px)`;
+}
+
+const overlaps = (a, x, w) => a.x < x + w + GAP_X && x < a.x + a.w + GAP_X;
+/* La cima della colonna sotto una tessera: la riga sopra la parola più alta che le sta sotto.
+   Così una parola che cade si ferma sopra le altre e non ci passa attraverso. */
+function columnTop(x, w, except, below = Infinity) {
+  let r = 0;
+  for (const o of game.items) {
+    if (o !== except && o.state === 'floor' && o.row < below && o.x < x + w && x < o.x + o.w) r = Math.max(r, o.row + 1);
+  }
+  return r;
+}
+const landingRow = item => columnTop(item.x, item.w, item);
+const rowY = r => stageH - rowH() * (r + 1);
+
+/* Una parola che sta cadendo è già scesa sotto la cima di quella riga: lì non si scivola. */
+const fallingOver = (x, w, r) => game.items.some(f => f.state === 'fall' && overlaps(f, x, w) && f.y + rowH() > rowY(r));
+
+/* Appoggiata, la parola scivola giù di lato come la sabbia, un gradino alla volta,
+   se accanto c'è un posto più basso con niente sopra: le righe in basso si riempiono prima. */
+function slide(item) {
+  while (item.row > 0) {
+    const r = item.row - 1;
+    const xs = [6, stageW - item.w - 6];
+    for (const o of game.items) {
+      if (o === item || o.state !== 'floor' || o.row !== r) continue;
+      xs.push(o.x + o.w + GAP_X + 1, o.x - item.w - GAP_X - 1);
+    }
+    const ok = xs.filter(x => x >= 6 && x <= stageW - item.w - 6 && Math.abs(x - item.x) <= item.w &&
+      columnTop(x, item.w, item) <= r && !fallingOver(x, item.w, r));
+    if (!ok.length) return;
+    const x = ok.reduce((p, q) => (Math.abs(q - item.x) < Math.abs(p - item.x) ? q : p));
+    item.x = x;
+    item.row = columnTop(x, item.w, item);
+  }
+}
+function land(item, r) {
+  item.state = 'floor';
+  item.row = r;
+  slide(item);
+  item.y = rowY(item.row);
+  item.node.classList.add('floor');
+}
+
+/* Quando una coppia sparisce, le parole sopra cadono nella loro colonna e poi scivolano. */
+function settle() {
+  const floor = game.items.filter(o => o.state === 'floor').sort((p, q) => p.row - q.row);
+  for (const o of floor) {
+    /* Conta solo quello che sta sotto: le parole sopra non la reggono. */
+    const top = columnTop(o.x, o.w, o, o.row);
+    if (top >= o.row) continue;
+    o.row = top;
+    slide(o);
+    o.y = rowY(o.row);
+    place(o);
+  }
+}
+
+let rafId = 0;
+function schedule() {
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
+}
+
+function loop(now) {
+  if (!game) return;
+  const dt = Math.min(0.05, (now - game.lastT) / 1000);
+  game.lastT = now;
+  if (game.paused || game.ending) return;
+  const speed = stageH / fallSeconds();
+  for (const it of game.items) {
+    if (it.state !== 'fall') continue;
+    it.y += speed * dt;
+    const r = landingRow(it);
+    if (r >= maxRows()) {
+      if (it.y >= rowY(maxRows() - 1) - rowH()) return overflow(it);
+    } else if (it.y >= rowY(r)) {
+      land(it, r);
+    }
+    place(it);
+  }
+  if (game.drag) drawLine();
+  game.spawnIn -= dt;
+  const falling = game.items.filter(it => it.state === 'fall').length;
+  if (game.spawnIn <= 0 && falling < 14 + game.level) {
+    spawn();
+    game.spawnIn = spawnGap();
+  }
+  schedule();
+}
+
+/* Collegare */
+function select(item) {
+  if (game.sel) game.sel.node.classList.remove('sel');
+  game.sel = item;
+  if (item) item.node.classList.add('sel');
+}
+const center = it => ({ x: it.x + it.w / 2, y: it.y + (game.tileH || 48) / 2 });
+function drawLine() {
+  if (!game.sel) return;
+  const a = center(game.sel);
+  ui.line.setAttribute('x1', a.x);
+  ui.line.setAttribute('y1', a.y);
+  ui.line.setAttribute('x2', game.drag.x);
+  ui.line.setAttribute('y2', game.drag.y);
+  ui.line.setAttribute('visibility', 'visible');
+}
+function stopDrag() {
+  if (game) game.drag = null;
+  ui.line.setAttribute('visibility', 'hidden');
+}
+function tileAt(e) {
+  const node = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile');
+  return node && node.item && game.items.includes(node.item) ? node.item : null;
+}
+function stagePoint(e) {
+  const r = ui.stage.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+ui.stage.addEventListener('pointerdown', e => {
+  if (!game || game.paused || game.ending || e.target.closest('.overlay')) return;
+  const it = tileAt(e);
+  if (!it) {
+    select(null);
+    return;
+  }
+  if (game.sel && game.sel !== it) {
+    connect(game.sel, it);
+    return;
+  }
+  select(it);
+  game.drag = stagePoint(e);
+  ui.stage.setPointerCapture(e.pointerId);
+});
+ui.stage.addEventListener('pointermove', e => {
+  if (!game || !game.drag) return;
+  game.drag = stagePoint(e);
+  drawLine();
+});
+ui.stage.addEventListener('pointerup', e => {
+  if (!game || !game.drag) return;
+  const it = tileAt(e);
+  stopDrag();
+  if (it && game.sel && it !== game.sel) connect(game.sel, it);
+});
+ui.stage.addEventListener('pointercancel', () => stopDrag());
+
+function connect(a, b) {
+  stopDrag();
+  select(null);
+  if (a.t.type === b.t.type) {
+    setFeedback('', T('Collega un aggettivo con un nome.'));
+    return;
+  }
+  const [adjIt, nounIt] = a.t.type === 'adj' ? [a, b] : [b, a];
+  const adj = adjIt.t;
+  const noun = nounIt.t.w;
+  const pair = `${adjIt.word} ${noun.word}`;
+  const both = tr(noun) ? `${tr(adj.adj)} + ${tr(noun)}` : '';
+  const gram = adj.g === base(noun.g);
+  const sense = !game.mode.meaning || fits(adj.adj, noun);
+  if (gram && sense) {
+    goodPair(adjIt, nounIt, pair, both);
+    return;
+  }
+
+  game.lives--;
+  game.streak = 0;
+  sfx.bad();
+  for (const it of [adjIt, nounIt]) {
+    it.node.classList.remove('bad');
+    void it.node.offsetWidth;
+    it.node.classList.add('bad');
+  }
+  if (!gram) {
+    const right = `${form(adj.adj, noun.g)} ${noun.word}`;
+    const why = `${T(ADJ_RULE[base(noun.g)])} ${explain(noun)}`;
+    const g = T(GENDER[base(noun.g)]);
+    /* Al difficile non si suggerisce una coppia che non ha senso. */
+    const ok = !game.mode.meaning || fits(adj.adj, noun);
+    setFeedback('bad', ok ? T('No: {a} è {g}, si dice {c}.', { a: noun.word, g, c: right }) : T('No: {a} è {g}.', { a: noun.word, g }), why);
+    game.errors.push({ text: ok ? right : `✗ ${pair}`, sub: both, why });
+  } else {
+    setFeedback('bad', T('La forma è giusta, ma «{p}» non ha senso.', { p: pair }), both);
+    game.errors.push({ text: `✗ ${pair}`, sub: both, why: '' });
+  }
+  renderHud();
+  if (game.lives <= 0) {
+    game.ending = true;
+    setTimeout(endGame, 1200);
+  }
+}
+
+function goodPair(a, b, pair, both) {
+  for (const it of [a, b]) {
+    it.state = 'gone';
+    it.node.classList.add('good');
+    setTimeout(() => it.node.remove(), 320);
+  }
+  game.items = game.items.filter(it => it.state !== 'gone');
+  sparkle(nounNode(a, b));
+  sfx.good();
+  game.pairs++;
+  game.streak++;
+  const mult = game.mode.mult * (game.s.showTrans ? 1 : 1.25);
+  game.score += Math.round((10 * game.level + Math.min(game.streak, 10)) * mult);
+  setFeedback('good', pair, both);
+  if (game.pairs % PAIRS_PER_LEVEL === 0) levelUp();
+  settle();
+  renderHud();
+}
+
+const nounNode = (a, b) => (a.t.type === 'noun' ? a : b).node;
+
+function levelUp() {
+  game.level++;
+  sfx.level();
+  ui.banner.textContent = T('Livello {n}', { n: game.level });
+  ui.banner.classList.remove('show');
+  void ui.banner.offsetWidth;
+  ui.banner.classList.add('show');
+}
+
+function overflow(item) {
+  item.node.classList.add('bad');
+  sfx.bad();
+  setFeedback('bad', T('La pila è arrivata in alto.'));
+  game.ending = true;
+  setTimeout(endGame, 1200);
+}
+
+function endGame() {
+  if (!game) return;
+  const g = game;
+  clearTiles();
+  const key = `best.pairs.${g.s.diff}`;
+  const best = store.get(key, 0);
+  const record = g.score > best;
+  if (record) store.set(key, g.score);
+  $('endTitle').textContent = T(record ? 'Nuovo record!' : 'Partita finita');
+  $('endBest').textContent = T('Record con queste impostazioni: {n}', { n: Math.max(best, g.score) });
+  $('endScore').textContent = g.score;
+  $('endLevel').textContent = g.level;
+  $('endPairs').textContent = g.pairs;
+  ui.mistakes.textContent = '';
+  for (const m of g.errors) {
+    const li = el('li');
+    li.append(el('b', '', m.text));
+    if (m.sub) li.append(' = ', m.sub);
+    if (m.why) li.append(el('small', '', m.why));
+    ui.mistakes.append(li);
+  }
+  ui.mistakes.hidden = !g.errors.length;
+  game = null;
+  showView('endView');
+  Punti.partita({ giuste: g.pairs, livello: g.s.diff, perfetta: false });
+  if (record) celebrate();
+}
+
+function setPaused(on) {
+  if (!game || game.ending || game.paused === on) return;
+  game.paused = on;
+  stopDrag();
+  showView(on ? 'pauseView' : null);
+  if (!on) {
+    game.lastT = performance.now();
+    schedule();
+  }
+}
+
+/* Eventi */
+$('startBtn').addEventListener('click', () => startGame());
+$('againBtn').addEventListener('click', () => startGame());
+$('menuBtn').addEventListener('click', () => showView('startView'));
+$('resumeBtn').addEventListener('click', () => setPaused(false));
+$('quitBtn').addEventListener('click', () => {
+  if (!game) return;
+  game.paused = false;
+  game.ending = true;
+  endGame();
+});
+ui.pauseBtn.addEventListener('click', () => {
+  if (game) setPaused(!game.paused);
+  ui.pauseBtn.blur();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+document.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && game) setPaused(!game.paused);
+});
+
+function onLang() {
+  if (!game) setFeedback('', hint());
+}
+
+restoreSettings();
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

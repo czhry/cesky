@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="it" data-game="souboj-slov">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Souboj slov</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; }
+header { display: flex; align-items: center; gap: 8px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+.chips { display: flex; flex-wrap: wrap; }
+.chips label { cursor: pointer; }
+.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips input:checked + span { color: var(--btn-ink); }
+#startInfo:empty { display: none; }
+
+/* Il tavolo: un giocatore in alto (capovolto se si gioca in due), uno in basso, le lettere in mezzo. */
+:root {
+  --felt: #2f6a4c;
+  --felt-dark: #214d37;
+  --rim: #8a5a2b;
+  --wood: #ecd3a2;
+  --wood-light: #f6e5c4;
+  --wood-dark: #c49a5e;
+  --wood-ink: #3d2a14;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --felt: #24543c;
+    --felt-dark: #183a29;
+    --rim: #6b4520;
+  }
+}
+#playView { justify-content: space-between; gap: 10px; }
+.side {
+  --me: var(--fx3);
+  background: var(--panel); border: 2px solid var(--line); border-radius: 18px;
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 3px 10px rgb(0 0 0 / .06);
+  transition: border-color .2s, box-shadow .2s, opacity .2s, background-color .2s;
+}
+#sideB { --me: var(--fx4); }
+.duo #sideB { transform: rotate(180deg); }
+.side.turn { border-color: var(--fx1); background: color-mix(in srgb, var(--fx1) 30%, var(--panel)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fx1) 30%, transparent); }
+/* Chi aspetta: verde chiarissimo, come spento. */
+.side.wait { border-color: color-mix(in srgb, var(--fx1) 20%, var(--line)); background: color-mix(in srgb, var(--fx1) 7%, var(--panel)); opacity: .55; box-shadow: none; }
+.side.won { border-color: var(--me); background: color-mix(in srgb, var(--me) 12%, var(--panel)); }
+.who { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.who b { color: var(--me); }
+.who .wins { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); }
+.who .tag { font-size: .8rem; color: var(--me); font-weight: 600; }
+
+/* Le parole sono carte: coperte con il dorso a righe, si girano quando la lettera si scopre. */
+.slots { display: flex; justify-content: center; gap: 5px; perspective: 400px; }
+.slot {
+  width: 34px; height: 46px; border-radius: 7px;
+  border: 2px solid var(--panel);
+  background: repeating-linear-gradient(45deg, var(--me) 0 4px, color-mix(in srgb, var(--me) 72%, var(--panel)) 4px 8px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--me) 50%, transparent), 0 2px 4px rgb(0 0 0 / .18);
+  display: grid; place-items: center; color: transparent;
+  font: 700 1.3rem/1 var(--serif); text-transform: uppercase;
+}
+.slots.long .slot { width: 29px; height: 40px; font-size: 1.15rem; }
+.slot.open { background: var(--panel); color: var(--me); border-color: var(--me); box-shadow: 0 2px 4px rgb(0 0 0 / .12); }
+.slot.two { font-size: 1rem; letter-spacing: -1px; }
+.slot.flip { animation: flip .45s ease; }
+@keyframes flip { 0% { transform: rotateY(0); } 50% { transform: rotateY(90deg); } 100% { transform: rotateY(0); } }
+.slot.late { background: var(--bg); color: var(--muted); border: 2px dashed var(--line); box-shadow: none; }
+
+/* Il tavolo verde con il bordo di legno. */
+.table {
+  flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px;
+  padding: 14px 12px; border-radius: 26px;
+  background: radial-gradient(ellipse at center, var(--felt) 55%, var(--felt-dark));
+  border: 6px solid var(--rim);
+  box-shadow: inset 0 2px 14px rgb(0 0 0 / .35), 0 3px 10px rgb(0 0 0 / .15);
+}
+.status { margin: 0; text-align: center; font-size: .9rem; color: rgb(255 255 255 / .88); min-height: 1.3em; }
+.status[hidden] { display: none; }
+
+/* Le lettere sono tessere di legno. Quelle già usate lasciano il loro posto vuoto. */
+.letters { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; }
+.letters[hidden] { display: none; }
+.letter {
+  height: 40px; border: 0; border-radius: 8px;
+  background: linear-gradient(var(--wood-light), var(--wood));
+  color: var(--wood-ink);
+  font: 700 1.1rem/1 var(--serif); text-transform: uppercase;
+  cursor: pointer; padding: 0;
+  box-shadow: 0 3px 0 var(--wood-dark), 0 5px 7px rgb(0 0 0 / .3);
+}
+.letter:hover:not(:disabled) { transform: translateY(-2px); }
+.letter:disabled { cursor: default; }
+.letter.used { visibility: hidden; }
+/* Una lettera bloccata con lo Zámek: resta solo per l'avversario, con il suo colore. */
+.letter.held { --me: var(--fx3); background: var(--me); color: #fff; box-shadow: 0 3px 0 color-mix(in srgb, var(--me) 60%, #000), 0 5px 7px rgb(0 0 0 / .3); }
+.letter.held.b { --me: var(--fx4); }
+.letter.think { transform: translateY(-4px); outline: 3px solid var(--fx4); outline-offset: 1px; }
+.locks { display: flex; justify-content: center; }
+.duo #lockB { transform: rotate(180deg); }
+.lock {
+  --me: var(--fx3);
+  border: 2px solid color-mix(in srgb, var(--me) 70%, #fff); border-radius: 999px;
+  background: rgb(0 0 0 / .18); color: #fff; padding: 6px 16px; min-height: 36px;
+  font: 600 .95rem/1 var(--serif); cursor: pointer;
+  transition: background-color .15s, transform .15s, opacity .15s;
+}
+#lockB { --me: var(--fx4); }
+.lock[aria-pressed="true"] { background: var(--me); transform: scale(1.06); box-shadow: 0 0 0 3px color-mix(in srgb, var(--me) 35%, transparent); }
+.duo #lockB[aria-pressed="true"] { transform: rotate(180deg) scale(1.06); }
+.lock:disabled { cursor: default; opacity: .4; }
+.lock.spent { text-decoration: line-through; }
+.flying {
+  position: fixed; z-index: 10; margin: 0; pointer-events: none;
+  display: grid; place-items: center;
+  border-radius: 8px; background: linear-gradient(var(--wood-light), var(--wood)); color: var(--wood-ink);
+  font: 700 1.1rem/1 var(--serif); text-transform: uppercase;
+  box-shadow: 0 6px 14px rgb(0 0 0 / .35);
+}
+
+/* Fine partita: un riquadro sul tavolo. */
+.result {
+  background: var(--panel); border-radius: 18px; padding: 14px; text-align: center;
+  display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 14px rgb(0 0 0 / .3);
+}
+.result[hidden] { display: none; }
+.result h3 { margin: 0; font: 700 1.45rem/1.15 var(--serif); }
+.score { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: .9rem; color: var(--muted); }
+.score b { font: 700 1.6rem/1 var(--serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+.words { display: grid; gap: 6px; }
+.wordrow {
+  --me: var(--fx3);
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 7px 12px; border-radius: 12px; background: var(--bg); border-left: 5px solid var(--me);
+}
+.wordrow.b { --me: var(--fx4); }
+.wordrow b { font: 700 1.15rem var(--serif); color: var(--me); }
+.wordrow small { color: var(--muted); text-align: right; }
+.wordrow .crown { font-size: .8rem; color: var(--me); font-weight: 600; }
+.after { display: flex; flex-direction: column; gap: 8px; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
+    <h1>Souboj slov</h1>
+    <button type="button" class="icon" id="soundBtn" data-ta aria-label="Suoni">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Duello di parole</h2>
+    <p class="lead" data-t>Ognuno ha una parola ceca nascosta. A turno si sceglie una lettera: si scopre in tutte e due le parole. Se la lettera c'è, si gioca ancora, ma al massimo 2 lettere di fila. Vince chi scopre per primo tutta la propria parola.</p>
+    <p class="lead" data-t>🔒 Zámek: due volte per partita, toccalo prima di scegliere la lettera. La lettera si scopre solo nella tua parola; per l'avversario la tessera resta con il suo colore, e la riceve solo se poi la sceglie lui.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips" id="levelChips"></div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Avversario</legend>
+      <div class="chips" id="modeChips"></div>
+    </fieldset>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+    <p class="lead" id="startInfo"></p>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="side" id="sideB">
+      <div class="slots" id="slotsB"></div>
+      <div class="who"><b id="nameB"></b><span class="tag" id="tagB"></span><span class="wins" id="winsB"></span></div>
+    </div>
+    <div class="table">
+      <div class="locks"><button type="button" class="lock" id="lockB" data-k="1" aria-pressed="false">🔒 Zámek</button></div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <div class="letters" id="letters"></div>
+      <div class="locks"><button type="button" class="lock" id="lockA" data-k="0" aria-pressed="false">🔒 Zámek</button></div>
+      <div class="result" id="result" hidden>
+        <h3 id="resultTitle"></h3>
+        <div class="score"><span id="scoreA"></span><b id="scoreNum"></b><span id="scoreB"></span></div>
+        <div class="words" id="resultWords"></div>
+        <div class="after">
+          <button type="button" class="primary" id="againBtn" data-t>Un'altra partita</button>
+          <button type="button" class="secondary" id="setupBtn" data-t>Cambia livello</button>
+        </div>
+      </div>
+    </div>
+    <div class="side" id="sideA">
+      <div class="who"><b id="nameA"></b><span class="tag" id="tagA"></span><span class="wins" id="winsA"></span></div>
+      <div class="slots" id="slotsA"></div>
+    </div>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/souboj-slov.js"></script>
+<script>
+'use strict';
+
+/* Lunghezza delle parole per livello: le due parole di una partita sono sempre lunghe uguali. */
+const LEVELS = {
+  1: { label: 'Facile', lens: [5] },
+  2: { label: 'Medio', lens: [6, 7] },
+  3: { label: 'Difficile', lens: [8, 9, 10] }
+};
+const MODES = { cpu: 'Contro il computer', duo: 'In due, stesso schermo' };
+const ALPHABET = pismena('aábcčdďeéěfghchiíjklmnňoópqrřsštťuúůvwxyýzž');
+const CPU_DELAY = 900;
+const LOCKS = 2; /* Zámek per giocatore in ogni partita */
+
+const store = makeStore('soubojslov.');
+
+const WORDS = Object.keys(SLOVNIK).filter(w => /^[\p{Ll}]+$/u.test(w) && !/!$|^(del|dei|degli|della|delle) /.test(SLOVNIK[w].it));
+
+/* Le lettere di ogni parola, con CH come lettera sola. */
+const LT = new Map(WORDS.map(w => [w, pismena(w)]));
+const size = w => LT.get(w).length;
+const has = (w, ch) => LT.get(w).includes(ch);
+
+let game = null;
+let match = null;
+
+const picked = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const lenLabel = l => { const x = LEVELS[l].lens; return x.length > 1 ? `${x[0]}–${x[x.length - 1]}` : `${x[0]}`; };
+
+function onLang() {
+  document.querySelectorAll('#levelChips span').forEach(s => { s.textContent = `${T(LEVELS[s.dataset.v].label)} · ${lenLabel(s.dataset.v)}`; });
+  document.querySelectorAll('#modeChips span').forEach(s => { s.textContent = T(MODES[s.dataset.v]); });
+  renderInfo();
+  if (game) render();
+}
+
+function chips(box, name, values, saved) {
+  for (const v of values) {
+    const label = el('label');
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = name;
+    radio.value = v;
+    radio.checked = String(v) === String(saved);
+    radio.addEventListener('change', renderInfo);
+    const s = el('span');
+    s.dataset.v = v;
+    label.append(radio, s);
+    $(box).append(label);
+  }
+}
+
+function buildStart() {
+  buildLangs();
+  setupSound();
+  chips('levelChips', 'level', Object.keys(LEVELS), store.get('level', 1));
+  chips('modeChips', 'mode', Object.keys(MODES), store.get('mode', 'cpu'));
+}
+
+function renderInfo() {
+  if (picked('mode') !== 'cpu') { $('startInfo').textContent = ''; return; }
+  const s = store.get('cpu' + picked('level'), [0, 0]);
+  $('startInfo').textContent = s[0] + s[1] ? T('Contro il computer a questo livello: tu {a}, computer {b}.', { a: s[0], b: s[1] }) : '';
+}
+
+function showView(id) {
+  for (const v of ['startView', 'playView']) $(v).hidden = v !== id;
+  scrollTo(0, 0);
+}
+
+const shared = (a, b) => new Set(LT.get(a).filter(ch => has(b, ch))).size;
+
+/* Le parole non tornano finché non sono uscite tutte quelle della stessa lunghezza.
+   La seconda parola ha meno lettere possibile in comune con la prima, così non si vince insieme. */
+function pickWord(len, taken, rival) {
+  let pool = WORDS.filter(w => size(w) === len && !taken.includes(w));
+  /* La prima parola: solo quelle che hanno una compagna con meno lettere in comune possibile. */
+  const best = w => rival ? shared(w, rival) : Math.min(...pool.filter(x => x !== w).map(x => shared(w, x)));
+  const score = new Map(pool.map(w => [w, best(w)]));
+  const least = Math.min(...score.values());
+  pool = pool.filter(w => score.get(w) === least);
+  let used = store.get('used' + len, []);
+  let free = pool.filter(w => !used.includes(w));
+  if (!free.length) {
+    /* Per la seconda parola la scelta è stretta: si ripete una parola senza ricominciare il giro. */
+    if (!rival) used = [];
+    free = pool;
+  }
+  const w = any(free);
+  if (!used.includes(w)) store.set('used' + len, [...used, w]);
+  return w;
+}
+
+function startMatch() {
+  const level = Number(picked('level'));
+  const mode = picked('mode');
+  store.set('level', level);
+  store.set('mode', mode);
+  match = { level, mode, wins: [0, 0], starter: 0 };
+  $('playView').classList.toggle('duo', mode === 'duo');
+  showView('playView');
+  startRound();
+}
+
+function startRound() {
+  const len = any(LEVELS[match.level].lens);
+  const a = pickWord(len, []);
+  const b = pickWord(len, [a], a);
+  /* tried[k]: le lettere già provate sulla parola di k. Una lettera provata da uno solo
+     è stata bloccata con lo Zámek: resta sul tavolo per l'altro. */
+  game = { words: [a, b], tried: [new Set(), new Set()], turn: match.starter, winner: null, last: null, hit: [false, false],
+    locked: null, busy: false, streak: 0, lock: null, locks: [LOCKS, LOCKS] };
+  match.starter = 1 - match.starter;
+  buildLetters();
+  render();
+  cpuMaybe();
+}
+
+function buildLetters() {
+  const box = $('letters');
+  box.textContent = '';
+  for (const ch of ALPHABET) {
+    const b = el('button', 'letter', ch);
+    b.type = 'button';
+    b.dataset.ch = ch;
+    box.append(b);
+  }
+  /* Le carte delle due parole: si creano una volta, poi si girano. */
+  game.words.forEach((w, k) => {
+    const row = $(k ? 'slotsB' : 'slotsA');
+    row.textContent = '';
+    row.classList.toggle('long', size(w) > 8);
+    for (const ch of LT.get(w)) {
+      const s = el('span', 'slot');
+      s.dataset.ch = ch;
+      if (ch.length > 1) s.classList.add('two');
+      row.append(s);
+    }
+  });
+}
+
+const isOpen = (k, ch) => game.tried[k].has(ch);
+const gone = ch => isOpen(0, ch) && isOpen(1, ch);
+const solved = k => LT.get(game.words[k]).every(ch => isOpen(k, ch));
+const names = () => match.mode === 'cpu' ? [T('Tu'), T('Computer')] : [T('Giocatore 1'), T('Giocatore 2')];
+const slotsOf = (ch, sides) => sides.flatMap(k => [...$(k ? 'slotsB' : 'slotsA').children]).filter(s => s.dataset.ch === ch);
+
+function renderSide(k) {
+  const id = k ? 'B' : 'A';
+  for (const s of $('slots' + id).children) {
+    const ch = s.dataset.ch;
+    const open = isOpen(k, ch);
+    if (open && !s.classList.contains('open')) {
+      s.textContent = ch;
+      s.classList.remove('late');
+      s.classList.add('open', 'flip');
+    } else if (!open) {
+      s.textContent = game.winner !== null ? ch : '';
+      s.classList.toggle('late', game.winner !== null);
+    }
+  }
+  $('name' + id).textContent = names()[k];
+  $('wins' + id).textContent = T('Vittorie: {n}', { n: match.wins[k] });
+  let tag = '';
+  if (game.winner === k) tag = T('Ha vinto!');
+  else if (game.winner === null && game.turn === k) tag = match.mode === 'cpu' && k === 1 ? T('Sta pensando…') : T('Tocca a te');
+  $('tag' + id).textContent = tag;
+  const side = $('side' + id);
+  side.classList.toggle('turn', game.winner === null && game.turn === k);
+  side.classList.toggle('wait', game.winner === null && game.turn !== k);
+  side.classList.toggle('won', game.winner === k);
+}
+
+function render() {
+  const over = game.winner !== null;
+  renderSide(0);
+  renderSide(1);
+  const cpuTurn = match.mode === 'cpu' && game.turn === 1;
+  for (const b of $('letters').querySelectorAll('.letter')) {
+    const ch = b.dataset.ch;
+    const held = !gone(ch) && (isOpen(0, ch) || isOpen(1, ch));
+    b.classList.toggle('used', gone(ch));
+    b.classList.toggle('held', held);
+    b.classList.toggle('b', held && isOpen(0, ch));
+    b.disabled = isOpen(game.turn, ch) || game.winner !== null || game.busy || cpuTurn;
+  }
+  [0, 1].forEach(k => {
+    const btn = $(k ? 'lockB' : 'lockA');
+    btn.setAttribute('aria-pressed', String(game.lock === k));
+    btn.classList.toggle('spent', !game.locks[k]);
+    btn.textContent = `🔒 Zámek ×${game.locks[k]}`;
+    btn.disabled = game.winner !== null || game.busy || game.turn !== k || !game.locks[k] || (match.mode === 'cpu' && k === 1);
+    btn.title = T('Zámek: la prossima lettera la ricevi solo tu');
+  });
+  $('lockA').parentElement.hidden = over;
+  $('lockB').parentElement.hidden = over;
+  $('letters').hidden = over;
+  $('status').hidden = over;
+  $('result').hidden = !over;
+  $('status').textContent = statusText();
+  if (over) renderResult();
+}
+
+function renderResult() {
+  const n = names();
+  $('resultTitle').textContent = game.winner === 0 && match.mode === 'cpu' ? T('Hai vinto!') : T('{p} ha vinto!', { p: n[game.winner] });
+  $('scoreA').textContent = n[0];
+  $('scoreB').textContent = n[1];
+  $('scoreNum').textContent = `${match.wins[0]} : ${match.wins[1]}`;
+  const box = $('resultWords');
+  box.textContent = '';
+  game.words.forEach((w, k) => {
+    const row = el('div', 'wordrow' + (k ? ' b' : ''));
+    const left = el('span');
+    left.append(el('b', '', w));
+    if (game.winner === k) left.append(' ', el('span', 'crown', '★'));
+    row.append(left);
+    const info = SLOVNIK[w];
+    row.append(el('small', '', lang !== 'cs' && info ? info[lang] || info.it : n[k]));
+    box.append(row);
+  });
+}
+
+function statusText() {
+  const n = names();
+  if (game.winner !== null) return '';
+  if (game.lock !== null) return `🔒 ${T('Zámek: la prossima lettera è solo per {p}', { p: n[game.lock] })}`;
+  if (!game.last) return T('Comincia: {p}', { p: n[game.turn] });
+  const [inA, inB] = game.hit;
+  const L = game.last.toUpperCase();
+  let text = T('{l}: in nessuna parola', { l: L });
+  if (inA && inB) text = T('{l}: in tutte e due le parole', { l: L });
+  else if (inA || inB) text = T('{l}: solo nella parola di {p}', { l: L, p: n[inA ? 0 : 1] });
+  if (game.locked !== null) {
+    const by = game.locked;
+    text = `🔒 ${T(game.hit[by] ? "{l}: c'è nella parola di {p}" : "{l}: non c'è nella parola di {p}", { l: L, p: n[by] })} · ${T('bloccata per {p}', { p: n[1 - by] })}`;
+  }
+  if (game.again) return `${text} · ${T('Gioca ancora: {p}', { p: n[game.turn] })}`;
+  return game.maxed ? `${text} · ${T('Due lettere di fila: tocca a {p}', { p: n[game.turn] })}` : text;
+}
+
+/* La tessera vola verso le carte che scopre; se non ce ne sono, cade e sparisce. */
+function throwTile(ch, sides, stays) {
+  const tile = $('letters').querySelector(`[data-ch="${ch}"]`);
+  const from = tile.getBoundingClientRect();
+  const targets = slotsOf(ch, sides);
+  if (!stays) tile.classList.add('used');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  const clone = r => {
+    const c = el('div', 'flying', ch);
+    Object.assign(c.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    document.body.append(c);
+    return c;
+  };
+  const moves = targets.length ? targets.map((t, i) => {
+    const to = t.getBoundingClientRect();
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const c = clone(from);
+    return c.animate([
+      { transform: 'translate(0, 0) scale(1)' },
+      { transform: `translate(${dx * .5}px, ${dy * .5 - 30}px) scale(1.15)`, offset: .5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${to.width / from.width})`, opacity: .9 }
+    ], { duration: 420, delay: i * 70, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => c.remove());
+  }) : [(() => {
+    const c = clone(from);
+    return c.animate([
+      { transform: 'translateY(0) scale(1)', opacity: 1 },
+      { transform: 'translateY(18px) scale(.4) rotate(25deg)', opacity: 0 }
+    ], { duration: 380, easing: 'ease-in', fill: 'forwards' }).finished.then(() => c.remove());
+  })()];
+  return Promise.all(moves);
+}
+
+/* Su quali parole va la lettera: tutte e due, oppure solo la mia se ho acceso lo Zámek
+   o se l'altro l'ha già avuta (cioè era bloccata per me). */
+function sidesFor(ch) {
+  const me = game.turn;
+  return isOpen(1 - me, ch) || game.lock === me ? [me] : [0, 1];
+}
+
+function choose(ch) {
+  if (!game || game.winner !== null || game.busy || isOpen(game.turn, ch)) return;
+  const round = game;
+  const sides = sidesFor(ch);
+  const stays = sides.length === 1 && !isOpen(1 - game.turn, ch);
+  game.busy = true;
+  render();
+  throwTile(ch, sides, stays).then(() => {
+    if (game !== round) return;
+    game.busy = false;
+    apply(ch);
+  });
+}
+
+const MAX_STREAK = 2;
+
+function apply(ch) {
+  const me = game.turn;
+  const sides = sidesFor(ch);
+  /* Lo Zámek conta solo se la lettera era ancora di tutti e due; poi è consumato. */
+  game.locked = game.lock === me && sides.length === 1 && !isOpen(1 - me, ch) ? me : null;
+  if (game.lock === me) { game.locks[me]--; game.lock = null; }
+  for (const k of sides) game.tried[k].add(ch);
+  game.last = ch;
+  const mine = has(game.words[me], ch);
+  const theirs = sides.includes(1 - me) && has(game.words[1 - me], ch);
+  game.hit = [0, 1].map(k => k === me ? mine : theirs);
+  /* Se la lettera completa tutte e due le parole, vince chi l'ha scelta. */
+  const done = [solved(0), solved(1)];
+  if (done[me]) game.winner = me;
+  else if (done[1 - me]) game.winner = 1 - me;
+  if (game.winner !== null) return finish();
+  if (mine) sfx.good();
+  else if (theirs) sfx.bad();
+  /* Se la lettera c'è in una delle due parole, chi l'ha scelta gioca ancora,
+     ma al massimo MAX_STREAK lettere di fila: poi la mano passa comunque. */
+  game.streak++;
+  game.maxed = (mine || theirs) && game.streak >= MAX_STREAK;
+  game.again = (mine || theirs) && !game.maxed;
+  if (!game.again) { game.turn = 1 - me; game.streak = 0; }
+  render();
+  if (mine) sparkle($(me ? 'slotsB' : 'slotsA'));
+  cpuMaybe();
+}
+
+function finish() {
+  match.wins[game.winner]++;
+  if (match.mode === 'cpu') {
+    const key = 'cpu' + match.level;
+    const s = store.get(key, [0, 0]);
+    s[game.winner]++;
+    store.set(key, s);
+  }
+  store.set('played', store.get('played', 0) + 1);
+  render();
+  Punti.partita({ giuste: match.mode === 'cpu' && game.winner === 1 ? 0 : 1, livello: match.level, perfetta: false });
+  if (match.mode === 'cpu' && game.winner === 1) sfx.bad();
+  else celebrate();
+}
+
+/* Il computer: tiene le parole del dizionario che vanno d'accordo con quello che vede
+   e sceglie la lettera più probabile nella sua parola. Più è difficile, meno sbaglia
+   e più evita le lettere che aiuterebbero te. */
+function candidates(k) {
+  const w = game.words[k];
+  const mine = LT.get(w);
+  return WORDS.filter(c => size(c) === mine.length && LT.get(c).every((ch, i) =>
+    isOpen(k, mine[i]) ? ch === mine[i] : !isOpen(k, ch)));
+}
+
+/* Quanto è comune una lettera nelle parole ceche, senza guardare la partita. */
+let commonFreq = null;
+function COMMON(ch) {
+  if (!commonFreq) {
+    commonFreq = new Map(ALPHABET.map(c => [c, WORDS.filter(w => has(w, c)).length / WORDS.length]));
+  }
+  return commonFreq.get(ch) || 0;
+}
+
+function cpuPick() {
+  const free = ALPHABET.filter(ch => !isOpen(1, ch));
+  const freq = list => ch => list.filter(c => has(c, ch)).length / list.length;
+  /* Come una persona: al Facile pensa solo alle lettere comuni del ceco, al Medio un po'
+     anche alla sua parola, al Difficile ragiona sul dizionario. E sbaglia sempre un po'. */
+  const pDict = freq(candidates(1));
+  const pThem = freq(candidates(0));
+  const know = { 1: 0, 2: 0.5, 3: 1 }[match.level];
+  const care = { 1: 0, 2: 0.15, 3: 0.4 }[match.level];
+  const noise = { 1: 0.6, 2: 0.35, 3: 0.15 }[match.level];
+  const scored = free.map(ch => [ch,
+    know * pDict(ch) + (1 - know) * COMMON(ch) - care * pThem(ch) + Math.random() * noise]);
+  const ch = scored.reduce((best, x) => x[1] > best[1] ? x : best)[0];
+  /* Lo Zámek: solo al Difficile, quando ti mancano poche lettere e la sua ti aiuterebbe. */
+  const left = new Set(LT.get(game.words[0]).filter(c => !isOpen(0, c))).size;
+  const lock = game.locks[1] > 0 && !isOpen(0, ch) && match.level === 3 && left <= 3 && pThem(ch) >= 0.4;
+  return { ch, lock };
+}
+
+function cpuMaybe() {
+  if (match.mode !== 'cpu' || game.turn !== 1 || game.winner !== null) return;
+  const round = game;
+  game.busy = true;
+  render();
+  const { ch, lock } = cpuPick();
+  setTimeout(() => {
+    if (game !== round) return;
+    if (lock) { game.lock = 1; render(); }
+    const b = $('letters').querySelector(`[data-ch="${ch}"]`);
+    b.classList.add('think');
+    setTimeout(() => {
+      if (game !== round) return;
+      b.classList.remove('think');
+      game.busy = false;
+      choose(ch);
+    }, 450);
+  }, CPU_DELAY);
+}
+
+$('letters').addEventListener('click', e => {
+  const b = e.target.closest('.letter');
+  if (!b || b.disabled) return;
+  choose(b.dataset.ch);
+});
+document.querySelectorAll('.lock').forEach(btn => btn.addEventListener('click', () => {
+  if (btn.disabled) return;
+  const k = Number(btn.dataset.k);
+  game.lock = game.lock === k ? null : k;
+  render();
+}));
+$('startBtn').addEventListener('click', startMatch);
+$('againBtn').addEventListener('click', startRound);
+$('setupBtn').addEventListener('click', () => {
+  game = null;
+  renderInfo();
+  showView('startView');
+});
+
+buildStart();
+applyLang();
+</script>
+</body>
+</html>

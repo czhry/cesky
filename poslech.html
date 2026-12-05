@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="it" data-game="poslech">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Poslech</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/voce.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #dcefe6;
+  --bad-soft: #f8e1e2;
+  --wave: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #21392f;
+    --bad-soft: #43282d;
+    --wave: #8fb8ee;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startStats, #voiceInfo { margin: 0; color: var(--muted); font-size: .9rem; }
+#voiceInfo.warn { color: var(--accent); }
+.hud { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; }
+.hud b { color: var(--ink); }
+.q { margin: 0; text-align: center; font: 700 1.3rem/1.2 var(--serif); }
+.players { display: flex; justify-content: center; gap: 14px; align-items: center; }
+.play {
+  width: 104px; height: 104px; border-radius: 50%; border: 0; background: var(--wave); color: var(--bg);
+  font-size: 2.4rem; cursor: pointer; box-shadow: var(--soft-shadow);
+}
+.play.speaking { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+.slow { height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-size: .95rem; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.options.long { grid-template-columns: 1fr; }
+.opt {
+  padding: 13px 8px; border: 2px solid var(--line); background: var(--panel); color: var(--ink);
+  cursor: pointer; font: 600 1.15rem/1.25 var(--serif); touch-action: manipulation;
+}
+.opt:hover:not(:disabled) { border-color: var(--ink); }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.wrong { border-color: var(--accent); background: var(--bad-soft); }
+.opt:disabled { cursor: default; }
+.opt small { display: block; font: 400 .8rem/1.2 system-ui, sans-serif; color: var(--muted); margin-top: 3px; }
+.explain { background: var(--panel); border: 1px solid var(--line); border-left-width: 5px; padding: 8px 12px; }
+.explain.good { border-left-color: var(--ok); }
+.explain.bad { border-left-color: var(--accent); }
+.explain[hidden], #nextBtn[hidden] { display: none; }
+.explain .pic { font: 2rem/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; vertical-align: middle; margin-right: 6px; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+.big { font: 700 2.4rem/1 var(--serif); text-align: center; margin: 0; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Poslech</h1>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Poslech</h2>
+    <p class="lead" data-t>Il telefono o il computer legge una parola o una frase ceca: tu scegli quella che hai sentito.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile: parole con figura</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio: coppie che si somigliano e numeri</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: frasi intere</span></label>
+      </div>
+    </fieldset>
+    <p id="voiceInfo" aria-live="polite"></p>
+    <p id="startStats"></p>
+    <div class="row">
+      <button type="button" class="secondary" id="testBtn" data-t>Prova la voce</button>
+      <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+    </div>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="hud"><span id="qCount"></span><span><span data-t>Punti</span>: <b id="score">0</b></span></div>
+    <p class="q" data-t>Ascolta e scegli</p>
+    <div class="players">
+      <button type="button" class="play" id="playBtn" aria-label="Ascolta di nuovo" data-ta>▶</button>
+      <button type="button" class="slow" id="slowBtn" data-t>Piano</button>
+    </div>
+    <div class="options" id="options"></div>
+    <div class="explain" id="result" hidden aria-live="polite"></div>
+    <button type="button" class="primary" id="nextBtn" hidden data-t>Avanti</button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 data-t>Risultato</h2>
+    <p class="big" id="endScore"></p>
+    <p class="lead" id="endText"></p>
+    <div class="row">
+      <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/poslech.js"></script>
+<script>
+'use strict';
+
+const store = makeStore('poslech.');
+const ROUND = 10;
+
+/* Voce e numeri in lettere: shared/voce.js. */
+voce.btn = () => $('playBtn');
+
+/* Numeri che a orecchio si confondono con n. */
+function nearNumbers(n) {
+  const out = new Set();
+  const t = n % 100;
+  const h = n - t;
+  if (t >= 13 && t <= 19) out.add(h + (t - 10) * 10);
+  if (t >= 30 && t % 10 === 0) out.add(h + 10 + t / 10);
+  if (t > 20 && t % 10) {
+    out.add(h + Math.floor(t / 10) + 10);
+    out.add(h + (t % 10) * 10 + Math.floor(t / 10));
+  }
+  out.add(n + 1);
+  out.add(n + 10);
+  if (n > 100) out.add(n - 100);
+  if (n >= 10) out.add(n - 1);
+  out.delete(n);
+  return [...out].filter(x => x > 0 && x < 1000);
+}
+
+/* Parole con figura, per il livello facile. */
+const PICS = Object.entries(SLOVNIK).filter(([, v]) => v.img && (v.lvl || 1) <= 2).map(([w, v]) => ({ w, img: v.img, it: v.it, uk: v.uk, en: v.en }));
+const ALL_WORDS = Object.keys(SLOVNIK).filter(w => !w.includes(' '));
+
+/* Le parole sbagliate somigliano alla giusta: stessa iniziale o stessa lunghezza. */
+function lookalikes(w, n) {
+  const first = [...w][0];
+  const len = [...w].length;
+  const near = shuffle(ALL_WORDS.filter(x => x !== w && x[0] === first && Math.abs([...x].length - len) <= 1));
+  const rest = shuffle(ALL_WORDS.filter(x => x !== w && Math.abs([...x].length - len) <= 1));
+  return [...new Set([...near.slice(0, n), ...rest])].slice(0, n);
+}
+
+function makeQuestion(level, seen) {
+  for (let tries = 0; tries < 60; tries++) {
+    let q = null;
+    if (level === 1) {
+      const p = any(PICS);
+      q = { key: p.w, say: p.w, answer: p.w, img: p.img, it: p.it, uk: p.uk, en: p.en, options: shuffle([p.w, ...lookalikes(p.w, 3)]) };
+    } else if (level === 2 && Math.random() < 0.65) {
+      const pair = any(PAIRS);
+      const [a, b] = shuffle([...pair]);
+      const others = shuffle(PAIRS.filter(x => x !== pair).flat()).filter(x => x[0] !== a[0] && x[0] !== b[0]);
+      const extra = others.find(x => x[0][0] === a[0][0]) || others[0];
+      const opts = [a, b, extra, others.find(x => x !== extra && x[0] !== extra[0])];
+      q = { key: a[0], say: a[0], answer: a[0], it: a[1], uk: a[2], options: shuffle(opts.map(x => x[0])), notes: Object.fromEntries(opts.map(x => [x[0], x])) };
+    } else if (level === 2) {
+      const n = Math.random() < 0.5 ? 11 + rnd(89) : 100 + rnd(900);
+      const near = shuffle(nearNumbers(n)).slice(0, 3);
+      if (near.length < 3) continue;
+      q = { key: `n${n}`, say: words(n), answer: String(n), shownAfter: words(n), options: shuffle([n, ...near].map(String)) };
+    } else {
+      const set = any(SENTENCES);
+      const s = any(set);
+      q = { key: s[0], say: s[0], answer: s[0], it: s[1], uk: s[2], long: true, options: shuffle(set.map(x => x[0])), notes: Object.fromEntries(set.map(x => [x[0], x])) };
+    }
+    if (seen.has(q.key) || new Set(q.options).size !== q.options.length) continue;
+    seen.add(q.key);
+    return q;
+  }
+  return null;
+}
+
+let game = null;
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+}
+const levelNow = () => Number(document.querySelector('input[name="level"]:checked').value);
+
+function startGame() {
+  const level = levelNow();
+  store.set('level', level);
+  const seen = new Set();
+  const qs = [];
+  while (qs.length < ROUND) {
+    const q = makeQuestion(level, seen);
+    if (q) qs.push(q);
+  }
+  game = { level, qs, i: 0, score: 0, answered: false };
+  showView('playView');
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = game.qs[game.i];
+  game.answered = false;
+  $('result').hidden = true;
+  $('nextBtn').hidden = true;
+  const box = $('options');
+  box.textContent = '';
+  box.classList.toggle('long', !!q.long);
+  for (const o of q.options) {
+    const b = el('button', 'opt', o);
+    b.type = 'button';
+    b.dataset.v = o;
+    b.addEventListener('click', () => answer(b));
+    box.append(b);
+  }
+  renderHud();
+  speak(q.say);
+}
+
+function renderHud() {
+  $('qCount').textContent = T('Domanda {a} di {b}', { a: game.i + 1, b: game.qs.length });
+  $('score').textContent = game.score;
+}
+
+function answer(btn) {
+  if (game.answered) return;
+  game.answered = true;
+  const q = game.qs[game.i];
+  q.ok = btn.dataset.v === q.answer;
+  for (const b of $('options').children) {
+    b.disabled = true;
+    if (b.dataset.v === q.answer) b.classList.add('right');
+  }
+  if (q.ok) {
+    game.score++;
+    sparkle(btn);
+    sfx.good();
+  } else {
+    btn.classList.add('wrong');
+    sfx.bad();
+  }
+  renderHud();
+  $('result').hidden = false;
+  $('nextBtn').hidden = false;
+  renderResult();
+  $('nextBtn').focus();
+}
+
+/* Dopo la risposta: la traduzione sotto ogni scelta e la frase giusta. */
+function renderResult() {
+  if (!game || !game.answered) return;
+  const q = game.qs[game.i];
+  const res = $('result');
+  res.className = 'explain ' + (q.ok ? 'good' : 'bad');
+  res.textContent = '';
+  if (q.img) res.append(el('span', 'pic', q.img));
+  res.append(el('b', '', q.ok ? T('Giusto!') : T('No: hai sentito')), ' ', el('b', '', q.shownAfter ? `${q.answer} = ${q.shownAfter}` : q.answer));
+  if (lang !== 'cs' && q.it) res.append(` = ${trObj(q)}`);
+  if (q.notes && lang !== 'cs') {
+    for (const b of $('options').children) {
+      b.querySelector('small')?.remove();
+      const n = q.notes[b.dataset.v];
+      if (n) b.append(el('small', '', itUk(n[1], n[2])));
+    }
+  }
+}
+
+function nextQuestion() {
+  game.i++;
+  if (game.i < game.qs.length) return showQuestion();
+  if (canSpeak) speechSynthesis.cancel();
+  const best = store.get('best', {});
+  const games = store.get('games', {});
+  games[game.level] = (games[game.level] || 0) + 1;
+  best[game.level] = Math.max(best[game.level] || 0, game.score);
+  store.set('best', best);
+  store.set('games', games);
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: game.score, totale: ROUND, livello: game.level });
+  if (game.score >= ROUND - 1) celebrate();
+  else sfx.level();
+}
+
+function renderEnd() {
+  if (!game || $('endView').hidden) return;
+  $('endScore').textContent = `${game.score} / ${ROUND}`;
+  const best = store.get('best', {})[game.level] || 0;
+  $('endText').textContent = `${T('{a} risposte giuste su {b}.', { a: game.score, b: ROUND })} ${T('Record di questo livello: {n} su {b}.', { n: best, b: ROUND })}`;
+}
+
+function renderStartStats() {
+  const l = levelNow();
+  const g = store.get('games', {})[l];
+  const n = store.get('best', {})[l] || 0;
+  $('startStats').textContent = g ? T('Finora: {g} partite, record {n} su {b}.', { g, n, b: ROUND }) : '';
+}
+
+function onLang() {
+  renderStartStats();
+  renderVoice();
+  if (game && !$('playView').hidden) {
+    renderHud();
+    renderResult();
+  }
+  renderEnd();
+}
+
+const saved = document.querySelector(`input[name="level"][value="${store.get('level', 1)}"]`);
+if (saved) saved.checked = true;
+document.querySelectorAll('input[name="level"]').forEach(i => i.addEventListener('change', renderStartStats));
+$('startBtn').addEventListener('click', startGame);
+$('testBtn').addEventListener('click', () => speak('Dobrý den, jak se máte?'));
+$('playBtn').addEventListener('click', () => speak(game.qs[game.i].say));
+$('slowBtn').addEventListener('click', () => speak(game.qs[game.i].say, true));
+$('nextBtn').addEventListener('click', nextQuestion);
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => { game = null; renderStartStats(); showView('startView'); });
+if (canSpeak) {
+  startVoice();
+}
+
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

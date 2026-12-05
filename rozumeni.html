@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="it" data-game="rozumeni">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Rozumění</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --bar: #2b5fab;
+  --mark-ok: #cfe9dc;
+  --mark-bad: #f6d5da;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --bar: #8fb8ee;
+    --mark-ok: #24503f;
+    --mark-bad: #5e2a35;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app {
+  min-height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 10px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+header { display: flex; align-items: center; gap: 8px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; }
+.hud { display: flex; gap: 12px; font-variant-numeric: tabular-nums; }
+.langs { display: flex; justify-content: flex-end; }
+.timer { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.timer[hidden] { display: none; }
+#timerFill { height: 100%; width: 100%; background: var(--bar); transform-origin: left; }
+#timerFill.low { background: var(--accent); }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+.primary[hidden] { display: none; }
+.page {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+}
+.page h3 { font: 700 1.15rem/1.25 var(--serif); margin: 0 0 6px; }
+.page p { font: 1.08rem/1.5 var(--serif); margin: 0; }
+mark { border-radius: 3px; padding: 0 2px; color: inherit; }
+mark.ok { background: var(--mark-ok); }
+mark.bad { background: var(--mark-bad); }
+#step { margin: 0; font-size: .85rem; color: var(--muted); }
+#question { font-size: 1.15rem; font-weight: 600; margin: 0; }
+.options { display: flex; flex-direction: column; gap: 8px; }
+.opt {
+  position: relative; text-align: left;
+  min-height: 48px; padding: 9px 12px 9px 30px;
+  border: 2px solid var(--line); border-radius: 10px; background: var(--panel);
+  cursor: pointer; touch-action: manipulation;
+  font: 600 1.05rem/1.25 var(--serif);
+}
+.opt kbd { position: absolute; left: 11px; top: 12px; font: 600 .74rem system-ui, sans-serif; color: var(--muted); }
+.opt:hover:not(:disabled) { border-color: var(--muted); }
+.opt:disabled { cursor: default; opacity: .55; }
+.opt.right { border-color: var(--ok); color: var(--ok); opacity: 1; }
+.opt.wrong { border-color: var(--accent); color: var(--accent); opacity: 1; }
+.note {
+  background: var(--panel); border: 1px solid var(--line); border-left-width: 5px;
+  border-radius: 8px; padding: 8px 12px; font-size: .95rem;
+}
+.note[hidden] { display: none; }
+.note.good { border-left-color: var(--ok); }
+.note.bad { border-left-color: var(--accent); }
+.note small { display: block; color: var(--muted); }
+.note i { font-family: var(--serif); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
+    <h1>Rozumění</h1>
+    <div class="hud" id="hud" hidden><span><small data-t>Punti</small> <b id="score">0</b></span></div>
+  </header>
+  <div class="timer" id="timer" hidden><div id="timerFill"></div></div>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Leggi e ricorda</h2>
+    <p class="lead" data-t>Hai poco tempo per leggere un brano in ceco. Poi il testo sparisce e devi rispondere a 3 domande.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips" id="levelChips"></div>
+    </fieldset>
+    <button type="button" class="primary" id="startBtn" data-t>Inizia a leggere</button>
+    <p class="lead" id="startInfo"></p>
+  </section>
+
+  <section class="view" id="readView" hidden>
+    <div class="page">
+      <h3 id="readTitle"></h3>
+      <p id="readText"></p>
+    </div>
+    <button type="button" class="primary" id="doneBtn" data-t>Ho finito di leggere</button>
+  </section>
+
+  <section class="view" id="askView" hidden>
+    <p id="step"></p>
+    <p id="question"></p>
+    <div class="options" id="options"></div>
+    <div class="note" id="note" aria-live="polite" hidden></div>
+    <button type="button" class="primary" id="nextBtn" hidden></button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <div class="stats">
+      <div><b id="endRight">0</b><small data-t>giuste</small></div>
+      <div><b id="endScore">0</b><small data-t>punti</small></div>
+      <div><b id="endRead">0</b><small data-t>brani letti</small></div>
+    </div>
+    <div class="page">
+      <h3 id="endText"></h3>
+      <p id="endBody"></p>
+    </div>
+    <button type="button" class="primary" id="againBtn" data-t>Prossimo brano</button>
+    <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+  </section>
+</div>
+
+<script src="data/rozumeni.js"></script>
+<script>
+'use strict';
+
+/* Secondi per parola: per cambiare il tempo di lettura basta toccare qui. */
+const LEVELS = {
+  1: { label: 'Semplice', perWord: 0.7, points: 10 },
+  2: { label: 'Medio', perWord: 0.65, points: 20 },
+  3: { label: 'Difficile', perWord: 0.6, points: 30 }
+};
+const MIN_SECONDS = 20;
+
+
+const store = makeStore('rozumeni.');
+
+const secondsFor = text => Math.max(MIN_SECONDS, Math.round(text.split(/\s+/).length * LEVELS[game.level].perWord));
+const pickedLevel = () => Number(document.querySelector('input[name="level"]:checked').value);
+
+let game = null;
+let raf = 0;
+
+function onLang() {
+  document.querySelectorAll('#levelChips span').forEach(s => { s.textContent = T(LEVELS[s.dataset.l].label); });
+  renderInfo();
+}
+
+function buildStart() {
+  buildLangs();
+  const saved = store.get('level', 1);
+  for (const n of Object.keys(LEVELS)) {
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'level';
+    radio.value = n;
+    radio.checked = Number(n) === saved;
+    radio.addEventListener('change', renderInfo);
+    const s = document.createElement('span');
+    s.dataset.l = n;
+    label.append(radio, s);
+    $('levelChips').append(label);
+  }
+}
+
+function renderInfo() {
+  const l = pickedLevel();
+  const st = store.get('stats' + l, { read: 0, right: 0 });
+  $('startInfo').textContent = st.read
+    ? T('Brani letti a questo livello: {n}. Risposte giuste: {a} su {b}.', { n: st.read, a: st.right, b: st.read * 3 })
+    : '';
+}
+
+function showView(id) {
+  for (const v of ['startView', 'readView', 'askView', 'endView']) $(v).hidden = v !== id;
+  $('hud').hidden = id === 'startView';
+  $('timer').hidden = id !== 'readView';
+  scrollTo(0, 0);
+}
+
+/* Un brano non torna finché non li hai letti tutti. */
+function pickText(level) {
+  const pool = TEXTS.filter(t => t.level === level);
+  let used = store.get('used' + level, []);
+  let free = pool.filter(t => !used.includes(t.title));
+  if (!free.length) {
+    used = [];
+    free = pool;
+  }
+  const text = any(free);
+  store.set('used' + level, [...used, text.title]);
+  return text;
+}
+
+function startText() {
+  const level = game ? game.level : pickedLevel();
+  store.set('level', level);
+  game = {
+    level, score: game ? game.score : 0, read: game ? game.read : 0,
+    text: pickText(level), index: 0, right: 0, results: [], answered: false, reading: true
+  };
+  $('score').textContent = game.score;
+  $('readTitle').textContent = game.text.title;
+  $('readText').textContent = game.text.text;
+  showView('readView');
+
+  const total = secondsFor(game.text.text) * 1000;
+  const start = performance.now();
+  const fill = $('timerFill');
+  fill.classList.remove('low');
+  cancelAnimationFrame(raf);
+  const tick = now => {
+    if (!game || !game.reading) return;
+    const left = Math.max(0, 1 - (now - start) / total);
+    fill.style.transform = `scaleX(${left})`;
+    fill.classList.toggle('low', left < 0.25);
+    if (left <= 0) return stopReading();
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+
+function stopReading() {
+  if (!game || !game.reading) return;
+  game.reading = false;
+  cancelAnimationFrame(raf);
+  $('readText').textContent = '';
+  showView('askView');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = game.text.qs[game.index];
+  game.answered = false;
+  $('step').textContent = T('Domanda {a} di {b}', { a: game.index + 1, b: game.text.qs.length });
+  $('question').textContent = T(q.q);
+  const box = $('options');
+  box.textContent = '';
+  shuffle([q.right, ...q.wrong]).forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.dataset.text = text;
+    const k = document.createElement('kbd');
+    k.textContent = i + 1;
+    b.append(k, text);
+    b.addEventListener('click', () => {
+      b.blur();
+      answer(text, b);
+    });
+    box.append(b);
+  });
+  $('note').hidden = true;
+  $('nextBtn').hidden = true;
+}
+
+function answer(text, btn) {
+  if (!game || game.answered) return;
+  game.answered = true;
+  const q = game.text.qs[game.index];
+  const ok = text === q.right;
+  for (const b of $('options').children) {
+    b.disabled = true;
+    if (b.dataset.text === q.right) b.classList.add('right');
+  }
+  if (!ok) btn.classList.add('wrong');
+  if (ok) {
+    game.right++;
+    game.score += LEVELS[game.level].points;
+    sfx.good();
+    sparkle(btn);
+  }
+  game.results.push({ proof: q.proof, ok });
+  $('score').textContent = game.score;
+
+  const note = $('note');
+  note.className = 'note ' + (ok ? 'good' : 'bad');
+  note.textContent = '';
+  const title = document.createElement('b');
+  title.textContent = ok ? T('Giusto') : T('La risposta giusta è: {a}', { a: q.right });
+  note.append(title);
+  if (lang !== 'cs') {
+    const m = document.createElement('small');
+    m.textContent = T(q.tr);
+    note.append(m);
+  }
+  const proof = document.createElement('small');
+  const quote = document.createElement('i');
+  quote.textContent = `„${q.proof}“`;
+  proof.append(`${T('Nel testo:')} `, quote);
+  note.append(proof);
+  note.hidden = false;
+  const next = $('nextBtn');
+  next.textContent = T(game.index + 1 < game.text.qs.length ? 'Avanti' : 'Vedi il risultato');
+  next.hidden = false;
+}
+
+function nextStep() {
+  if (!game || !game.answered) return;
+  game.index++;
+  if (game.index < game.text.qs.length) renderQuestion();
+  else endText();
+}
+
+/* Il brano torna con le frasi delle risposte evidenziate. */
+function renderMarked(box, text, results) {
+  box.textContent = '';
+  const spots = results
+    .map(r => ({ ...r, at: text.indexOf(r.proof) }))
+    .sort((a, b) => a.at - b.at);
+  let pos = 0;
+  for (const s of spots) {
+    if (s.at < pos) continue;
+    box.append(text.slice(pos, s.at));
+    const m = document.createElement('mark');
+    m.className = s.ok ? 'ok' : 'bad';
+    m.textContent = s.proof;
+    box.append(m);
+    pos = s.at + s.proof.length;
+  }
+  box.append(text.slice(pos));
+}
+
+function endText() {
+  game.read++;
+  const st = store.get('stats' + game.level, { read: 0, right: 0 });
+  st.read++;
+  st.right += game.right;
+  store.set('stats' + game.level, st);
+  const n = game.text.qs.length;
+  const title = game.right === n ? 'Perfetto!' : (game.right === 0 ? 'Rileggi con calma' : 'Bene, ma qualcosa è sfuggito');
+  $('endTitle').textContent = T(title);
+  $('endRight').textContent = `${game.right}/${n}`;
+  $('endScore').textContent = game.score;
+  $('endRead').textContent = game.read;
+  $('endText').textContent = game.text.title;
+  renderMarked($('endBody'), game.text.text, game.results);
+  showView('endView');
+  Punti.partita({ giuste: game.right, totale: n, livello: game.level });
+  if (game.right === n) celebrate();
+}
+
+/* Eventi */
+$('startBtn').addEventListener('click', () => {
+  game = null;
+  startText();
+});
+$('doneBtn').addEventListener('click', stopReading);
+$('nextBtn').addEventListener('click', () => {
+  $('nextBtn').blur();
+  nextStep();
+});
+$('againBtn').addEventListener('click', startText);
+$('levelBtn').addEventListener('click', () => {
+  game = null;
+  renderInfo();
+  showView('startView');
+});
+document.addEventListener('keydown', e => {
+  if (!game || e.repeat || $('askView').hidden) return;
+  if (game.answered) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      nextStep();
+    }
+    return;
+  }
+  const b = $('options').children[Number(e.key) - 1];
+  if (b) {
+    e.preventDefault();
+    b.click();
+  }
+});
+
+buildStart();
+applyLang();
+</script>
+</body>
+</html>

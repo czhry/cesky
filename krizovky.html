@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="it" data-game="krizovky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Křížovky a hádanky</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --key: #e7e0d3;
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --sel: #f3d38a;
+  --word: #f8ecc9;
+  --bar: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --key: #343843;
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --sel: #8a6a1c;
+    --word: #4a3f22;
+    --bar: #8fb8ee;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 720px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; }
+header { display: flex; align-items: center; gap: 8px; }
+h1 { font: 700 1.2rem/1 var(--serif); margin: 0 auto 0 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; }
+.hud { display: flex; gap: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+h2 { font: 700 1.4rem/1.15 var(--serif); margin: 0; }
+.lead { margin: 0; color: var(--muted); font-size: .95rem; }
+.types { display: flex; flex-direction: column; gap: 14px; }
+.tgroup h3 { margin: 0 0 7px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.tgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tgrid .type:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.type {
+  --c: var(--bar);
+  min-width: 0;
+  display: flex; flex-direction: column; gap: 3px;
+  text-align: left; padding: 11px 12px 12px; cursor: pointer;
+  background: color-mix(in srgb, var(--c) 11%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--c) 30%, var(--panel));
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 3px 10px rgb(0 0 0 / .05);
+}
+.type:hover { border-color: var(--c); transform: translateY(-2px); }
+.type b { font: 700 1.04rem/1.15 var(--serif); }
+.type > span:last-child { font-size: .8rem; color: var(--muted); line-height: 1.25; }
+/* Aperto dal menu su un solo tipo: la scheda grande e il pulsante Gioca. */
+.solo .type { padding: 18px 16px; }
+.solo .type b { font-size: 1.5rem; }
+.solo .type > span:last-child { font-size: 1rem; }
+.solo .mini, .solo .mini .row { justify-content: center; }
+#playBtn { align-self: stretch; font-size: 1.15rem; padding: 14px; }
+/* Anteprima del gioco, fatta di tessere. */
+.mini { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 50px; margin-bottom: 5px; }
+.mini .row { display: flex; align-items: center; gap: 3px; flex-basis: 100%; min-width: 0; }
+.mt {
+  display: grid; place-items: center; width: 23px; height: 23px; border-radius: 6px;
+  background: var(--panel); border: 1px solid color-mix(in srgb, var(--c) 35%, var(--panel));
+  color: var(--ink); font: 700 .8rem/1 var(--serif);
+}
+.mt.hot { background: var(--c); border-color: var(--c); color: var(--panel); }
+.mt.off { visibility: hidden; }
+.mt.tilt { transform: rotate(-9deg); }
+.mt.tilt2 { transform: rotate(8deg) translateY(3px); }
+.mi { padding: 0 2px; font-weight: 700; color: var(--c); }
+.mp { font: 1.45rem/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.mx { font: 700 .72rem/1 var(--serif); color: var(--accent); }
+.primary, .secondary {
+  width: 100%; padding: 12px; border-radius: 10px; cursor: pointer; font-size: 1.02rem; font-weight: 600;
+}
+.primary[hidden], .note[hidden] { display: none; }
+.small {
+  border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+  height: 34px; padding: 0 10px; cursor: pointer; font-size: .86rem;
+}
+.small:disabled { opacity: .45; cursor: default; }
+.tools { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.tools[hidden], .tools .small[hidden] { display: none; }
+
+/* Enigmi */
+#pName { margin: 0; font: 700 1.05rem/1.2 var(--serif); }
+#pIntro { margin: 0; font-size: .9rem; color: var(--muted); }
+.card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+  display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center;
+}
+.big { font: 700 1.5rem/1.2 var(--serif); }
+.big.up { text-transform: uppercase; letter-spacing: .08em; }
+.gloss { color: var(--muted); font-size: .92rem; }
+.clue { font: 600 1.05rem/1.3 var(--serif); }
+.emoji { font: 2.4rem/1.1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.path { display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: center; align-items: center; font: 700 1.05rem var(--serif); text-transform: uppercase; }
+.path i { font-style: normal; color: var(--muted); }
+.pieces { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; align-items: center; }
+.piece { display: flex; flex-direction: column; align-items: center; min-width: 54px; }
+.piece .emoji { font-size: 2rem; }
+.piece small { color: var(--muted); font-size: .72rem; line-height: 1.1; }
+.piece b { font: 700 1rem var(--serif); text-transform: uppercase; color: var(--accent); }
+.piece b.num { color: var(--ink); letter-spacing: .06em; white-space: nowrap; font-size: .92rem; }
+.plus { font-weight: 700; color: var(--muted); }
+.slots { display: flex; gap: 6px 14px; justify-content: center; flex-wrap: wrap; }
+.sword { display: flex; gap: 4px; }
+.slot {
+  /* Le caselle si stringono se la parola più lunga non starebbe nello schermo. */
+  --s: min(40px, calc((100vw - 32px - (var(--n, 1) - 1) * 4px) / var(--n, 1)));
+  width: var(--s); height: calc(var(--s) + 4px); padding: 0;
+  border: 2px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer;
+  font: 700 calc(var(--s) * .55)/1 var(--serif); text-transform: uppercase;
+}
+.slot.fixed { background: var(--key); border-color: transparent; cursor: default; }
+.slot.good { border-color: var(--ok); color: var(--ok); }
+.slots.shake { animation: shake .3s ease; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.pool { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+.tile {
+  width: 42px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: var(--key); cursor: pointer;
+  font: 700 1.2rem/1 var(--serif); text-transform: uppercase; touch-action: manipulation;
+}
+.tile:disabled { opacity: .25; cursor: default; }
+/* CH sta stretta in una casella sola. */
+.slot, .tile, .xc { letter-spacing: -.06em; font-variant-numeric: lining-nums; }
+.card[hidden] { display: none; }
+.note {
+  background: var(--panel); border: 1px solid var(--line); border-left-width: 5px;
+  border-radius: 8px; padding: 8px 12px; font-size: .95rem;
+}
+.note.good { border-left-color: var(--ok); }
+.note.bad { border-left-color: var(--accent); }
+.note small { display: block; color: var(--muted); }
+
+/* Cruciverba */
+/* Come sulla carta: righe sottili scure fra le caselle, caselle nere piene. */
+.xgrid {
+  --n: 11;
+  --side: min(100vw - 36px, 460px, 100dvh - 350px);
+  --t: min(40px, calc((var(--side) - (var(--n) + 1) * 1px) / var(--n)));
+  display: grid; grid-template-columns: repeat(var(--n), var(--t)); gap: 1px; justify-content: center;
+  width: fit-content; margin: 0 auto; padding: 2px; border-radius: 4px; background: var(--ink);
+}
+.xc { width: var(--t); height: var(--t); background: var(--ink); }
+.xc.on {
+  position: relative; padding: 0;
+  border: 0; border-radius: 0; background: var(--panel); color: var(--ink); cursor: pointer;
+  font: 700 calc(var(--t) * .58)/1 var(--serif); text-transform: uppercase;
+}
+.xc.on sup { position: absolute; left: 1px; top: 1px; font: 600 calc(var(--t) * .26)/1 system-ui, sans-serif; color: var(--muted); }
+.xc.on sub { position: absolute; right: 1px; bottom: 1px; font: 700 calc(var(--t) * .24)/1 system-ui, sans-serif; color: var(--ok); }
+/* Obrázková křížovka: la casella della figura, chiara, con la freccia verso la parola. */
+.xc.q {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 0; background: var(--key); cursor: pointer; overflow: hidden;
+}
+.xc.q span { position: relative; font-size: calc(var(--t) * .6); line-height: 1; }
+.xc.q.two span { font-size: calc(var(--t) * .36); }
+.xc.q i { position: absolute; right: calc(var(--t) * -.18); bottom: calc(var(--t) * -.06); font: 700 calc(var(--t) * .24)/1 system-ui, sans-serif; font-style: normal; color: var(--ink); }
+.xc.q.in { background: var(--sel); }
+#xList[hidden] { display: none; }
+.tajrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 3px; cursor: pointer; }
+.tajrow span {
+  width: 28px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--ok); border-radius: 4px; background: color-mix(in srgb, var(--ok) 22%, var(--panel));
+  font: 700 1rem/1 var(--serif); text-transform: uppercase;
+}
+.tajrow span.ok { color: var(--ok); }
+.xc.taj { background: color-mix(in srgb, var(--ok) 22%, var(--panel)); }
+.xc.in { background: var(--word); }
+#xIntro { margin: 0; font-size: .9rem; color: var(--muted); }
+#xIntro[hidden] { display: none; }
+/* Vyškrtávačka: la griglia di lettere da cancellare. */
+.sgrid { display: grid; grid-template-columns: repeat(var(--c), 40px); gap: 4px; justify-content: center; }
+.sc {
+  width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); cursor: pointer; font: 700 1.15rem/1 var(--serif); text-transform: uppercase; letter-spacing: -.06em;
+}
+.sc.x { color: var(--muted); background: var(--key); text-decoration: line-through; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+/* Skládačka: caselle e tessere da due lettere. */
+.slot.pair { width: calc(var(--s) * 1.5); }
+.tile.pair { width: 56px; }
+@media (max-width: 400px) { .sgrid { grid-template-columns: repeat(var(--c), 36px); } .sc { width: 36px; height: 36px; } }
+.xc.cur { background: var(--sel); }
+.xc.bad { color: var(--accent); }
+.xc.locked { color: var(--ok); }
+#xClue {
+  display: flex; align-items: center; gap: 6px; min-height: 52px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px;
+}
+#xClue .small { flex: none; width: 34px; padding: 0; }
+#xText { flex: 1; text-align: center; font-size: .95rem; line-height: 1.2; }
+#xText b { font-weight: 700; }
+#xText .emoji { font-size: 1.5rem; vertical-align: -3px; margin-right: 4px; }
+.keyboard { display: flex; flex-direction: column; gap: 4px; }
+.krow { display: flex; justify-content: center; gap: 3px; }
+.key {
+  flex: 1 1 0; min-width: 0; max-width: 46px; height: 34px; border: 0; border-radius: 6px; padding: 0;
+  background: var(--key); cursor: pointer; font-size: .95rem; font-weight: 600; text-transform: uppercase; touch-action: manipulation;
+}
+.key.wide { flex: 1.6 1 0; max-width: 70px; }
+#xList { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: .86rem; }
+#xList h3 { margin: 0 0 3px; font-size: .85rem; color: var(--muted); }
+#xList ol { list-style: none; margin: 0; padding: 0; }
+#xList li { padding: 2px 0; cursor: pointer; }
+#xList li.done { color: var(--muted); text-decoration: line-through; }
+#xList .emoji { font-size: 1.15rem; vertical-align: -2px; margin-right: 3px; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; text-align: center; }
+#learned { list-style: none; margin: 0; padding: 0; font-size: .93rem; }
+#learned li { padding: 4px 0; border-top: 1px solid var(--line); }
+#learned b { font-family: var(--serif); }
+#learned small { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .slots.shake { animation: none; } }
+@media (max-width: 460px) {
+  h1 { font-size: .98rem; white-space: nowrap; }
+}
+@media (max-width: 345px) {
+  h1 { display: none; }
+  .hud { margin-left: auto; }
+}
+@media (max-width: 400px) {
+  .tile { width: 38px; height: 42px; }
+}
+/* Il tempo che scorre. */
+.timer { position: relative; height: 22px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.timer i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, var(--ok), var(--bar)); }
+.timer b { position: relative; display: block; text-align: center; font-size: .8rem; line-height: 22px; color: var(--ink); }
+.timer.low i { background: var(--accent); }
+.timer.low b { color: #fff; }
+.timer.low { animation: pulse .8s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { .timer.low { animation: none; } }
+/* Desetiboj: la schermata prima di ogni prova. */
+#stageView { text-align: center; align-items: center; }
+.stageNum { margin: 0; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.stageDots { display: flex; justify-content: center; gap: 6px; }
+.stageDots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+.stageDots i.done { background: var(--ok); }
+.stageDots i.now { background: var(--accent); transform: scale(1.25); }
+#stageName { margin: 18px 0 0; font: 700 2.2rem/1.1 var(--serif); }
+#stageDesc { margin: 0; font-size: 1.05rem; font-weight: 600; }
+#stageIntro { margin: 0; color: var(--muted); }
+.stageTime { margin: 0; font-weight: 700; color: var(--accent); }
+#goBtn { min-width: 60%; font-size: 1.4rem; padding: 14px 28px; }
+.type.deca { --c: var(--accent); background: var(--accent); color: #fff; border-color: var(--accent); }
+.type.deca > span:last-child { color: inherit; opacity: .9; }
+.deca .mt { background: rgb(255 255 255 / .18); border-color: transparent; color: inherit; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
+    <h1>Křížovky a hádanky</h1>
+    <div class="hud" id="hud" hidden>
+      <span id="progress"></span>
+      <span><small data-t>Punti</small> <b id="score">0</b></span>
+    </div>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <p class="lead" data-t>Cruciverba ed enigmi come sulle riviste ceche. Scegli il livello e il tipo di gioco.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips" id="levelChips"></div>
+    </fieldset>
+    <div class="types" id="types"></div>
+    <button type="button" class="primary" id="playBtn" hidden data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <p id="pName"></p>
+    <p id="pIntro"></p>
+    <div class="timer" id="timer" hidden><i id="timerFill"></i><b id="timerText"></b></div>
+    <div class="card" id="pCard"></div>
+    <div class="slots" id="slots"></div>
+    <div class="pool" id="pool"></div>
+    <div class="tools" id="tools">
+      <button type="button" class="small" id="backBtn" data-t>Cancella</button>
+      <button type="button" class="small" id="hintBtn" data-t>Una lettera</button>
+      <button type="button" class="small" id="giveBtn" data-t>Soluzione</button>
+    </div>
+    <div class="note" id="note" aria-live="polite" hidden></div>
+    <button type="button" class="primary" id="nextBtn" hidden></button>
+  </section>
+
+  <section class="view" id="stageView" hidden>
+    <p class="stageNum" id="stageNum"></p>
+    <div class="stageDots" id="stageDots"></div>
+    <h2 id="stageName"></h2>
+    <p id="stageDesc"></p>
+    <p id="stageIntro"></p>
+    <p class="stageTime" id="stageTime"></p>
+    <button type="button" class="primary" id="goBtn" data-t>Via!</button>
+  </section>
+
+  <section class="view" id="crossView" hidden>
+    <p id="xIntro" hidden></p>
+    <div class="xgrid" id="xGrid"></div>
+    <div id="xClue">
+      <button type="button" class="small" id="xPrev" aria-label="←">←</button>
+      <div id="xText"></div>
+      <button type="button" class="small" id="xNext" aria-label="→">→</button>
+    </div>
+    <div class="keyboard" id="keyboard"></div>
+    <div class="tools">
+      <button type="button" class="small" id="xCheck" data-t>Controlla</button>
+      <button type="button" class="small" id="xHint" data-t>Una lettera</button>
+      <button type="button" class="small" id="xGive" data-t>Soluzione</button>
+    </div>
+    <div class="note" id="xNote" aria-live="polite" hidden></div>
+    <button type="button" class="primary" id="xEnd" hidden></button>
+    <div id="xList"></div>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <div class="stats">
+      <div><b id="endDone">0</b><small data-t>risolti</small></div>
+      <div><b id="endScore">0</b><small data-t>punti</small></div>
+    </div>
+    <ul id="learned"></ul>
+    <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+    <button type="button" class="secondary" id="homeBtn" data-t>Cambia gioco</button>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/krizovky.js"></script>
+<script>
+'use strict';
+
+const ROUND = 5;
+/* Desetiboj: dieci prove di tipi diversi, una dopo l'altra, col tempo. Se il tempo finisce, si perde. */
+const DECA = 10;
+const RIDDLE_TILES = 12;
+const TYPES = [
+  ['krizovka', 'Křížovka', 'Il cruciverba classico.'],
+  ['obrazkova', 'Obrázková křížovka', 'Le figure stanno nella griglia, accanto alle parole.'],
+  ['tajenka', 'Křížovka s tajenkou', 'Le caselle colorate nascondono una parola.'],
+  ['zamenka', 'Záměnka', 'Cambia una lettera: nasce un’altra parola.'],
+  ['prisuvka', 'Přísuvka a odsuvka', 'Aggiungi o togli una lettera.'],
+  ['darvinka', 'Darvinka', 'Una catena di parole, una lettera alla volta.'],
+  ['presmycka', 'Přesmyčka', 'Rimetti in ordine le lettere.'],
+  ['carky', 'Čárkovka a háčkovka', 'Basta un segno o una y per cambiare parola.'],
+  ['rebus', 'Rébus', 'Dai un nome alle figure e togli le lettere.'],
+  ['klicovka', 'Klíčovka', 'Le lettere delle figure formano una parola.'],
+  ['ciselka', 'Číselka', 'Ogni numero è una lettera.'],
+  ['hadanka', 'Hádanka', 'Indovinelli da risolvere lettera per lettera.'],
+  ['vyskrtavka', 'Vyškrtávačka', 'Cancella le lettere doppie: resta una parola.'],
+  ['skladacka', 'Skládačka', 'Rimetti in ordine i pezzi di un proverbio.'],
+  ['doplnovacka', 'Doplňovačka', 'Riempi le righe: in colonna esce la tajenka.'],
+  ['skryvacka', 'Skrývačka', 'Una parola nascosta fra le parole di una frase.'],
+  ['uloha', 'Slovní úloha', 'Piccoli problemi con i numeri, in ceco.']
+];
+/* Questi due si giocano sulla griglia, non con le tessere. */
+const ON_GRID = ['krizovka', 'obrazkova', 'tajenka', 'doplnovacka'];
+const FILL = [...'abcčdeěfghijklmnoprřsštuvyzžáéíúůý'];
+const LETTERS = [...'aeiouáíéklmnprstvzdbšč'];
+const LAYOUT = ['ěščřžýáí', 'éúůďťňó', 'qwertzuiop', 'asdfghjkl', 'yxcvbnm'];
+
+const store = makeStore('krizovky.');
+/* Dal menu principale arriva ?typ=zamenka (o desetiboj): si gioca solo quel tipo. Il vecchio Mix porta al Desetiboj. */
+const TYP = (() => {
+  const t = new URLSearchParams(location.search).get('typ');
+  if (t === 'mix') return 'desetiboj';
+  return t === 'desetiboj' || TYPES.some(x => x[0] === t) ? t : '';
+})();
+/* Solo due livelli (i dati del livello 2 restano); il Desetiboj li ha tutti e tre. */
+const LEVELS = TYP === 'desetiboj' ? { 1: 'Facile', 2: 'Medio', 3: 'Difficile' } : { 1: 'Facile', 3: 'Difficile' };
+/* I tipi del Desetiboj: quelli a tessere, senza la catena di Darvinka. */
+const DECA_TYPES = TYPES.map(t => t[0]).filter(id => !ON_GRID.includes(id) && id !== 'darvinka');
+
+/* CH è una lettera sola, anche nelle caselle del cruciverba. */
+const letters = w => pismena(w);
+const size = w => pismena(w).length;
+const pickedLevel = () => Number(document.querySelector('input[name="level"]:checked').value);
+
+/* Parole */
+const trOf = w => (W[w] && lang !== 'cs' ? (lang === 'uk' ? W[w][1] : lang === 'en' ? W[w][5] : W[w][0]) : '');
+const defOf = w => (W[w] ? W[w][2] : '');
+const imgOf = w => (W[w] ? W[w][3] : '');
+/* parola: [italiano, ucraino, definizione ceca, figura, livello della figura, inglese] */
+const W = Object.fromEntries(Object.entries(SLOVNIK).map(([w, e]) => [w, [e.it, e.uk, e.def || '', e.img || '', e.lvl || 0, e.en]]));
+const wordsWithDef = Object.keys(W).filter(w => W[w][2]);
+const wordsWithImg = Object.keys(W).filter(w => W[w][3]);
+
+/* Indizio per una parola: figura, traduzione o definizione secondo il livello e la lingua. */
+function clueBox(w, level) {
+  const box = el('div');
+  const img = imgOf(w);
+  if (level === 3 || lang === 'cs') {
+    if (level < 3 && img && !defOf(w)) box.append(el('div', 'emoji', img));
+    else box.append(el('div', 'clue', defOf(w) || img));
+  } else {
+    if (level === 1 && img) box.append(el('div', 'emoji', img));
+    box.append(el('div', 'clue', trOf(w)));
+  }
+  return box;
+}
+
+let game = null;
+
+function showView(id) {
+  if (id !== 'playView') stopTimer();
+  for (const v of ['startView', 'playView', 'stageView', 'crossView', 'endView']) $(v).hidden = v !== id;
+  $('hud').hidden = id === 'startView' || id === 'endView';
+  scrollTo(0, 0);
+}
+
+function onLang() {
+  document.querySelectorAll('#levelChips span').forEach(s => { s.textContent = T(LEVELS[s.dataset.l]); });
+  renderTypes();
+}
+
+/* Anteprima di ogni gioco. Ogni riga è una stringa: * rende colorata la tessera dopo, ~ e ^ la inclinano,
+   . lascia un vuoto; > e + sono segni; una figura si scrive fra [ ]. */
+const PREVIEWS = {
+  krizovka: ['KOLO', '..*E.', '..*S.'],
+  obrazkova: ['[🐟]RYBA', '.*O..'],
+  tajenka: ['L*ES', 'E.O.', 'VL*AK'],
+  zamenka: ['*KOS', '*NOS'],
+  prisuvka: ['*D+RAK'],
+  darvinka: ['K*APR', 'K*OPR'],
+  presmycka: ['~S^E~L', '*L*E*S'],
+  carky: ['PAS', 'P*ÁS'],
+  rebus: ['[🍅]{−JČE}', '[⭐]{HVĚZ−}'],
+  klicovka: ['[🐟][🍎][🚗]', '*R*J*A'],
+  ciselka: ['*1*2*3>*?'],
+  hadanka: ['[🤔]', '*P*O..', '..LE'],
+  vyskrtavka: ['ŠLŠEV', '*L*E*V'],
+  skladacka: ['~DÁ^KO~HL', '*K*D*O*H*L'],
+  doplnovacka: ['K*OS', 'L*EV', 'M*ED'],
+  skryvacka: ['MLÉ*K*O', '*SMEDEM'],
+  uloha: ['3+4>*?']
+};
+const GROUPS = [
+  ['', ['krizovka', 'obrazkova', 'tajenka']],
+  ['Giochi con le lettere', ['zamenka', 'prisuvka', 'darvinka', 'presmycka', 'carky']],
+  ['Figure, numeri e indovinelli', ['rebus', 'klicovka', 'ciselka', 'hadanka']],
+  ['Altri rompicapi', ['vyskrtavka', 'skladacka', 'doplnovacka', 'skryvacka', 'uloha']]
+];
+const CARD_COLORS = ['--bar', '--ok', '--accent', '--btn'];
+
+function tile(text, cls) {
+  return el('span', 'mt' + cls, text);
+}
+
+function renderMini(rows) {
+  const box = el('span', 'mini');
+  box.setAttribute('aria-hidden', 'true');
+  for (const row of rows) {
+    const line = el('span', 'row');
+    let cls = '';
+    const parts = row.match(/\[[^\]]+\]|\{[^}]+\}|./gu);
+    for (const c of parts) {
+      if (c === '*') cls += ' hot';
+      else if (c === '~') cls += ' tilt';
+      else if (c === '^') cls += ' tilt2';
+      else if (c === '.') line.append(tile('', ' off'));
+      else if (c === '>' || c === '+') line.append(el('span', 'mi', c === '>' ? '→' : '+'));
+      else if (c[0] === '[') line.append(el('span', 'mp', c.slice(1, -1)));
+      else if (c[0] === '{') line.append(el('span', 'mx', c.slice(1, -1)));
+      else {
+        line.append(tile(c, cls));
+        cls = '';
+      }
+    }
+    box.append(line);
+  }
+  return box;
+}
+
+function typeCard(id, name, desc, color) {
+  const b = el('button', 'type');
+  b.type = 'button';
+  b.dataset.type = id;
+  b.style.setProperty('--c', `var(${color})`);
+  b.append(renderMini(PREVIEWS[id]), el('b', '', name), el('span', '', T(desc)));
+  b.addEventListener('click', () => startGame(id));
+  return b;
+}
+
+function decaCard() {
+  const b = el('button', 'type deca');
+  b.type = 'button';
+  b.dataset.type = 'desetiboj';
+  b.append(renderMini(['[🏅]', '*1*0']), el('b', '', 'Desetiboj'), el('span', '', T('Dieci enigmi diversi contro il tempo: se il tempo finisce, hai perso.')));
+  b.addEventListener('click', () => startGame('desetiboj'));
+  return b;
+}
+
+function renderTypes() {
+  const box = $('types');
+  box.textContent = '';
+  if (TYP) {
+    box.classList.add('solo');
+    const grid = el('div', 'tgrid');
+    if (TYP === 'desetiboj') grid.append(decaCard());
+    else {
+      const [, name, desc] = TYPES.find(t => t[0] === TYP);
+      grid.append(typeCard(TYP, name, desc, CARD_COLORS[TYPES.findIndex(t => t[0] === TYP) % CARD_COLORS.length]));
+    }
+    box.append(grid);
+    return;
+  }
+  let n = 0;
+  for (const [title, ids] of GROUPS) {
+    const group = el('div', 'tgroup');
+    if (title) group.append(el('h3', '', T(title)));
+    const grid = el('div', 'tgrid');
+    for (const id of ids) {
+      const [, name, desc] = TYPES.find(t => t[0] === id);
+      grid.append(typeCard(id, name, desc, CARD_COLORS[n++ % CARD_COLORS.length]));
+    }
+    if (!title) {
+      grid.append(decaCard());
+    }
+    group.append(grid);
+    box.append(group);
+  }
+}
+
+function buildStart() {
+  buildLangs();
+  if (TYP) {
+    document.querySelector('#startView .lead').hidden = true;
+    $('playBtn').hidden = false;
+    $('playBtn').addEventListener('click', () => startGame(TYP));
+  }
+  const saved = String(store.get('level', 1)) in LEVELS ? store.get('level', 1) : 1;
+  for (const n of Object.keys(LEVELS)) {
+    const label = el('label');
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = 'level';
+    radio.value = n;
+    radio.checked = Number(n) === saved;
+    const s = el('span');
+    s.dataset.l = n;
+    label.append(radio, s);
+    $('levelChips').append(label);
+  }
+}
+
+/* Záměnka, Přísuvka e Darvinka prendono le coppie anche dal dizionario, oltre agli elenchi scritti a mano.
+   Livello di una parola: il più basso fra gli elenchi del gioco e la figura; tutte le altre sono difficili. */
+const WORD_LEVEL = {};
+const setLevel = (w, l) => { if (W[w] && l && !(WORD_LEVEL[w] <= l)) WORD_LEVEL[w] = l; };
+for (const k of ['swaps', 'adds', 'chains', 'anagrams', 'keyWords', 'crossWords']) for (const l of [1, 2, 3]) for (const w of DATA[k][l].flat()) setLevel(w, l);
+for (const w of wordsWithImg) setLevel(w, W[w][4]);
+const wordLevel = w => WORD_LEVEL[w] || 3;
+const hasClue = w => Boolean(defOf(w) || imgOf(w));
+const isVowel = c => 'aáeéěiíoóuúůyý'.includes(c);
+const isInfinitive = w => /[aáeěiíouůy]t$/.test(w);
+const plain = c => c.normalize('NFD').replace(/\p{M}/gu, '').replace('y', 'i');
+const pairKey = (a, b) => [a, b].sort().join('-');
+
+function dictionaryPairs() {
+  const skip = new Set(DATA.skipWords);
+  const skipPair = new Set(DATA.skipPairs);
+  const words = Object.keys(W).filter(w => /^\p{Ll}+$/u.test(w) && size(w) > 2 && !skip.has(w));
+  const has = new Set(words);
+  const swaps = [];
+  const adds = [];
+  const keep = (list, a, b) => {
+    if (!skipPair.has(pairKey(a, b)) && (hasClue(a) || hasClue(b))) list.push({ a, b, level: Math.max(wordLevel(a), wordLevel(b)) });
+  };
+  const bySize = {};
+  for (const w of words) (bySize[size(w)] ||= []).push(w);
+  for (const group of Object.values(bySize)) {
+    for (let i = 0; i < group.length; i++) {
+      const x = letters(group[i]);
+      for (let j = i + 1; j < group.length; j++) {
+        const y = letters(group[j]);
+        const diff = x.map((c, k) => (c === y[k] ? -1 : k)).filter(k => k >= 0);
+        if (diff.length !== 1) continue;
+        const k = diff[0];
+        /* Solo un segno o i/y: quello è Čárkovka. Solo la fine (bota, boty): è la stessa parola. */
+        if (plain(x[k]) === plain(y[k])) continue;
+        if (k === x.length - 1 && isVowel(x[k]) && isVowel(y[k])) continue;
+        keep(swaps, group[i], group[j]);
+      }
+    }
+  }
+  for (const w of words) {
+    const l = letters(w);
+    for (let k = 0; k < l.length; k++) {
+      const short = [...l.slice(0, k), ...l.slice(k + 1)].join('');
+      if (!has.has(short)) continue;
+      /* Una vocale in fondo (doktor, doktora) o un prefisso del verbo (dělat, udělat) non fanno una parola nuova. */
+      if (k === l.length - 1 && isVowel(l[k])) continue;
+      if (k <= 1 && isInfinitive(w) && isInfinitive(short)) continue;
+      keep(adds, short, w);
+      break;
+    }
+  }
+  return { swaps, adds };
+}
+
+/* Ogni livello prende le coppie del suo livello e di quello sotto. Le coppie escluse valgono anche per quelle a mano. */
+function addPairs(key, auto) {
+  const skipPair = new Set(DATA.skipPairs);
+  for (const l of [1, 2, 3]) {
+    const have = new Set();
+    DATA[key][l] = DATA[key][l].filter(p => !skipPair.has(pairKey(...p)) && !have.has(pairKey(...p)) && have.add(pairKey(...p)));
+    for (const p of auto) {
+      if (p.level > l || p.level < l - 1 || have.has(pairKey(p.a, p.b))) continue;
+      have.add(pairKey(p.a, p.b));
+      DATA[key][l].push([p.a, p.b]);
+    }
+  }
+}
+
+/* Catene di Darvinka dalle coppie di Záměnka: ogni passo cambia una lettera in un posto diverso dal passo prima. */
+const CHAIN_SIZE = { 1: 3, 2: 4, 3: 4 };
+function addChains(l) {
+  const next = {};
+  for (const [a, b] of DATA.swaps[l]) {
+    (next[a] ||= []).push(b);
+    (next[b] ||= []).push(a);
+  }
+  const at = (a, b) => letters(a).findIndex((c, k) => c !== letters(b)[k]);
+  const have = new Set(DATA.chains[l].map(c => c.join(' ')));
+  for (const start of Object.keys(next)) {
+    for (let t = 0; t < 6; t++) {
+      const chain = [start];
+      while (chain.length < CHAIN_SIZE[l]) {
+        const last = chain.at(-1);
+        const opts = next[last].filter(w => !chain.includes(w) && hasClue(w) && (chain.length < 2 || at(last, w) !== at(chain.at(-2), last)));
+        if (!opts.length) break;
+        chain.push(any(opts));
+      }
+      if (chain.length === CHAIN_SIZE[l] && !have.has(chain.join(' '))) {
+        have.add(chain.join(' '));
+        DATA.chains[l].push(chain);
+      }
+    }
+  }
+}
+
+/* Rébus dalle parole del gioco: ogni pezzo è l'inizio o la fine del nome di una figura.
+   Facile e medio in due pezzi, difficile in tre; vince la divisione che fa togliere meno lettere. */
+const REBUS = { 1: { parts: 2, min: 2, cut: 3, sizes: [4, 6] }, 2: { parts: 2, min: 1, cut: 4, sizes: [4, 7] }, 3: { parts: 3, min: 1, cut: 4, sizes: [6, 9] } };
+function addRebus(l) {
+  const rule = REBUS[l];
+  const imgs = wordsWithImg.filter(w => W[w][4] && W[w][4] <= l && /^\p{Ll}+$/u.test(w)).map(w => [w, letters(w)]);
+  const memo = {};
+  const pieceOf = (piece, answer) => {
+    const key = piece.join('');
+    if (!(key in memo)) {
+      let best = null;
+      for (const [w, x] of imgs) {
+        if (x.length <= piece.length) continue;
+        const n = x.length - piece.length;
+        if (n > rule.cut || (best && best.n <= n)) continue;
+        if (x.slice(0, piece.length).join('') === key) best = { w, cut: x.slice(piece.length).join(''), side: 'end', n };
+        else if (x.slice(n).join('') === key) best = { w, cut: x.slice(0, n).join(''), side: 'start', n };
+      }
+      memo[key] = best;
+    }
+    return memo[key] && !memo[key].w.includes(answer) ? memo[key] : null;
+  };
+  const splits = n => {
+    const out = [];
+    for (let i = rule.min; i <= n - rule.min; i++) {
+      if (rule.parts === 2) out.push([i]);
+      else for (let j = i + rule.min; j <= n - rule.min; j++) out.push([i, j]);
+    }
+    return out;
+  };
+  const have = new Set(DATA.rebus[l].map(r => r.answer));
+  const answers = [...new Set([...DATA.keyWords[l], ...DATA.crossWords[l]])].filter(w => W[w] && /^\p{Ll}+$/u.test(w) && !have.has(w));
+  for (const answer of answers) {
+    const x = letters(answer);
+    if (x.length < rule.sizes[0] || x.length > rule.sizes[1]) continue;
+    let best = null;
+    for (const cuts of splits(x.length)) {
+      const bounds = [0, ...cuts, x.length];
+      const parts = bounds.slice(1).map((end, k) => pieceOf(x.slice(bounds[k], end), answer));
+      if (parts.some(p => !p) || new Set(parts.map(p => p.w)).size !== parts.length) continue;
+      const score = parts.reduce((s, p) => s + p.n, 0) + 2 * bounds.slice(1).filter((end, k) => end - bounds[k] === 1).length;
+      if (!best || score < best.score) best = { score, parts };
+    }
+    if (best) DATA.rebus[l].push({ answer, parts: best.parts.map(({ w, cut, side }) => ({ w, cut, side })) });
+  }
+}
+
+const AUTO = dictionaryPairs();
+addPairs('swaps', AUTO.swaps);
+addPairs('adds', AUTO.adds);
+for (const l of [1, 2, 3]) {
+  addChains(l);
+  addRebus(l);
+}
+
+/* Parole per Klíčovka, Číselka, Doplňovačka e il cruciverba: quelle scelte a mano
+   più le parole del dizionario dello stesso livello, con un indizio e della stessa lunghezza. */
+const SKIP_WORDS = new Set(DATA.skipWords);
+function widen(list, l, fits) {
+  const sizes = list.map(size);
+  const [lo, hi] = [Math.min(...sizes), Math.max(...sizes)];
+  const more = Object.keys(W).filter(w => /^\p{Ll}+$/u.test(w) && !SKIP_WORDS.has(w) && hasClue(w) && size(w) >= lo && size(w) <= hi && fits(wordLevel(w)));
+  return [...new Set([...list, ...more])];
+}
+const KEY_WORDS = {};
+const CROSS_WORDS = {};
+for (const l of [1, 2, 3]) {
+  KEY_WORDS[l] = widen(DATA.keyWords[l], l, x => x === l);
+  CROSS_WORDS[l] = widen(DATA.crossWords[l], l, x => x <= l && x >= l - 1);
+}
+
+/* Generatori: ognuno restituisce un enigma { type, build(card), answer, fixed, decoys, learn }. */
+/* Gli enigmi già visti si ricordano anche fra una partita e l'altra e tornano solo dopo quasi tutti gli altri.
+   Nella stessa partita una parola non torna in un altro enigma, finché si può. */
+const idOf = item => JSON.stringify(item).slice(0, 50);
+const wordsOf = item => (typeof item === 'string' ? [item] : Array.isArray(item) ? item.filter(x => typeof x === 'string') : []);
+/* L'elenco nell'ordine in cui provarlo: prima quello che non si vede da tempo, poi il resto; a caso a parità. */
+function freshFirst(key, list) {
+  const recent = new Set(store.get('seen', {})[key] || []);
+  const used = game.used || (game.used = new Set());
+  const score = x => (recent.has(idOf(x)) ? 2 : 0) + (wordsOf(x).some(w => used.has(w)) ? 1 : 0);
+  return shuffle([...list]).sort((a, b) => score(a) - score(b));
+}
+function remember(key, total, items) {
+  const seen = store.get('seen', {});
+  const ids = items.map(idOf);
+  const past = (seen[key] || []).filter(x => !ids.includes(x)).concat(ids);
+  seen[key] = past.slice(Math.max(0, past.length - Math.floor(total * 0.8)));
+  store.set('seen', seen);
+  const used = game.used || (game.used = new Set());
+  for (const x of items) for (const w of wordsOf(x)) used.add(w);
+}
+const fromList = key => {
+  /* Un elenco senza livelli vale per tutti e tre. */
+  const list = Array.isArray(DATA[key]) ? DATA[key] : DATA[key][game.level];
+  const memo = Array.isArray(DATA[key]) ? key : key + game.level;
+  const item = freshFirst(memo, list)[0];
+  remember(memo, list.length, [item]);
+  return item;
+};
+/* Le parole delle tajenky: si provano in ordine e si ricorda quella usata. */
+const keyWordsFresh = () => freshFirst('key' + game.level, KEY_WORDS[game.level]);
+const rememberKey = w => remember('key' + game.level, KEY_WORDS[game.level].length, [w]);
+/* Coppia in un verso a caso, ma la parola da trovare deve avere un indizio. */
+const orient = (a, b) => ((rnd(2) && hasClue(a)) || !hasClue(b) ? [b, a] : [a, b]);
+/* Le caselle da riempire: lettere, oppure i pezzi di Skládačka. */
+const unitsOf = p => p.units || letters(p.answer);
+const sentence = s => s[0].toUpperCase() + s.slice(1) + '.';
+const decoyCount = () => [0, 2, 4, 7][game.level];
+
+function wordCard(card, word, showGloss) {
+  card.append(el('div', 'big up', word));
+  if (showGloss && trOf(word)) card.append(el('div', 'gloss', trOf(word)));
+}
+
+const MAKERS = {
+  zamenka() {
+    const [a, b] = orient(...fromList('swaps'));
+    const fixed = game.level === 1 ? letters(b).map((c, i) => (c === letters(a)[i] ? i : -1)).filter(i => i >= 0) : [];
+    return {
+      type: 'zamenka',
+      intro: 'Cambia una sola lettera di questa parola e trova quella dell’indizio.',
+      build(card) {
+        wordCard(card, a, true);
+        card.append(el('div', 'plus', '↓'), clueBox(b, game.level));
+      },
+      answer: b, fixed, decoys: decoyCount(), learn: [a, b]
+    };
+  },
+  prisuvka() {
+    let [a, b] = fromList('adds');
+    const add = hasClue(b) && (rnd(2) === 0 || !hasClue(a));
+    if (!add) [a, b] = [b, a];
+    return {
+      type: 'prisuvka',
+      intro: add ? 'Aggiungi una lettera a questa parola e trova quella dell’indizio.' : 'Togli una lettera da questa parola e trova quella dell’indizio.',
+      build(card) {
+        wordCard(card, a, true);
+        card.append(el('div', 'plus', add ? '+1' : '−1'), clueBox(b, game.level));
+      },
+      answer: b, fixed: [], decoys: decoyCount(), learn: [a, b]
+    };
+  },
+  presmycka() {
+    const w = fromList('anagrams');
+    const mixed = letters(w);
+    for (let i = 0; i < 20 && mixed.join('') === w; i++) shuffle(mixed);
+    return {
+      type: 'presmycka',
+      intro: 'Queste lettere, in ordine, formano la parola dell’indizio.',
+      build(card) {
+        card.append(el('div', 'big up', mixed.join(' ')), clueBox(w, game.level));
+      },
+      answer: w, fixed: [], decoys: 0, learn: [w]
+    };
+  },
+  carky() {
+    const m = fromList('marks');
+    const fixed = game.level === 1 ? letters(m.b).map((c, i) => (c === letters(m.a)[i] ? i : -1)).filter(i => i >= 0) : [];
+    return {
+      type: 'carky',
+      intro: 'Cambia solo un segno (ˇ ´ ˚) oppure i e y: la parola cambia significato.',
+      build(card) {
+        card.append(el('div', 'big up', m.a));
+        if (lang !== 'cs') card.append(el('div', 'gloss', T(m.ita)));
+        card.append(el('div', 'plus', '↓'), el('div', 'clue', T(m.itb)));
+      },
+      answer: m.b, fixed, decoys: game.level === 1 ? 2 : decoyCount(),
+      tiles: m.tiles, learnText: `${m.a} / ${m.b}`, learnTr: lang === 'cs' ? '' : `${T(m.ita)} / ${T(m.itb)}`
+    };
+  },
+  rebus() {
+    const r = fromList('rebus');
+    return {
+      type: 'rebus',
+      intro: 'Dai il nome ceco a ogni figura, togli le lettere rosse e unisci quello che resta.',
+      build(card) {
+        const row = el('div', 'pieces');
+        r.parts.forEach((p, i) => {
+          if (i) row.append(el('span', 'plus', '+'));
+          const box = el('div', 'piece');
+          box.append(el('span', 'emoji', imgOf(p.w)));
+          if (game.level === 1 && lang !== 'cs') box.append(el('small', '', trOf(p.w)));
+          if (p.cut) box.append(el('b', '', p.side === 'start' ? `${p.cut}−` : `−${p.cut}`));
+          row.append(box);
+        });
+        card.append(row);
+      },
+      answer: r.answer, fixed: [], decoys: decoyCount(), learn: [r.answer]
+    };
+  },
+  klicovka() {
+    const at = game.level - 1;
+    for (const w of keyWordsFresh().slice(0, 400)) {
+      const pos = at === 2 ? 'last' : at;
+      const pool = wordsWithImg.filter(x => W[x][4] <= game.level);
+      const picks = [];
+      let good = true;
+      for (const c of letters(w)) {
+        const opts = pool.filter(x => !picks.includes(x) && x !== w && (pos === 'last' ? letters(x).at(-1) === c : letters(x)[pos] === c));
+        if (!opts.length) { good = false; break; }
+        picks.push(any(opts));
+      }
+      if (!good) continue;
+      rememberKey(w);
+      const rule = ['Prendi la prima lettera del nome ceco di ogni figura: formano una parola.', 'Prendi la seconda lettera del nome ceco di ogni figura: formano una parola.', 'Prendi l’ultima lettera del nome ceco di ogni figura: formano una parola.'][at];
+      return {
+        type: 'klicovka',
+        intro: rule,
+        build(card) {
+          const row = el('div', 'pieces');
+          for (const p of picks) {
+            const box = el('div', 'piece');
+            box.append(el('span', 'emoji', imgOf(p)));
+            if (game.level < 3 && lang !== 'cs') box.append(el('small', '', trOf(p)));
+            box.append(el('small', '', '_'.repeat(size(p))));
+            row.append(box);
+          }
+          card.append(row);
+        },
+        answer: w, fixed: [], decoys: decoyCount(), learn: [w, ...picks]
+      };
+    }
+    return MAKERS.presmycka();
+  },
+  ciselka() {
+    for (const w of keyWordsFresh().slice(0, 600)) {
+      const need = new Set(letters(w));
+      const pool = shuffle(wordsWithImg.filter(x => x !== w && W[x][4] <= game.level && size(x) <= 6));
+      const shown = [];
+      const have = new Set();
+      for (const x of pool) {
+        if (letters(x).some(c => need.has(c) && !have.has(c)) && new Set([...have, ...letters(x)]).size <= 10) {
+          shown.push(x);
+          letters(x).forEach(c => have.add(c));
+        }
+        if ([...need].every(c => have.has(c))) break;
+      }
+      if (![...need].every(c => have.has(c)) || shown.length > 4) continue;
+      rememberKey(w);
+      const digits = shuffle([...'0123456789']);
+      const map = Object.fromEntries([...have].map((c, i) => [c, digits[i]]));
+      const code = s => letters(s).map(c => map[c]).join(' ');
+      return {
+        type: 'ciselka',
+        intro: 'Ogni numero è sempre la stessa lettera. Scopri le lettere dalle figure e leggi l’ultima riga.',
+        build(card) {
+          const row = el('div', 'pieces');
+          for (const x of shown) {
+            const box = el('div', 'piece');
+            box.append(el('span', 'emoji', imgOf(x)));
+            if (game.level < 3 && lang !== 'cs') box.append(el('small', '', trOf(x)));
+            if (game.level === 1) box.append(el('small', '', x));
+            box.append(el('b', 'num', code(x)));
+            row.append(box);
+          }
+          card.append(row, el('div', 'big', code(w)));
+        },
+        answer: w, fixed: [], decoys: decoyCount(), learn: [w, ...shown]
+      };
+    }
+    return MAKERS.presmycka();
+  },
+  hadanka() {
+    const h = fromList('riddles');
+    const answer = letters(h.a);
+    const count = answer.filter(c => c !== ' ').length;
+    return {
+      type: 'hadanka',
+      intro: 'Leggi l’indovinello e componi la risposta con le lettere.',
+      build(card) { card.append(el('div', 'clue', h.t)); },
+      answer: h.a,
+      /* Lo spazio fra due parole non è una casella da riempire. */
+      fixed: answer.map((c, i) => (c === ' ' ? i : -1)).filter(i => i >= 0),
+      /* Almeno 12 lettere in tutto. Le esche vengono prima dalle risposte sbagliate: ingannano di più. */
+      decoys: Math.max(RIDDLE_TILES - count, 4),
+      tiles: [...new Set([...shuffle(h.w.flatMap(letters)), ...shuffle([...LETTERS])])].filter(c => c !== ' '),
+      keepOrder: true,
+      meaning: lang === 'cs' ? '' : T(h.it), answerTr: lang === 'cs' ? '' : T(h.ai),
+      learnText: h.a, learnTr: lang === 'cs' ? '' : T(h.ai)
+    };
+  },
+  vyskrtavka() {
+    /* La parola in ordine, sparsa fra coppie di lettere uguali. Una lettera doppia nella parola sparirebbe. */
+    const cells = [16, 25, 36][game.level - 1];
+    for (const w of keyWordsFresh().slice(0, 300)) {
+      const L = letters(w);
+      if (!W[w] || L.some(c => L.filter(x => x === c).length === 2)) continue;
+      const pairs = shuffle(FILL.filter(c => !L.includes(c))).slice(0, Math.floor((cells - L.length) / 2));
+      const fill = shuffle([...pairs, ...pairs]);
+      const total = L.length + fill.length;
+      const spots = new Set(shuffle([...Array(total).keys()]).slice(0, L.length));
+      let a = 0;
+      let f = 0;
+      const grid = [...Array(total)].map((_, i) => (spots.has(i) ? L[a++] : fill[f++]));
+      const cols = Math.ceil(Math.sqrt(total));
+      rememberKey(w);
+      return {
+        type: 'vyskrtavka',
+        intro: 'Tocca le lettere che nella griglia compaiono due volte per cancellarle. Quelle che restano, lette riga per riga, formano una parola.',
+        build(card) {
+          const g = el('div', 'sgrid');
+          g.style.setProperty('--c', cols);
+          for (const c of grid) {
+            const b = el('button', 'sc', c);
+            b.type = 'button';
+            b.addEventListener('click', () => b.classList.toggle('x'));
+            g.append(b);
+          }
+          card.append(g);
+          if (game.level === 1) card.append(clueBox(w, 1));
+        },
+        answer: w, grid, fixed: [], decoys: decoyCount() + 1, tiles: shuffle([...pairs]), learn: [w]
+      };
+    }
+    return MAKERS.presmycka();
+  },
+  skladacka() {
+    const s = fromList('sayings');
+    const units = [];
+    s.s.split(' ').forEach((w, i) => {
+      if (i) units.push(' ');
+      const L = letters(w);
+      for (let j = 0; j < L.length; j += 2) units.push(L.slice(j, j + 2).join(''));
+    });
+    const fixed = units.map((u, i) => (u === ' ' || (game.level === 1 && i === 0) ? i : -1)).filter(i => i >= 0);
+    /* Al livello 3 qualche pezzo in più, preso da un altro proverbio. */
+    const others = DATA.sayings[game.level].filter(x => x !== s).flatMap(x => x.s.split(' ')).map(w => letters(w).slice(0, 2).join(''));
+    return {
+      type: 'skladacka',
+      intro: 'Rimetti in ordine i pezzi di due lettere: ne viene fuori un proverbio ceco.',
+      build(card) {
+        if (game.level < 3 && lang !== 'cs') card.append(el('div', 'clue', trObj(s)));
+        else card.append(el('div', 'big', '?'));
+      },
+      answer: s.s, units, fixed, decoys: game.level === 3 ? 3 : 0, tiles: shuffle(others),
+      answerTr: lang === 'cs' ? '' : trObj(s),
+      learnText: sentence(s.s), learnTr: lang === 'cs' ? '' : trObj(s)
+    };
+  },
+  skryvacka() {
+    const h = fromList('hidden');
+    return {
+      type: 'skryvacka',
+      intro: 'In questa frase si nasconde una parola, a cavallo fra due parole vicine. Trovala.',
+      build(card) {
+        card.append(el('div', 'clue', h.cs));
+        if (game.level === 1 && lang !== 'cs') card.append(el('div', 'gloss', trObj(h)));
+        card.append(el('div', 'gloss', T('Cerca: {k}', { k: inLang(HIDE_KINDS[h.k]) })));
+      },
+      answer: h.w, fixed: [], decoys: decoyCount() + 1,
+      meaning: lang === 'cs' ? '' : trObj(h), learn: [h.w]
+    };
+  },
+  uloha() {
+    /* Due volte su tre un problema coi numeri a caso, se no uno di quelli scritti a mano. */
+    const q = (rnd(3) && makeProblem(game.level)) || fromList('problems');
+    return {
+      type: 'uloha',
+      intro: 'Risolvi il problema e scrivi il numero.',
+      build(card) {
+        card.append(el('div', 'clue', q.cs));
+        if (game.level < 3 && lang !== 'cs') card.append(el('div', 'gloss', trObj(q)));
+      },
+      answer: q.a, fixed: [], decoys: 5, tiles: shuffle([...'0123456789']), answerTr: '', learn: []
+    };
+  }
+};
+
+/* Slovní úloha da un modello di PROBLEM_MAKERS: numeri a caso, sempre col genitivo plurale. */
+const numOk = n => Number.isInteger(n) && n >= 5 && ([0, 5, 6, 7, 8, 9].includes(n % 10) || (n % 100 >= 11 && n % 100 <= 14));
+function makeProblem(level) {
+  for (let t = 0; t < 300; t++) {
+    const m = any(PROBLEM_MAKERS[level]);
+    const v = {};
+    for (const [k, [lo, hi, step = 1]] of Object.entries(m.n)) v[k] = lo + step * rnd(Math.floor((hi - lo) / step) + 1);
+    Object.assign(v, m.more ? m.more(v) : {});
+    if (!Object.values(v).every(numOk) || (m.ok && !m.ok(v))) continue;
+    const fill = s => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+    return { a: String(m.ans(v)), cs: fill(m.cs), it: fill(m.it), uk: fill(m.uk), en: fill(m.en) };
+  }
+  return null;
+}
+
+/* Darvinka: un passo alla volta sulla stessa catena. */
+function makeChain() {
+  const chain = fromList('chains');
+  return { chain, step: 1 };
+}
+function chainPuzzle(c) {
+  const a = c.chain[c.step - 1];
+  const b = c.chain[c.step];
+  return {
+    type: 'darvinka',
+    intro: 'Cambia una lettera alla volta, fino in fondo alla catena.',
+    build(card) {
+      const path = el('div', 'path');
+      c.chain.forEach((w, i) => {
+        if (i) path.append(el('i', '', '→'));
+        path.append(el('span', '', i < c.step ? w : '_'.repeat(size(w))));
+      });
+      card.append(path, clueBox(b, game.level));
+    },
+    answer: b, fixed: game.level === 1 ? letters(b).map((x, i) => (x === letters(a)[i] ? i : -1)).filter(i => i >= 0) : [],
+    decoys: decoyCount(), learn: [b], chained: c
+  };
+}
+
+/* Questi tipi hanno un livello solo: niente scelta del livello. */
+const ONE_LEVEL = { obrazkova: 2 };
+if (TYP in ONE_LEVEL) $('levelChips').closest('fieldset').hidden = true;
+
+function startGame(type) {
+  const level = ONE_LEVEL[type] || pickedLevel();
+  if (!ONE_LEVEL[type]) store.set('level', level);
+  game = { level, type, done: 0, score: 0, index: 0, used: new Set(), learned: [], chain: null, puzzle: null, total: ON_GRID.includes(type) ? 1 : type === 'darvinka' ? 3 : ROUND };
+  if (type === 'desetiboj') {
+    game.total = DECA;
+    game.plan = shuffle([...DECA_TYPES]).slice(0, DECA);
+  }
+  if (['krizovka', 'obrazkova', 'tajenka'].includes(type)) return startCross();
+  if (type === 'doplnovacka') return startTajenka();
+  showView('playView');
+  nextPuzzle();
+}
+
+function nextPuzzle() {
+  if (game.type === 'desetiboj') {
+    if (game.failed || game.index >= game.total) return endGame();
+    game.index++;
+    return showStage(MAKERS[game.plan[game.index - 1]]());
+  }
+  if (game.chain) {
+    game.chain.step++;
+    if (game.chain.step >= game.chain.chain.length) game.chain = null;
+  }
+  if (!game.chain && game.index >= game.total) return endGame();
+  let p;
+  if (game.chain) p = chainPuzzle(game.chain);
+  else {
+    game.index++;
+    const id = game.type;
+    if (id === 'darvinka') {
+      game.chain = makeChain();
+      p = chainPuzzle(game.chain);
+    } else p = MAKERS[id]();
+  }
+  renderPuzzle(p);
+}
+
+/* Desetiboj: prima il nome e le istruzioni, l'enigma si vede solo dopo «Via!». */
+function showStage(p) {
+  game.pending = p;
+  const [, name, desc] = TYPES.find(t => t[0] === p.type);
+  $('progress').textContent = `${game.index} / ${game.total}`;
+  $('score').textContent = game.score;
+  $('stageNum').textContent = T('Prova {n} di {t}', { n: game.index, t: game.total });
+  const dots = $('stageDots');
+  dots.textContent = '';
+  for (let i = 1; i <= game.total; i++) dots.append(el('i', i < game.index ? 'done' : i === game.index ? 'now' : ''));
+  $('stageName').textContent = name;
+  $('stageDesc').textContent = T(desc);
+  $('stageIntro').textContent = T(p.intro);
+  $('stageTime').textContent = `⏱ ${T('Hai {s} secondi.', { s: timeFor(p) })}`;
+  showView('stageView');
+  $('goBtn').focus();
+}
+
+/* Il tempo: un po' per leggere, qualche secondo per ogni casella; più largo ai livelli facili. */
+const READ_TIME = { hadanka: 20, uloha: 20, ciselka: 20, vyskrtavka: 20, skryvacka: 15, rebus: 15, klicovka: 10, skladacka: 10 };
+function timeFor(p) {
+  const units = unitsOf(p);
+  const n = units.filter((c, i) => c !== ' ' && !p.fixed.includes(i)).length;
+  const secs = (12 + (READ_TIME[p.type] || 0) + 3 * n) * [0, 1.5, 1.25, 1][game.level];
+  return Math.ceil(secs / 5) * 5;
+}
+let clock = null;
+function startTimer(secs) {
+  stopTimer();
+  game.deadline = performance.now() + secs * 1000;
+  game.timeAll = secs * 1000;
+  $('timer').hidden = false;
+  const tick = () => {
+    const left = Math.max(0, game.deadline - performance.now());
+    $('timerFill').style.width = `${left / game.timeAll * 100}%`;
+    $('timerText').textContent = `⏱ ${Math.ceil(left / 1000)}`;
+    $('timer').classList.toggle('low', left < 10000);
+    if (left <= 0) {
+      stopTimer();
+      if (!game.solved) solved('time');
+    }
+  };
+  tick();
+  clock = setInterval(tick, 100);
+}
+function stopTimer() {
+  clearInterval(clock);
+  clock = null;
+  $('timer').classList.remove('low');
+}
+
+function renderPuzzle(p) {
+  game.puzzle = p;
+  game.solved = false;
+  game.help = 0;
+  $('progress').textContent = `${game.index} / ${game.total}`;
+  $('score').textContent = game.score;
+  $('pName').textContent = TYPES.find(t => t[0] === p.type)[1];
+  $('pIntro').textContent = T(p.intro);
+  const card = $('pCard');
+  card.textContent = '';
+  p.build(card);
+  card.hidden = !card.childNodes.length;
+  $('note').hidden = true;
+  $('nextBtn').hidden = true;
+  $('slots').textContent = '';
+  $('pool').textContent = '';
+  const answer = unitsOf(p);
+  game.typed = answer.map((c, i) => (p.fixed.includes(i) ? c : ''));
+  const wanted = answer.filter((_, i) => !p.fixed.includes(i));
+  /* Lettere esca: mai una di quelle giuste. A livello 2 e 3 si preferiscono trabocchetti ortografici. */
+  let extra;
+  if (p.tiles) {
+    const others = p.tiles.filter(c => !wanted.includes(c));
+    extra = (p.keepOrder ? others : shuffle(others)).slice(0, p.decoys);
+  } else {
+    const TRAPS = {
+      'a': ['á'], 'á': ['a'], 'e': ['é', 'ě'], 'é': ['e', 'ě'], 'ě': ['e', 'é'],
+      'i': ['í', 'y', 'ý'], 'í': ['i', 'ý', 'y'], 'y': ['ý', 'i', 'í'], 'ý': ['y', 'í', 'i'],
+      'o': ['ó'], 'ó': ['o'], 'u': ['ú', 'ů'], 'ú': ['u', 'ů'], 'ů': ['u', 'ú'],
+      'c': ['č'], 'č': ['c'], 'd': ['ď', 't'], 'ď': ['d'], 'n': ['ň'], 'ň': ['n'],
+      'r': ['ř'], 'ř': ['r'], 's': ['š', 'z'], 'š': ['s', 'ž'], 't': ['ť', 'd'], 'ť': ['t'],
+      'z': ['ž', 's'], 'ž': ['z', 'š'], 'b': ['p'], 'p': ['b'], 'v': ['f'], 'f': ['v']
+    };
+    const trapCandidates = game.level > 1
+      ? [...new Set(wanted.flatMap(c => TRAPS[c] || []))].filter(c => !wanted.includes(c))
+      : [];
+    const fallback = LETTERS.filter(c => !wanted.includes(c) && !trapCandidates.includes(c));
+    const pool = [...shuffle(trapCandidates), ...shuffle(fallback)];
+    extra = pool.slice(0, p.decoys);
+  }
+  game.tiles = shuffle([...wanted, ...extra]).map(c => ({ c, used: false }));
+  renderTiles();
+  startTimer(timeFor(p));
+}
+
+function renderTiles() {
+  const p = game.puzzle;
+  const slots = $('slots');
+  slots.textContent = '';
+  const units = unitsOf(p);
+  /* Quante caselle ha la parola più lunga: decide la loro larghezza. */
+  const runs = units.join('|').split('| |').map(x => x.split('|').length);
+  slots.style.setProperty('--n', Math.max(...runs) * (p.units ? 1.5 : 1));
+  let word = el('div', 'sword');
+  slots.append(word);
+  units.forEach((a, i) => {
+    /* Le parole restano intere: si va a capo solo fra una parola e l'altra. */
+    if (a === ' ') {
+      word = el('div', 'sword');
+      slots.append(word);
+      return;
+    }
+    const fixed = p.fixed.includes(i);
+    const b = el('button', 'slot' + (p.units ? ' pair' : '') + (fixed ? ' fixed' : '') + (game.solved ? ' good' : ''), game.typed[i]);
+    b.type = 'button';
+    if (!fixed) b.addEventListener('click', () => clearSlot(i));
+    word.append(b);
+  });
+  const pool = $('pool');
+  pool.textContent = '';
+  game.tiles.forEach(t => {
+    const b = el('button', 'tile' + (p.units ? ' pair' : ''), t.c);
+    b.disabled = t.used || game.solved;
+    b.addEventListener('click', () => pickTile(t));
+    pool.append(b);
+  });
+}
+
+function clearSlot(i) {
+  if (game.solved || !game.typed[i]) return;
+  const t = game.tiles.find(x => x.used && x.c === game.typed[i]);
+  if (t) t.used = false;
+  game.typed[i] = '';
+  renderTiles();
+}
+
+function pickTile(t) {
+  if (game.solved || t.used) return;
+  const i = game.typed.indexOf('');
+  if (i < 0) return;
+  game.typed[i] = t.c;
+  t.used = true;
+  renderTiles();
+  if (!game.typed.includes('')) checkTiles();
+}
+
+function checkTiles() {
+  const p = game.puzzle;
+  if (game.typed.join('') === p.answer) return solved(game.help ? 'help' : 'clean');
+  const s = $('slots');
+  s.classList.remove('shake');
+  void s.offsetWidth;
+  s.classList.add('shake');
+}
+
+function hintLetter() {
+  const p = game.puzzle;
+  if (!p || game.solved) return;
+  const answer = unitsOf(p);
+  /* Prima libera le caselle sbagliate, poi mette la lettera giusta. */
+  answer.forEach((c, i) => { if (game.typed[i] && game.typed[i] !== c && !p.fixed.includes(i)) clearSlot(i); });
+  const i = answer.findIndex((c, k) => game.typed[k] !== c);
+  if (i < 0) return;
+  const t = game.tiles.find(x => !x.used && x.c === answer[i]);
+  if (t) t.used = true;
+  game.typed[i] = answer[i];
+  game.help++;
+  if (clock) game.deadline -= 5000;
+  renderTiles();
+  if (!game.typed.includes('')) checkTiles();
+}
+
+function solved(how) {
+  const p = game.puzzle;
+  game.solved = true;
+  stopTimer();
+  const full = game.level * 10;
+  const points = how === 'clean' ? full : how === 'help' ? Math.round(full / 2) : 0;
+  game.score += points;
+  if (points) {
+    game.done++;
+    sfx.good();
+    sparkle($('pCard'));
+  }
+  $('score').textContent = game.score;
+  game.typed = unitsOf(p);
+  renderTiles();
+  addLearned(p);
+  const note = $('note');
+  note.className = 'note ' + (points ? 'good' : 'bad');
+  note.textContent = '';
+  note.append(el('b', '', `${points ? T('Giusto') : how === 'time' ? `⏱ ${T('Tempo scaduto! La soluzione è')}` : T('La soluzione è')}: ${p.answer}`));
+  const m = p.answerTr ?? trOf(p.answer);
+  if (m) note.append(el('small', '', m));
+  if (p.meaning) note.append(el('small', '', p.meaning));
+  note.hidden = false;
+  if (game.type === 'desetiboj' && !points) game.failed = true;
+  if (game.failed) sfx.bad();
+  const last = game.failed || (!game.chain && game.index >= game.total);
+  const chainMore = game.chain && game.chain.step + 1 < game.chain.chain.length;
+  const next = $('nextBtn');
+  next.textContent = T(last || (!chainMore && game.index >= game.total) ? 'Vedi il risultato' : 'Avanti');
+  next.focus();
+  next.hidden = false;
+}
+
+function addLearned(p) {
+  if (p.learnText) {
+    game.learned.push([p.learnText, p.learnTr]);
+    return;
+  }
+  for (const w of p.learn) if (!game.learned.some(x => x[0] === w)) game.learned.push([w, trOf(w)]);
+}
+
+function endGame() {
+  const g = game;
+  stopTimer();
+  const k = ON_GRID.includes(g.type) ? ROUND : 1;
+  Punti.partita({ giuste: g.done * k, totale: g.total * k, livello: g.level });
+  if (g.done >= g.total && !ON_GRID.includes(g.type)) celebrate();
+  $('endTitle').textContent = T(g.done >= g.total ? 'Bravissimo!' : 'Fine del gioco');
+  if (g.type === 'desetiboj') {
+    $('endTitle').textContent = g.failed ? T('Hai perso alla prova {n} di {t}.', { n: g.index, t: g.total }) : `🏅 ${T('Hai superato tutte e dieci le prove!')}`;
+  }
+  $('endDone').textContent = ON_GRID.includes(g.type) ? (g.done ? '✓' : '–') : g.done;
+  $('endScore').textContent = g.score;
+  const list = $('learned');
+  list.textContent = '';
+  for (const [w, t] of g.learned) {
+    const li = el('li');
+    li.append(el('b', '', w));
+    if (t) li.append(' ', el('small', '', `= ${t}`));
+    list.append(li);
+  }
+  game = null;
+  showView('endView');
+}
+
+/* Cruciverba: si generano parole incrociate su una griglia n x n. */
+function layoutCross(n, pool, count) {
+  let best = null;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const words = shuffle(pool.slice(0, count * 6)).sort((a, b) => size(b) - size(a));
+    const grid = Array.from({ length: n }, () => Array(n).fill(''));
+    const placed = [];
+    const can = (w, r, c, dr, dc) => {
+      const L = letters(w);
+      const er = r + dr * (L.length - 1);
+      const ec = c + dc * (L.length - 1);
+      if (r < 0 || c < 0 || er >= n || ec >= n) return -1;
+      const at = (y, x) => (y >= 0 && x >= 0 && y < n && x < n ? grid[y][x] : '');
+      if (at(r - dr, c - dc) || at(er + dr, ec + dc)) return -1;
+      let cross = 0;
+      for (let i = 0; i < L.length; i++) {
+        const y = r + dr * i;
+        const x = c + dc * i;
+        if (grid[y][x]) {
+          if (grid[y][x] !== L[i]) return -1;
+          cross++;
+        } else if (at(y + dc, x + dr) || at(y - dc, x - dr)) return -1;
+      }
+      return cross;
+    };
+    const put = (w, r, c, dr, dc) => {
+      letters(w).forEach((ch, i) => { grid[r + dr * i][c + dc * i] = ch; });
+      placed.push({ w, r, c, dr, dc });
+    };
+    const first = words.find(w => size(w) <= n);
+    put(first, Math.floor(n / 2), Math.floor((n - size(first)) / 2), 0, 1);
+    for (const w of words) {
+      if (placed.length >= count) break;
+      if (placed.some(p => p.w === w)) continue;
+      const L = letters(w);
+      const spots = [];
+      for (const p of placed) {
+        const [dr, dc] = p.dr ? [0, 1] : [1, 0];
+        letters(p.w).forEach((ch, i) => {
+          L.forEach((c2, j) => {
+            if (c2 !== ch) return;
+            const r = p.r + p.dr * i - dr * j;
+            const c = p.c + p.dc * i - dc * j;
+            const k = can(w, r, c, dr, dc);
+            if (k > 0) spots.push([k + Math.random(), r, c, dr, dc]);
+          });
+        });
+      }
+      if (spots.length) {
+        const s = spots.sort((a, b) => b[0] - a[0])[0];
+        put(w, s[1], s[2], s[3], s[4]);
+      }
+    }
+    if (!best || placed.length > best.placed.length) best = { grid, placed };
+    if (placed.length >= count) break;
+  }
+  return best;
+}
+
+/* Il vecchio cruciverba rado: serve solo se quello fitto non riesce. */
+const SPARSE = { 1: { n: 9, words: 8 }, 2: { n: 11, words: 12 }, 3: { n: 13, words: 16 } };
+let X = null;
+
+/* Cruciverba fitto, con caselle bianche e nere.
+   Lo schema è a reticolo: nere sulle caselle (dispari, dispari), qualcuna di queste torna bianca,
+   poi nelle righe e nelle colonne pari si taglia a caso con altre nere. Ogni lettera sta almeno in una parola.
+   Le parole le sceglie un risolutore: riempie prima lo spazio con meno parole possibili e torna indietro se si blocca. */
+const CROSS = { 1: 7, 2: 9, 3: 11 };
+const PIC_CROSS = { 2: 9 };
+const CH1 = 'ȟ';
+const enc = w => w.replace(/ch/g, CH1);
+
+function crossTemplate(R, C, open, cutEvery, evenCut) {
+  const g = Array.from({ length: R }, (_r, r) => Array.from({ length: C }, (_c, c) => (r % 2 && c % 2 && Math.random() >= open ? '#' : '')));
+  /* Di solito si taglia sulle caselle dispari (parole di 3, 5, 7 lettere); a volte su una casella d'incrocio,
+     così nascono anche parole di 4 e 6 lettere. */
+  const cut = (n, at, set) => {
+    let run = 0;
+    for (let i = 0; i < n; i++) {
+      if (at(i) === '#') { run = 0; continue; }
+      run++;
+      const odd = i % 2 && run >= 3 && Math.random() < (run - 2) / cutEvery;
+      const even = !(i % 2) && run >= 5 && Math.random() < evenCut;
+      if (odd || even) { set(i); run = 0; }
+    }
+  };
+  for (let r = 0; r < R; r += 2) cut(C, c => g[r][c], c => { g[r][c] = '#'; });
+  for (let c = 0; c < C; c += 2) cut(R, r => g[r][c], r => { g[r][c] = '#'; });
+  /* Una lettera rimasta sola in tutte e due le direzioni diventa nera. */
+  const white = (r, c) => r >= 0 && c >= 0 && r < R && c < C && g[r][c] !== '#';
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      if (white(r, c) && !white(r, c - 1) && !white(r, c + 1) && !white(r - 1, c) && !white(r + 1, c)) g[r][c] = '#';
+    }
+  }
+  return g;
+}
+
+function crossSlots(g) {
+  const slots = [];
+  for (const [dr, dc] of [[0, 1], [1, 0]]) {
+    for (let r = 0; r < g.length; r++) {
+      for (let c = 0; c < g[0].length; c++) {
+        if (g[r][c] === '#' || (r - dr >= 0 && c - dc >= 0 && g[r - dr][c - dc] !== '#')) continue;
+        const cells = [];
+        for (let y = r, x = c; y < g.length && x < g[0].length && g[y][x] !== '#'; y += dr, x += dc) cells.push([y, x]);
+        if (cells.length > 1) slots.push({ r, c, dr, dc, cells });
+      }
+    }
+  }
+  return slots;
+}
+
+/* byLen: parole (con CH come una lettera sola) per lunghezza, già in ordine di preferenza. */
+function solveCross(g, byLen, limit) {
+  const slots = crossSlots(g);
+  if (slots.some(s => !byLen[s.cells.length])) return null;
+  const L = g.map(row => row.map(() => ''));
+  const word = slots.map(() => null);
+  const used = new Set();
+  let nodes = 0;
+  const cands = s => {
+    const pat = s.cells.map(([r, c]) => L[r][c]);
+    return byLen[s.cells.length].filter(w => !used.has(w) && pat.every((p, k) => !p || w[k] === p));
+  };
+  function rec() {
+    if (++nodes > limit) return false;
+    let best = -1;
+    let list = null;
+    for (let i = 0; i < slots.length; i++) {
+      if (word[i]) continue;
+      const c = cands(slots[i]);
+      if (!c.length) return false;
+      if (!list || c.length < list.length) {
+        best = i;
+        list = c;
+        if (c.length === 1) break;
+      }
+    }
+    if (best < 0) return true;
+    for (const w of list.slice(0, 8)) {
+      const set = [];
+      slots[best].cells.forEach(([r, c], k) => { if (!L[r][c]) { L[r][c] = w[k]; set.push([r, c]); } });
+      word[best] = w;
+      used.add(w);
+      if (rec()) return true;
+      word[best] = null;
+      used.delete(w);
+      for (const [r, c] of set) L[r][c] = '';
+    }
+    return false;
+  }
+  return rec() ? { L, slots, word } : null;
+}
+
+/* Prova più schemi per qualche istante e tiene quello con meno nere, meno blocchi neri e meno parole già viste. */
+function denseCross(R, C, words, rank, open, cutEvery, evenCut) {
+  const back = new Map(words.map(w => [enc(w), w]));
+  const byLen = {};
+  for (const w of shuffle([...back.keys()]).sort((a, b) => rank(back.get(a)) - rank(back.get(b)))) {
+    if (w.length <= Math.max(R, C)) (byLen[w.length] = byLen[w.length] || []).push(w);
+  }
+  const start = Date.now();
+  let best = null;
+  let found = 0;
+  for (let t = 0; Date.now() - start < (best ? 250 : 2500) && found < 6; t++) {
+    const g = crossTemplate(R, C, t % 3 === 2 ? 0 : open, cutEvery, evenCut);
+    const res = solveCross(g, byLen, 400);
+    if (!res) continue;
+    found++;
+    let score = 0;
+    for (let r = 0; r < R; r++) {
+      for (let c = 0; c < C; c++) {
+        if (g[r][c] !== '#') continue;
+        score++;
+        if (r && c && g[r - 1][c] === '#' && g[r][c - 1] === '#' && g[r - 1][c - 1] === '#') score += 3;
+      }
+    }
+    score += res.word.reduce((s, w) => s + rank(back.get(w)), 0);
+    if (!best || score < best.score) best = { score, g, res };
+  }
+  if (!best) return null;
+  const grid = best.res.L.map(row => row.map(x => (x === CH1 ? 'ch' : x)));
+  const placed = best.res.slots.map((s, i) => ({ w: back.get(best.res.word[i]), r: s.r, c: s.c, dr: s.dr, dc: s.dc }));
+  return { grid, placed };
+}
+
+/* Le parole che il cruciverba può usare: ognuna deve avere un indizio da mostrare a quel livello. */
+function crossPool(level, pic) {
+  /* Di due lettere c'è solo úl: tornerebbe sempre. */
+  return Object.keys(W).filter(w => /^\p{Ll}+$/u.test(w) && !SKIP_WORDS.has(w) && size(w) > 2 &&
+    (pic ? imgOf(w) : level === 3 ? defOf(w) : lang === 'cs' ? hasClue(w) : true));
+}
+
+function startCross() {
+  const pic = game.type === 'obrazkova';
+  const level = game.level;
+  const n = (pic ? PIC_CROSS : CROSS)[level];
+  const key = (pic ? 'pic' : 'cross') + level;
+  const all = crossPool(level, pic);
+  /* Prima le parole che non si vedono da tempo e, ai livelli bassi, quelle facili. */
+  const recent = new Set(store.get('seen', {})[key] || []);
+  const rank = w => (recent.has(idOf(w)) ? 2 : 0) + (!pic && wordLevel(w) > level ? 1 : 0);
+  /* Con le sole figure le parole sono meno: parole più corte, schema più facile da riempire. */
+  let made = denseCross(n, n, all, rank, pic ? 0 : 0.15, pic ? 3 : 5, 0.4);
+  if (!made) made = layoutCross(SPARSE[level].n, freshFirst(key, CROSS_WORDS[level]), SPARSE[level].words);
+  const size_ = made.grid.length;
+  remember(key, all.length, made.placed.map(p => p.w));
+  if (game.type === 'tajenka') addTajenka(made);
+  if (pic) {
+    /* Alla svedese: una riga e una colonna in più, in alto e a sinistra, per le figure. */
+    made.grid = [Array(size_ + 1).fill(''), ...made.grid.map(row => ['', ...row])];
+    for (const p of made.placed) { p.r++; p.c++; }
+  }
+  openGrid(made.grid, made.placed, made.grid.length, made.grid[0].length);
+}
+
+/* Křížovka s tajenkou: una parola nascosta nelle lettere del cruciverba, in ordine di lettura, sparse per la griglia. */
+function addTajenka(made) {
+  const level = game.level;
+  const [lo, hi] = [[4, 5], [5, 6], [6, 7]][level - 1];
+  const cells = [];
+  made.grid.forEach((row, r) => row.forEach((x, c) => { if (x) cells.push([r, c]); }));
+  const inGrid = new Set(made.placed.map(p => p.w));
+  const pool = crossPool(level, false).filter(w => !inGrid.has(w) && size(w) >= lo && size(w) <= hi);
+  for (const w of freshFirst('taj' + level, pool).slice(0, 400)) {
+    const L = letters(w);
+    const pick = [];
+    let from = 0;
+    for (let k = 0; k < L.length; k++) {
+      const even = Math.max(from, Math.floor(k * cells.length / L.length) + rnd(3));
+      let i = cells.findIndex(([r, c], j) => j >= even && made.grid[r][c] === L[k]);
+      if (i < 0) i = cells.findIndex(([r, c], j) => j >= from && made.grid[r][c] === L[k]);
+      if (i < 0) break;
+      pick.push(cells[i]);
+      from = i + 1;
+    }
+    if (pick.length < L.length) continue;
+    made.placed.push({ w, taj: true, free: true, r: pick[0][0], c: pick[0][1], cells: pick });
+    remember('taj' + level, pool.length, [w]);
+    return;
+  }
+}
+
+/* Doplňovačka: una parola per riga, tutte allineate a sinistra; la colonna colorata dà la tajenka. */
+function startTajenka() {
+  const level = game.level;
+  const [lo, hi] = [[4, 5], [5, 6], [6, 7]][level - 1];
+  const ok = w => /^\p{Ll}+$/u.test(w) && size(w) >= 3 && size(w) <= 8 && (level === 3 ? defOf(w) : level === 1 ? imgOf(w) : defOf(w) || imgOf(w));
+  const pool = Object.keys(W).filter(ok);
+  for (const taj of keyWordsFresh().slice(0, 400)) {
+    const T_ = letters(taj);
+    if (T_.length < lo || T_.length > hi || !W[taj]) continue;
+    const k = level === 1 ? 0 : level === 2 ? 1 : 1 + rnd(2);
+    const rows = [];
+    for (const c of T_) {
+      const opts = pool.filter(w => w !== taj && !rows.includes(w) && letters(w)[k] === c && size(w) > k + 1);
+      if (!opts.length) break;
+      rows.push(freshFirst('rows' + level, opts)[0]);
+    }
+    if (rows.length < T_.length) continue;
+    const cols = Math.max(...rows.map(size));
+    const grid = rows.map(w => [...Array(cols)].map((_, i) => letters(w)[i] || ''));
+    const placed = rows.map((w, r) => ({ w, r, c: 0, dr: 0, dc: 1 }));
+    placed.push({ w: taj, r: 0, c: k, dr: 1, dc: 0, taj: true });
+    rememberKey(taj);
+    remember('rows' + level, pool.length, rows);
+    openGrid(grid, placed, rows.length, cols);
+    return;
+  }
+  startCross();
+}
+
+function openGrid(grid, placed, rows, cols) {
+  /* Numerazione nell'ordine di lettura; una casella può aprire due parole. */
+  const starts = new Map();
+  /* La tajenka sparsa per la griglia non ha numero: viene per ultima. */
+  [...placed].filter(p => !p.free).sort((a, b) => a.r - b.r || a.c - b.c).forEach(p => {
+    const key = `${p.r},${p.c}`;
+    if (!starts.has(key)) starts.set(key, starts.size + 1);
+    p.num = starts.get(key);
+    p.cells = letters(p.w).map((_, i) => [p.r + p.dr * i, p.c + p.dc * i]);
+  });
+  for (const p of placed) if (p.free) p.num = starts.size + 1;
+  const pic = game.type === 'obrazkova';
+  /* Alla svedese la figura sta nella casella nera prima della parola, con la freccia. */
+  const qs = new Map();
+  if (pic) {
+    for (const p of placed) {
+      const key = p.dr ? `${p.r - 1},${p.c}` : `${p.r},${p.c - 1}`;
+      if (!qs.has(key)) qs.set(key, []);
+      qs.get(key).push(p);
+    }
+    for (const list of qs.values()) list.sort((a, b) => a.dr - b.dr);
+  }
+  const taj = placed.find(p => p.free);
+  const tajAt = new Map(taj ? taj.cells.map(([r, c], i) => [`${r},${c}`, i + 1]) : []);
+  X = { rows, cols, grid, placed, starts, qs, pic, taj, tajAt, typed: grid.map(r => r.map(() => '')), locked: new Set(), cur: placed[0], pos: 0, over: false, hints: 0, bonus: 0 };
+  showView('crossView');
+  $('progress').textContent = '';
+  $('score').textContent = game.score;
+  buildKeyboard();
+  renderCross();
+  renderCrossList();
+  $('xNote').hidden = true;
+  $('xEnd').hidden = true;
+  const intro = {
+    doplnovacka: 'Ogni riga è una parola: leggi l’indizio e scrivila. Nella colonna colorata, dall’alto in basso, si legge la tajenka.',
+    obrazkova: 'Ogni figura è la parola che parte dalla sua freccia.',
+    tajenka: 'Le lettere delle caselle colorate, in ordine, formano la tajenka. Se la indovini prima di finire, hai punti in più.'
+  }[game.type];
+  $('xIntro').hidden = !intro;
+  if (intro) $('xIntro').textContent = T(intro);
+  $('xList').hidden = pic;
+}
+
+function buildKeyboard() {
+  const box = $('keyboard');
+  box.textContent = '';
+  LAYOUT.forEach((row, i) => {
+    const r = el('div', 'krow');
+    /* CH è una lettera sola: il suo tasto sta dopo H. */
+    for (const c of row.includes('h') ? [...row.replace('h', 'h_')].map(x => x === '_' ? 'ch' : x) : row) {
+      const b = el('button', 'key', c);
+      b.addEventListener('click', () => { typeCross(c); b.blur(); });
+      r.append(b);
+    }
+    if (i === LAYOUT.length - 1) {
+      const b = el('button', 'key wide', '⌫');
+      b.addEventListener('click', () => { eraseCross(); b.blur(); });
+      r.append(b);
+    }
+    box.append(r);
+  });
+}
+
+function renderCross() {
+  const g = $('xGrid');
+  g.style.setProperty('--n', X.cols);
+  g.textContent = '';
+  const inWord = new Set(X.cur.cells.map(String));
+  const [cr, cc] = X.cur.cells[X.pos];
+  const taj = new Set(X.placed.filter(p => p.taj).flatMap(p => p.cells.map(String)));
+  for (let r = 0; r < X.rows; r++) {
+    for (let c = 0; c < X.cols; c++) {
+      const key = `${r},${c}`;
+      if (!X.grid[r][c]) {
+        const qs = X.qs.get(key);
+        if (!qs) {
+          g.append(el('div', 'xc'));
+          continue;
+        }
+        /* Casella con la figura: toccandola si sceglie la sua parola (se sono due, ogni tocco cambia). */
+        const b = el('button', 'xc q' + (qs.length > 1 ? ' two' : '') + (qs.includes(X.cur) ? ' in' : ''));
+        for (const p of qs) {
+          const s = el('span', '', imgOf(p.w));
+          s.append(el('i', '', p.dr ? '▾' : '▸'));
+          b.append(s);
+        }
+        b.addEventListener('click', () => {
+          const i = qs.indexOf(X.cur);
+          X.cur = qs[(i + 1) % qs.length];
+          X.pos = Math.max(0, X.cur.cells.findIndex(([y, x]) => !X.typed[y][x]));
+          renderCross();
+        });
+        g.append(b);
+        continue;
+      }
+      let cls = 'xc on';
+      if (inWord.has(`${r},${c}`)) cls += ' in';
+      if (taj.has(`${r},${c}`)) cls += ' taj';
+      if (r === cr && c === cc && !X.over) cls += ' cur';
+      if (X.locked.has(key)) cls += ' locked';
+      if (X.bad && X.bad.has(key)) cls += ' bad';
+      const b = el('button', cls, X.typed[r][c]);
+      b.dataset.r = r;
+      b.dataset.c = c;
+      if (X.starts.has(key) && !X.pic) b.append(el('sup', '', X.starts.get(key)));
+      if (X.tajAt.has(key)) b.append(el('sub', '', X.tajAt.get(key)));
+      b.addEventListener('click', () => tapCell(r, c));
+      g.append(b);
+    }
+  }
+  renderClue();
+}
+
+function clueText(box, p) {
+  const level = game.level;
+  const img = imgOf(p.w);
+  if (p.free) {
+    /* Al livello facile la tajenka ha anche il suo indizio. */
+    box.append(T('Tajenka: le caselle colorate') + (level === 1 ? ' – ' : ''));
+    if (level === 1 && lang === 'cs') box.append(defOf(p.w) || el('span', 'emoji', img));
+    else if (level === 1) box.append(trOf(p.w));
+    return;
+  }
+  if (p.taj) return box.append(T('Tajenka: la colonna colorata'));
+  if (X && X.pic) {
+    box.append(el('span', 'emoji', img));
+    if (level === 1 && lang !== 'cs') box.append(trOf(p.w));
+    return;
+  }
+  if (level === 3 || (lang === 'cs' && defOf(p.w))) box.append(defOf(p.w));
+  else if (lang === 'cs') box.append(el('span', 'emoji', img));
+  else {
+    if (level === 1 && img) box.append(el('span', 'emoji', img));
+    box.append(trOf(p.w));
+  }
+}
+
+function renderClue() {
+  const box = $('xText');
+  box.textContent = '';
+  if (!X.cur.free) box.append(el('b', '', `${X.pic ? '' : X.cur.num + ' '}${X.cur.dr ? '↓' : '→'} `));
+  clueText(box, X.cur);
+  box.append(` (${size(X.cur.w)})`);
+}
+
+function renderCrossList() {
+  const box = $('xList');
+  box.textContent = '';
+  for (const [title, across] of [['Orizzontali', true], ['Verticali', false]]) {
+    const col = el('div');
+    col.append(el('h3', '', T(title)));
+    const ol = el('ol');
+    X.placed.filter(p => !p.free && !p.dr === across).sort((a, b) => a.num - b.num).forEach(p => {
+      const li = el('li');
+      if (p.cells.every(([r, c], i) => X.typed[r][c] === letters(p.w)[i])) li.className = 'done';
+      li.append(`${p.num}. `);
+      clueText(li, p);
+      li.addEventListener('click', () => {
+        X.cur = p;
+        X.pos = 0;
+        renderCross();
+      });
+      ol.append(li);
+    });
+    col.append(ol);
+    box.append(col);
+  }
+  /* La tajenka: una casella per lettera, si riempie con le lettere scritte nella griglia. */
+  if (X.taj) {
+    const row = el('div', 'tajrow');
+    row.append(el('b', '', T('Tajenka') + ' '));
+    const L = letters(X.taj.w);
+    X.taj.cells.forEach(([r, c], i) => row.append(el('span', X.typed[r][c] === L[i] ? 'ok' : '', X.typed[r][c])));
+    row.addEventListener('click', () => {
+      X.cur = X.taj;
+      X.pos = Math.max(0, X.taj.cells.findIndex(([r, c]) => !X.typed[r][c]));
+      renderCross();
+    });
+    box.append(row);
+  }
+}
+
+function tapCell(r, c) {
+  if (X.over) return;
+  const here = X.placed.filter(p => p.cells.some(([y, x]) => y === r && x === c));
+  const same = X.cur.cells[X.pos][0] === r && X.cur.cells[X.pos][1] === c;
+  let p = here.includes(X.cur) ? X.cur : here[0];
+  if (same && here.length > 1) p = here.find(x => x !== X.cur);
+  X.cur = p;
+  X.pos = p.cells.findIndex(([y, x]) => y === r && x === c);
+  renderCross();
+}
+
+function moveWord(step) {
+  const list = [...X.placed].sort((a, b) => a.num - b.num || a.dc - b.dc);
+  X.cur = list[(list.indexOf(X.cur) + step + list.length) % list.length];
+  X.pos = X.cur.cells.findIndex(([r, c]) => !X.typed[r][c]);
+  if (X.pos < 0) X.pos = 0;
+  renderCross();
+}
+
+function typeCross(c) {
+  if (!X || X.over) return;
+  /* C e poi H diventano CH nella stessa casella. */
+  const near = [X.cur.cells[X.pos - 1], X.cur.cells[X.pos]].some(x => x && X.prev && x[0] === X.prev[0] && x[1] === X.prev[1]);
+  if (c === 'h' && near && X.typed[X.prev[0]][X.prev[1]] === 'c') {
+    X.typed[X.prev[0]][X.prev[1]] = 'ch';
+    X.prev = null;
+    renderCross();
+    renderCrossList();
+    checkCrossDone();
+    return;
+  }
+  const [r, x] = X.cur.cells[X.pos];
+  X.prev = X.locked.has(`${r},${x}`) ? null : [r, x];
+  if (!X.locked.has(`${r},${x}`)) X.typed[r][x] = c;
+  if (X.bad) X.bad.delete(`${r},${x}`);
+  if (X.pos < X.cur.cells.length - 1) X.pos++;
+  renderCross();
+  renderCrossList();
+  checkCrossDone();
+}
+
+function eraseCross() {
+  if (!X || X.over) return;
+  X.prev = null;
+  const [r, c] = X.cur.cells[X.pos];
+  if (!X.typed[r][c] && X.pos > 0) X.pos--;
+  const [y, x] = X.cur.cells[X.pos];
+  if (!X.locked.has(`${y},${x}`)) X.typed[y][x] = '';
+  renderCross();
+  renderCrossList();
+}
+
+const crossCorrect = () => X.placed.every(p => p.cells.every(([r, c], i) => X.typed[r][c] === letters(p.w)[i]));
+
+function checkCrossDone() {
+  if (crossCorrect()) return endCross(true);
+  /* Tajenka indovinata quando un quarto della griglia è ancora vuoto: punti in più. */
+  if (X.taj && !X.tajDone && X.taj.cells.every(([r, c], i) => X.typed[r][c] === letters(X.taj.w)[i])) {
+    X.tajDone = true;
+    const empty = X.grid.flat().filter(Boolean).length - X.typed.flat().filter(Boolean).length;
+    const note = $('xNote');
+    note.className = 'note good';
+    if (empty * 4 >= X.grid.flat().filter(Boolean).length) {
+      X.bonus = game.level * 15;
+      note.textContent = T('Tajenka indovinata! +{n} punti').replace('{n}', X.bonus);
+      sparkle($('xGrid'));
+    } else note.textContent = T('Tajenka giusta!');
+    note.hidden = false;
+  }
+}
+
+function crossCheck() {
+  if (X.over) return;
+  X.bad = new Set();
+  X.placed.forEach(p => p.cells.forEach(([r, c], i) => {
+    if (X.typed[r][c] && X.typed[r][c] !== letters(p.w)[i]) X.bad.add(`${r},${c}`);
+  }));
+  const note = $('xNote');
+  note.className = 'note ' + (X.bad.size ? 'bad' : 'good');
+  note.textContent = T(X.bad.size ? 'Le lettere rosse sono sbagliate.' : 'Finora è tutto giusto.');
+  note.hidden = false;
+  renderCross();
+}
+
+function crossHint() {
+  if (X.over) return;
+  const L = letters(X.cur.w);
+  const i = X.cur.cells.findIndex(([r, c], k) => X.typed[r][c] !== L[k]);
+  if (i < 0) return moveWord(1);
+  const [r, c] = X.cur.cells[i];
+  X.typed[r][c] = L[i];
+  X.locked.add(`${r},${c}`);
+  if (X.bad) X.bad.delete(`${r},${c}`);
+  X.hints++;
+  X.pos = i;
+  renderCross();
+  renderCrossList();
+  checkCrossDone();
+}
+
+function endCross(won) {
+  X.over = true;
+  X.placed.forEach(p => p.cells.forEach(([r, c], i) => { X.typed[r][c] = letters(p.w)[i]; }));
+  X.bad = null;
+  const full = game.level * 50;
+  const points = won ? Math.max(game.level * 10, full - X.hints * game.level * 3) + X.bonus : 0;
+  game.score += points;
+  game.done = won ? 1 : 0;
+  if (won) celebrate();
+  $('score').textContent = game.score;
+  for (const p of X.placed) game.learned.push([p.w, trOf(p.w)]);
+  renderCross();
+  renderCrossList();
+  const note = $('xNote');
+  note.className = 'note ' + (won ? 'good' : 'bad');
+  note.textContent = T(won ? 'Cruciverba completato!' : 'Ecco la soluzione.');
+  if (X.taj) note.textContent += ` ${T('Tajenka')}: ${X.taj.w.toUpperCase()}${trOf(X.taj.w) ? ` (${trOf(X.taj.w)})` : ''}`;
+  note.hidden = false;
+  const end = $('xEnd');
+  end.textContent = T('Vedi il risultato');
+  end.hidden = false;
+}
+
+/* Eventi */
+$('nextBtn').addEventListener('click', () => { $('nextBtn').blur(); nextPuzzle(); });
+$('goBtn').addEventListener('click', () => {
+  if (!game || !game.pending) return;
+  const p = game.pending;
+  game.pending = null;
+  showView('playView');
+  renderPuzzle(p);
+});
+$('backBtn').addEventListener('click', () => {
+  $('backBtn').blur();
+  for (let i = game.typed.length - 1; i >= 0; i--) {
+    if (game.typed[i] && !game.puzzle.fixed.includes(i)) return clearSlot(i);
+  }
+});
+$('hintBtn').addEventListener('click', () => { $('hintBtn').blur(); hintLetter(); });
+$('giveBtn').addEventListener('click', () => {
+  $('giveBtn').blur();
+  if (game && !game.solved) solved('give');
+});
+$('xPrev').addEventListener('click', () => moveWord(-1));
+$('xNext').addEventListener('click', () => moveWord(1));
+$('xCheck').addEventListener('click', crossCheck);
+$('xHint').addEventListener('click', crossHint);
+$('xGive').addEventListener('click', () => { if (!X.over) endCross(false); });
+$('xEnd').addEventListener('click', () => { X = null; endGame(); });
+$('againBtn').addEventListener('click', () => {
+  const saved = store.get('type', 'desetiboj');
+  const t = TYP || (saved === 'desetiboj' || TYPES.some(x => x[0] === saved) ? saved : 'desetiboj');
+  startGame(t);
+});
+$('homeBtn').addEventListener('click', () => {
+  if (TYP) location.href = $('menuLink').href;
+  else showView('startView');
+});
+document.getElementById('types').addEventListener('click', e => {
+  const b = e.target.closest('.type');
+  if (b && !TYP) store.set('type', b.dataset.type || 'desetiboj');
+});
+document.addEventListener('keydown', e => {
+  if (!game || e.ctrlKey || e.metaKey || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (!$('crossView').hidden) {
+    if (e.key === 'Backspace') { e.preventDefault(); eraseCross(); } else if (LAYOUT.join('').includes(k) && k.length === 1) typeCross(k);
+    else if (e.key === 'Tab') { e.preventDefault(); moveWord(e.shiftKey ? -1 : 1); }
+    return;
+  }
+  if (!$('stageView').hidden) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('goBtn').click(); }
+    return;
+  }
+  if ($('playView').hidden) return;
+  if (game.solved) {
+    if (e.key === 'Enter') { e.preventDefault(); nextPuzzle(); }
+    return;
+  }
+  if (e.key === 'Backspace') {
+    e.preventDefault();
+    $('backBtn').click();
+    return;
+  }
+  /* CH è una tessera sola: C la prende se non c'è una C libera, e la H che segue non conta. */
+  if (k === 'h' && game.skipH) {
+    game.skipH = false;
+    return;
+  }
+  game.skipH = false;
+  let t = game.tiles.find(x => !x.used && x.c === k);
+  if (!t && k === 'c') {
+    t = game.tiles.find(x => !x.used && x.c === 'ch');
+    game.skipH = Boolean(t);
+  }
+  if (t) pickTile(t);
+});
+
+buildStart();
+applyLang();
+</script>
+</body>
+</html>

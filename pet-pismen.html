@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="it" data-game="pet-pismen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Písmenka</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --key: #e7e0d3;
+  --hit: #2b5fab;
+  --near: #b5541f;
+  --miss: #70737c;
+  --on-color: #ffffff;
+  --accent: #b3364a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --key: #343843;
+    --miss: #4b4f5a;
+    --near: #b35a25;
+    --accent: #ec7f90;
+  }
+}
+html, body { height: 100%; margin: 0; }
+.app {
+  height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 10px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+header { display: flex; align-items: center; gap: 8px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.small {
+  border: 1px solid var(--line); background: var(--panel);
+  border-radius: 8px; height: 34px; padding: 0 10px; cursor: pointer; font-size: .88rem;
+}
+.small[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.small:disabled { opacity: .5; cursor: default; }
+/* Sul telefono il titolo lascia il posto ai pulsanti. */
+@media (max-width: 520px) {
+  h1 { display: none; }
+  #hintBtn, body.start #helpBtn { margin-left: auto; }
+  #menuLink { font-size: 0 !important; }
+  #menuLink::before { content: "←"; font-size: 1.2rem; }
+}
+.message {
+  min-height: 2.9em;
+  display: flex; flex-direction: column; justify-content: center;
+  text-align: center;
+  font-size: .95rem;
+}
+.message small { color: var(--muted); }
+.grid {
+  --c: 5;
+  --r: 6;
+  --t: min(62px, calc((100vw - 32px - (var(--c) - 1) * 6px) / var(--c)), calc((100dvh - 342px - (var(--r) - 1) * 6px) / var(--r)));
+  display: grid;
+  grid-template-columns: repeat(var(--c), var(--t));
+  gap: 6px;
+  justify-content: center;
+  margin: auto 0;
+}
+.cell {
+  position: relative;
+  width: var(--t); height: var(--t);
+  display: grid; place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font: 700 calc(var(--t) * .52)/1 var(--serif);
+  text-transform: uppercase;
+}
+.cell.filled { border-color: var(--muted); }
+.cell.two { font-size: calc(var(--t) * .4); letter-spacing: -1px; }
+.cell.hit, .cell.near, .cell.miss { color: var(--on-color); border-color: transparent; }
+.cell.hit { background: var(--hit); }
+.cell.near { background: var(--near); }
+.cell.miss { background: var(--miss); }
+/* Punto nell'angolo: distingue "arancione" anche senza vedere i colori. */
+.cell.near::after {
+  content: ""; position: absolute; top: 5px; right: 5px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--on-color);
+}
+.cell.flip { animation: flip .36s ease; }
+@keyframes flip { 50% { transform: rotateX(90deg); } }
+.row-shake { animation: shake .3s ease; }
+@keyframes shake {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+.keyboard { display: flex; flex-direction: column; gap: 5px; }
+.keyboard[hidden], #endPanel[hidden] { display: none; }
+.krow { display: flex; justify-content: center; gap: 4px; }
+.key {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 46px;
+  height: 38px;
+  border: 0; border-radius: 6px;
+  background: var(--key);
+  cursor: pointer;
+  font-size: 1rem; font-weight: 600;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.key.wide { flex: 1.7 1 0; max-width: 78px; font-size: .74rem; }
+.key.hit, .key.near, .key.miss { color: var(--on-color); }
+.key.hit { background: var(--hit); }
+.key.near { background: var(--near); }
+.key.miss { background: var(--miss); }
+#endPanel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+#endPanel h2 { font: 700 1.25rem/1.2 var(--serif); margin: 0; }
+#endWord { margin: 2px 0 8px; color: var(--muted); }
+#endWord b { color: var(--ink); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.stats b { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.stats small { color: var(--muted); font-size: .74rem; }
+.primary {
+  width: 100%; padding: 11px; border-radius: 10px; cursor: pointer;
+  background: var(--btn); color: var(--btn-ink); border: 1px solid var(--btn);
+  font-size: 1.02rem; font-weight: 600;
+}
+dialog {
+  max-width: min(440px, calc(100vw - 32px));
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--ink);
+  padding: 18px;
+}
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2 { font: 700 1.25rem/1.2 var(--serif); margin: 0 0 8px; }
+dialog ul { padding-left: 1.1em; margin: 8px 0 14px; }
+dialog li { margin-bottom: 5px; }
+.dot { display: inline-block; width: .85em; height: .85em; border-radius: 3px; vertical-align: -1px; margin-right: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .cell.flip, .row-shake { animation: none; }
+}
+@media (max-width: 420px) {
+  .app { padding-left: 12px; padding-right: 12px; }
+  h1 { font-size: 1.05rem; }
+  .small { padding: 0 6px; font-size: .8rem; white-space: nowrap; }
+  header { gap: 5px; }
+  .krow { gap: 3px; }
+}
+.langs { display: flex; justify-content: flex-end; }
+/* Variante a una riga: vite, lettere da spostare. */
+/* Schermata iniziale, come in Souboj slov. */
+.startView { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.startView[hidden], .playView[hidden] { display: none; }
+.startView h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+.chips { display: flex; flex-wrap: wrap; }
+.chips label { cursor: pointer; }
+.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips input:checked + span { color: var(--btn-ink); }
+.playView { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+body.start #hintBtn, body.start #easyBtn { display: none; }
+#setupBtn { width: 100%; margin-top: 8px; }
+.lives { text-align: center; font-size: 1.6rem; letter-spacing: 4px; color: var(--accent); min-height: 1.2em; }
+.lives[hidden] { display: none; }
+.lives.hurt { animation: shake .4s ease; }
+.grid.riga .cell { touch-action: none; user-select: none; -webkit-user-select: none; }
+.grid.riga .cell.near, .grid.riga .cell.filled { cursor: grab; }
+.cell.sel { outline: 3px solid var(--accent); outline-offset: 2px; transform: translateY(-4px); }
+.cell.lifted { opacity: .3; }
+/* Variante a pallini: sotto ogni riga i pallini dicono quante lettere sono giuste, senza dire quali.
+   Caselle grandi come nel classico; se le righe non ci stanno, la griglia scorre. */
+.grid.mente {
+  flex: 1 1 0; min-height: 0; margin: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  align-content: start; row-gap: 4px;
+  padding: 4px 0;
+}
+.pegs {
+  grid-column: 1 / -1;
+  height: calc(var(--t) * .34);
+  display: flex; justify-content: center; align-items: center; gap: calc(var(--t) * .14);
+  margin-bottom: 6px;
+}
+.pegs i { width: calc(var(--t) * .28); height: calc(var(--t) * .28); border-radius: 50%; box-sizing: border-box; border: 2px solid var(--line); }
+.pegs i.h { background: var(--hit); border-color: var(--hit); }
+.pegs i.n { background: var(--near); border-color: var(--near); }
+/* Con i pallini la tastiera ha poche lettere: tasti più grandi. */
+.keyboard.few .key { max-width: 64px; height: 54px; font-size: 1.3rem; }
+.keyboard.few .key.wide { max-width: 96px; font-size: .8rem; }
+.pegs.flip { animation: flip .36s ease; }
+.cell.ghost { position: fixed; z-index: 10; pointer-events: none; margin: 0; transform: translate(-50%, -50%) scale(1.12); box-shadow: 0 8px 18px rgb(0 0 0 / .3); }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1 id="title">Písmenka</h1>
+    <button type="button" class="small" id="hintBtn" title="Mostra categoria e traduzione" data-t>Indizio</button>
+    <button type="button" class="small" id="easyBtn" aria-pressed="false" title="S e Š contano come la stessa lettera" data-t>Senza ˇ ´</button>
+    <button type="button" class="small" id="helpBtn" aria-label="Come si gioca" data-ta>?</button>
+  </header>
+
+  <section class="startView" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2>Písmenka</h2>
+    <p class="lead" data-t>Indovina la parola ceca nascosta.</p>
+    <fieldset>
+      <legend data-t>Lettere</legend>
+      <div class="chips" id="lenChips"></div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Variante</legend>
+      <div class="chips" id="modeChips"></div>
+    </fieldset>
+    <p class="lead" id="modeInfo"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <div class="playView" id="playView" hidden>
+  <div class="message" id="message" aria-live="polite"></div>
+  <div class="lives" id="lives" hidden></div>
+  <div class="grid" id="grid" role="grid" aria-label="Tentativi" data-ta></div>
+  <div class="keyboard" id="keyboard"></div>
+
+  <section id="endPanel" hidden>
+    <h2 id="endTitle"></h2>
+    <p id="endWord"></p>
+    <div class="stats">
+      <div><b id="stPlayed">0</b><small data-t>partite</small></div>
+      <div><b id="stWin">0%</b><small data-t>vinte</small></div>
+      <div><b id="stStreak">0</b><small data-t>serie</small></div>
+      <div><b id="stBest">0</b><small data-t>record</small></div>
+    </div>
+    <button type="button" class="primary" id="newBtn" data-t>Nuova parola</button>
+    <button type="button" class="secondary" id="setupBtn" data-t>Cambia livello</button>
+  </section>
+  </div>
+</div>
+
+<dialog id="help">
+  <h2 data-t>Come si gioca</h2>
+  <p data-t>Indovina la parola ceca. Con i pulsanti 5, 6 e 7 scegli quante lettere ha: 5 lettere in 6 tentativi, 6 in 7, 7 in 8. Dopo ogni tentativo le lettere si colorano:</p>
+  <ul>
+    <li><span class="dot" style="background:var(--hit)"></span><span data-t>blu: lettera giusta al posto giusto</span></li>
+    <li><span class="dot" style="background:var(--near)"></span><span data-t>arancione con un punto: c'è, ma in un altro posto</span></li>
+    <li><span class="dot" style="background:var(--miss)"></span><span data-t>grigio: non c'è (o non ce ne sono altre)</span></li>
+  </ul>
+  <p data-t>In ceco S e Š sono lettere diverse. Con <b>Senza ˇ ´</b> contano come uguali e la casella blu ti mostra la grafia giusta.</p>
+  <p data-t>Con <b>♥</b> giochi su una riga sola. Le lettere blu restano ferme, quelle arancioni le sposti col dito (oppure le tocchi e poi tocchi un'altra casella), le grigie spariscono. Se in un tentativo non trovi niente di nuovo perdi una vita: 3 vite con 5 lettere, 4 con 6, 5 con 7.</p>
+  <p data-t>Con <b>●</b> le lettere non si colorano. Sotto ogni tentativo i pallini blu dicono quante lettere sono al posto giusto, quelli arancioni quante ci sono ma in un altro posto: quali siano lo scopri tu. La tastiera ha solo le lettere della parola e qualche lettera in più; se un tentativo non prende nessun pallino, i suoi tasti diventano grigi. Hai 4 tentativi in più e a fine partita le righe si colorano.</p>
+  <p data-t>Con la tastiera del computer scrivi la lettera, poi premi <b>'</b> (apostrofo) per aggiungere il segno: e → é → ě.</p>
+  <p data-t>Le parole sono forme base: nomi al nominativo, verbi all'infinito, aggettivi al maschile. CH è una lettera sola: tasto CH, oppure C e poi H.</p>
+  <button type="button" class="primary" id="helpClose" data-t>Ho capito</button>
+</dialog>
+
+<script src="data/slovnik.js"></script>
+<script src="data/pet-pismen.js"></script>
+<script>
+'use strict';
+
+/* Lettere -> tentativi e titolo. */
+const LENGTHS = { 5: { tries: 6 }, 6: { tries: 7 }, 7: { tries: 8 } };
+let LETTERS = 5;
+let TRIES = 6;
+const VARIANTS = ['aá', 'cč', 'dď', 'eéě', 'ií', 'nň', 'oó', 'rř', 'sš', 'tť', 'uúů', 'yý', 'zž'];
+const LAYOUT = {
+  marks: ['ěščřžýáí', 'éúůďťňó'],
+  base: ['qwertzuiop', 'asdfghjkl']
+};
+const ALLOWED = new Set([...LAYOUT.marks.join(''), ...LAYOUT.base.join(''), ...'yxcvbnm']);
+
+const ALL_WORDS = Object.entries(SLOVNIK)
+  .filter(([, w]) => w.pet)
+  .map(([word, w]) => ({ word, it: w.it, uk: w.uk, en: w.en, kind: w.kind }));
+
+/* Parola con la traduzione nella lingua scelta. */
+const tr = w => (lang === 'cs' ? '' : trObj(w));
+const gloss = w => (tr(w) ? `${w.word} = ${tr(w)}` : w.word);
+
+/* s, š -> s */
+const strip = c => c.normalize('NFD').replace(/\p{M}/gu, '');
+const LOOKUP = new Map(ALL_WORDS.map(w => [w.word, w]));
+const LOOKUP_PLAIN = new Map(ALL_WORDS.map(w => [strip(w.word), w]));
+
+const store = makeStore('petpismen.');
+
+const gridEl = $('grid');
+const keyboardEl = $('keyboard');
+const messageEl = $('message');
+const easyBtn = $('easyBtn');
+const hintBtn = $('hintBtn');
+const helpDlg = $('help');
+
+/* Varianti: righe = classica; riga = una riga sola con le vite. */
+const MODES = {
+  righe: { icon: '☰', name: 'Classico' },
+  riga: { icon: '♥', name: 'Una riga con le vite' },
+  mente: { icon: '●', name: 'Pallini' }
+};
+/* Con i pallini i tentativi sono di più: le caselle non si colorano. */
+const MENTE_EXTRA = 4;
+/* Con i pallini la tastiera ha solo le lettere della parola più qualche esca (calcolo del 28/11: circa 8-9 tasti). */
+const DECOYS = { 5: 3, 6: 3, 7: 2 };
+const ABC = pismena('aábcčdďeéěfghchiíjklmnňoópqrřsštťuúůvwxyýzž');
+/* Le esche escono più spesso se sono lettere comuni: così non si riconoscono subito. */
+const LETTER_FREQ = {};
+for (const w of ALL_WORDS) for (const c of pismena(w.word)) LETTER_FREQ[c] = (LETTER_FREQ[c] || 0) + 1;
+const LIVES = { 5: 3, 6: 4, 7: 5 };
+
+let easyNext = store.get('easy', false);
+let lenNext = LENGTHS[store.get('len', 5)] ? store.get('len', 5) : 5;
+let modeNext = MODES[store.get('mode', 'righe')] ? store.get('mode', 'righe') : 'righe';
+let state = null;
+let cells = [];
+const riga = () => Boolean(state && state.mode === 'riga');
+const mente = () => Boolean(state && state.mode === 'mente');
+let pegs = [];
+const started = () => (riga() ? state.turns > 0 : state.row > 0);
+
+/* Risultato di un tentativo: due passate, così le lettere doppie contano giuste. */
+function score(guess, answer, easy) {
+  const norm = c => easy ? strip(c) : c;
+  const g = guess.map(norm);
+  const a = answer.map(norm);
+  const result = Array(LETTERS).fill('miss');
+  const left = new Map();
+  a.forEach((c, i) => {
+    if (g[i] === c) result[i] = 'hit';
+    else left.set(c, (left.get(c) || 0) + 1);
+  });
+  g.forEach((c, i) => {
+    if (result[i] !== 'hit' && left.get(c) > 0) {
+      result[i] = 'near';
+      left.set(c, left.get(c) - 1);
+    }
+  });
+  return result;
+}
+
+function pickWord() {
+  const size = w => pismena(w).length;
+  const pool = ALL_WORDS.filter(w => size(w.word) === LETTERS);
+  const used = store.get('used', []);
+  let free = pool.filter(w => !used.includes(w.word));
+  if (!free.length) {
+    store.set('used', used.filter(w => size(w) !== LETTERS));
+    free = pool;
+  }
+  return any(free);
+}
+
+/* La parola conta come usata dal primo tentativo: cambiare lunghezza non la brucia. */
+function markUsed() {
+  store.set('used', [...store.get('used', []), state.target.word]);
+}
+
+const statsKey = () => (riga() ? 'riga' + LETTERS : mente() ? 'mente' + LETTERS : LETTERS === 5 ? 'stats' : 'stats' + LETTERS);
+const askWord = () => T('Scrivi una parola di {n} lettere.', { n: LETTERS });
+
+
+function say(text, sub) {
+  messageEl.textContent = '';
+  const line = document.createElement('span');
+  line.textContent = text;
+  messageEl.append(line);
+  if (sub) {
+    const s = document.createElement('small');
+    s.textContent = sub;
+    messageEl.append(s);
+  }
+}
+
+function buildGrid() {
+  gridEl.textContent = '';
+  gridEl.style.setProperty('--c', LETTERS);
+  const rows = riga() ? 1 : TRIES;
+  pegs = [];
+  /* Con i pallini la misura delle caselle è quella del classico: le righe in più scorrono. */
+  gridEl.style.setProperty('--r', mente() ? LENGTHS[LETTERS].tries : rows);
+  gridEl.classList.toggle('riga', riga());
+  gridEl.classList.toggle('mente', mente());
+  cells = [];
+  for (let r = 0; r < rows; r++) {
+    const row = [];
+    for (let c = 0; c < LETTERS; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.setAttribute('role', 'gridcell');
+      gridEl.append(cell);
+      row.push(cell);
+    }
+    if (mente()) {
+      const p = document.createElement('div');
+      p.className = 'pegs';
+      p.setAttribute('role', 'gridcell');
+      gridEl.append(p);
+      pegs.push(p);
+    }
+    cells.push(row);
+  }
+}
+
+function makeKey(k, label, wide) {
+  const b = document.createElement('button');
+  b.className = 'key' + (wide ? ' wide' : '');
+  b.dataset.k = k;
+  b.textContent = label;
+  b.addEventListener('click', () => {
+    press(k);
+    b.blur();
+  });
+  return b;
+}
+
+/* Lettere della tastiera ridotta: quelle della parola e le esche, in ordine alfabetico. */
+function pickDecoys() {
+  const have = new Set(pismena(state.target.word));
+  const out = [];
+  while (out.length < DECOYS[LETTERS]) {
+    const pool = ABC.filter(c => !have.has(c) && !out.includes(c) && LETTER_FREQ[c]);
+    let r = Math.random() * pool.reduce((sum, c) => sum + LETTER_FREQ[c], 0);
+    out.push(pool.find(c => (r -= LETTER_FREQ[c]) <= 0) || pool[0]);
+  }
+  return out;
+}
+function kbLetters(easy) {
+  const norm = c => (easy ? strip(c) : c);
+  const set = new Set([...pismena(state.target.word), ...state.decoys].map(norm));
+  return ABC.filter(c => set.has(c));
+}
+const kbHas = k => !mente() || state.kb.includes(state.easy ? strip(k) : k);
+
+function buildKeyboard(easy) {
+  keyboardEl.textContent = '';
+  keyboardEl.classList.toggle('few', mente());
+  if (mente()) {
+    state.kb = kbLetters(easy);
+    const perRow = Math.ceil(state.kb.length / Math.ceil(state.kb.length / 7));
+    for (let i = 0; i < state.kb.length; i += perRow) {
+      const row = el('div', 'krow');
+      for (const c of state.kb.slice(i, i + perRow)) row.append(makeKey(c, c));
+      keyboardEl.append(row);
+    }
+    const last = el('div', 'krow');
+    last.append(makeKey('Enter', T('Invio'), true), makeKey('Backspace', '⌫', true));
+    keyboardEl.append(last);
+    return;
+  }
+  const rows = easy ? LAYOUT.base : [...LAYOUT.marks, ...LAYOUT.base];
+  for (const letters of rows) {
+    const row = document.createElement('div');
+    row.className = 'krow';
+    for (const c of letters) {
+      row.append(makeKey(c, c));
+      /* CH è una lettera sola: il suo tasto sta dopo H. */
+      if (c === 'h') row.append(makeKey('ch', 'ch'));
+    }
+    keyboardEl.append(row);
+  }
+  const last = document.createElement('div');
+  last.className = 'krow';
+  last.append(makeKey('Enter', T('Invio'), true));
+  for (const c of 'yxcvbnm') last.append(makeKey(c, c));
+  last.append(makeKey('Backspace', '⌫', true));
+  keyboardEl.append(last);
+}
+
+function newGame() {
+  const easy = easyNext;
+  LETTERS = lenNext;
+  TRIES = LENGTHS[LETTERS].tries + (modeNext === 'mente' ? MENTE_EXTRA : 0);
+  state = {
+    target: pickWord(), easy, row: 0, typed: [], over: false, busy: false, keys: {}, mode: modeNext, guesses: []
+  };
+  if (mente()) state.decoys = pickDecoys();
+  if (riga()) {
+    Object.assign(state, {
+      slots: Array.from({ length: LETTERS }, () => ({ c: '', s: '' })),
+      order: [], sel: null, turns: 0, lives: LIVES[LETTERS], known: {}, told: false,
+      notAt: Array.from({ length: LETTERS }, () => new Set())
+    });
+  }
+  buildGrid();
+  renderLives();
+  if (riga()) renderSlots();
+  buildKeyboard(easy);
+  keyboardEl.hidden = false;
+  $('endPanel').hidden = true;
+  hintBtn.disabled = false;
+  say(askWord());
+}
+
+function renderRow() {
+  const row = cells[state.row];
+  row.forEach((cell, i) => {
+    cell.textContent = state.typed[i] || '';
+    cell.classList.toggle('two', (state.typed[i] || '').length > 1);
+    cell.classList.toggle('filled', Boolean(state.typed[i]));
+  });
+}
+
+function press(k) {
+  if (!state || state.over || state.busy) return;
+  if (riga()) return pressRiga(k);
+  if (k === 'Enter') return submit();
+  if (k === 'Backspace') {
+    state.typed.pop();
+    return renderRow();
+  }
+  /* C e poi H diventano CH. */
+  if (k === 'h' && state.typed[state.typed.length - 1] === 'c') {
+    state.typed[state.typed.length - 1] = 'ch';
+    return renderRow();
+  }
+  if (state.typed.length >= LETTERS) return;
+  /* Tastiera ridotta: le altre lettere non si scrivono (C sì, se poi con H fa CH). */
+  if (!kbHas(k) && !(k === 'c' && kbHas('ch'))) return;
+  state.typed.push(state.easy ? strip(k) : k);
+  renderRow();
+}
+
+/* Apostrofo: passa alla variante successiva dell'ultima lettera. */
+function cycleLast() {
+  if (!state || state.over || state.busy || state.easy) return;
+  const next = c => {
+    const group = VARIANTS.find(v => v.includes(c));
+    if (!group) return c;
+    const chars = [...group];
+    for (let i = 1; i <= chars.length; i++) {
+      const v = chars[(chars.indexOf(c) + i) % chars.length];
+      if (kbHas(v)) return v;
+    }
+    return c;
+  };
+  if (riga()) {
+    if (!state.order.length) return;
+    const s = state.slots[state.order[state.order.length - 1]];
+    s.c = next(s.c);
+    return renderSlots();
+  }
+  if (!state.typed.length) return;
+  const i = state.typed.length - 1;
+  state.typed[i] = next(state.typed[i]);
+  renderRow();
+}
+
+/* ---- Variante a una riga ---- */
+function renderLives() {
+  const el = $('lives');
+  el.hidden = !riga();
+  if (!riga()) return;
+  const max = LIVES[LETTERS];
+  el.textContent = '♥'.repeat(state.lives) + '♡'.repeat(max - state.lives);
+  el.setAttribute('aria-label', T('Vite: {n}', { n: state.lives }));
+}
+
+function renderSlots() {
+  cells[0].forEach((cell, i) => {
+    const s = state.slots[i];
+    cell.textContent = s.c;
+    cell.classList.remove('hit', 'near', 'miss', 'flip');
+    if (s.s) cell.classList.add(s.s);
+    cell.classList.toggle('filled', Boolean(s.c) && !s.s);
+    cell.classList.toggle('two', s.c.length > 1);
+    cell.classList.toggle('sel', state.sel === i);
+    cell.setAttribute('aria-label', s.c ? `${s.c}${s.s ? ': ' + T({ hit: 'giusta', near: 'altro posto' }[s.s]) : ''}` : '');
+  });
+}
+
+function pressRiga(k) {
+  const { slots, order } = state;
+  if (k === 'Enter') return submitRiga();
+  state.sel = null;
+  if (k === 'Backspace') {
+    const i = order.pop();
+    if (i !== undefined) slots[i] = { c: '', s: '' };
+    return renderSlots();
+  }
+  const last = order[order.length - 1];
+  if (k === 'h' && last !== undefined && slots[last].c === 'c') {
+    slots[last].c = 'ch';
+    return renderSlots();
+  }
+  const free = slots.findIndex(s => !s.c);
+  if (free < 0) return;
+  slots[free] = { c: state.easy ? strip(k) : k, s: '' };
+  order.push(free);
+  renderSlots();
+}
+
+/* Una lettera non torna in una casella dove è già stata arancione. */
+const wasThere = (c, i) => Boolean(c) && state.notAt[i].has(state.easy ? strip(c) : c);
+
+/* Scambia due caselle; quelle blu non si muovono. Se lo scambio non vale, la lettera torna dov'era. */
+function swapSlots(a, b) {
+  const { slots } = state;
+  if (a === b || slots[a].s === 'hit' || slots[b].s === 'hit') return;
+  const bad = wasThere(slots[a].c, b) ? [slots[a].c, b] : wasThere(slots[b].c, a) ? [slots[b].c, a] : null;
+  if (bad) {
+    say(T('La {c} è già stata qui.', { c: bad[0].toUpperCase() }));
+    const cell = cells[0][bad[1]];
+    cell.classList.remove('row-shake');
+    void cell.offsetWidth;
+    cell.classList.add('row-shake');
+    return;
+  }
+  [slots[a], slots[b]] = [slots[b], slots[a]];
+  state.order = state.order.map(i => (i === a ? b : i === b ? a : i));
+}
+
+let drag = null;
+gridEl.addEventListener('pointerdown', e => {
+  if (!riga() || state.over || state.busy) return;
+  const i = cells[0].indexOf(e.target.closest('.cell'));
+  if (i < 0) return;
+  if (state.sel !== null) {
+    swapSlots(state.sel, i);
+    state.sel = null;
+    renderSlots();
+    return;
+  }
+  const s = state.slots[i];
+  if (!s.c || s.s === 'hit') return;
+  e.preventDefault();
+  drag = { i, x: e.clientX, y: e.clientY, ghost: null };
+  gridEl.setPointerCapture(e.pointerId);
+});
+gridEl.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    const cell = cells[0][drag.i];
+    const box = cell.getBoundingClientRect();
+    drag.ghost = cell.cloneNode(true);
+    drag.ghost.classList.add('ghost');
+    drag.ghost.classList.remove('sel');
+    /* Fuori dalla griglia non c'è --t: copio misure e carattere. */
+    Object.assign(drag.ghost.style, { width: box.width + 'px', height: box.height + 'px', fontSize: getComputedStyle(cell).fontSize });
+    document.body.append(drag.ghost);
+    cell.classList.add('lifted');
+  }
+  drag.ghost.style.left = e.clientX + 'px';
+  drag.ghost.style.top = e.clientY + 'px';
+});
+function endDrag(e, drop) {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (d.ghost) {
+    d.ghost.remove();
+    cells[0][d.i].classList.remove('lifted');
+    const j = drop ? cells[0].indexOf(document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell')) : -1;
+    if (j >= 0) swapSlots(d.i, j);
+  } else if (drop) {
+    state.sel = d.i;
+  }
+  renderSlots();
+}
+gridEl.addEventListener('pointerup', e => endDrag(e, true));
+gridEl.addEventListener('pointercancel', e => endDrag(e, false));
+
+function submitRiga() {
+  const { slots } = state;
+  if (slots.some(s => !s.c)) {
+    say(T('Servono {n} lettere.', { n: LETTERS }));
+    shakeRow();
+    return;
+  }
+  if (state.turns === 0) markUsed();
+  state.sel = null;
+  const guess = slots.map(s => s.c);
+  const answer = pismena(state.target.word);
+  const result = score(guess, answer, state.easy);
+  /* Novità: una casella blu nuova o una lettera che prima non si sapeva che c'era. */
+  const norm = c => (state.easy ? strip(c) : c);
+  const placed = result.some((r, i) => r === 'hit' && slots[i].s !== 'hit');
+  let newLetter = false;
+  const count = {};
+  guess.forEach((c, i) => { if (result[i] !== 'miss') count[norm(c)] = (count[norm(c)] || 0) + 1; });
+  for (const [c, n] of Object.entries(count)) {
+    if (n > (state.known[c] || 0)) {
+      newLetter = true;
+      state.known[c] = n;
+    }
+  }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step = reduced ? 0 : 130;
+  state.busy = true;
+  renderSlots();
+  cells[0].forEach((cell, i) => {
+    if (slots[i].s === 'hit') return;
+    setTimeout(() => {
+      cell.classList.add('flip');
+      setTimeout(() => {
+        /* Via il colore di prima: un'arancione spostata al posto giusto diventa blu subito. */
+        cell.classList.remove('filled', 'hit', 'near', 'miss');
+        cell.classList.add(result[i]);
+        if (result[i] === 'hit') cell.textContent = answer[i];
+      }, reduced ? 0 : 180);
+    }, i * step);
+  });
+  setTimeout(() => {
+    guess.forEach((c, i) => paintKey(c, result[i]));
+    result.forEach((r, i) => {
+      if (r === 'hit') slots[i] = { c: answer[i], s: 'hit' };
+      else if (r === 'near') {
+        slots[i] = { c: guess[i], s: 'near' };
+        state.notAt[i].add(norm(guess[i]));
+      }
+      else slots[i] = { c: '', s: '' };
+    });
+    state.order = [];
+    state.turns++;
+    state.busy = false;
+      renderSlots();
+    if (result.every(r => r === 'hit')) return endGame(true);
+    if (!placed && !newLetter) {
+      state.lives--;
+      renderLives();
+      const el = $('lives');
+      el.classList.remove('hurt');
+      void el.offsetWidth;
+      el.classList.add('hurt');
+      if (state.lives <= 0) return endGame(false);
+      say(T('Nessuna lettera nuova: perdi una vita.'), state.lives === 1 ? T('Ultima vita!') : '');
+      return;
+    }
+    const tip = !state.told && result.includes('near');
+    if (tip) state.told = true;
+    say(T(newLetter ? 'Lettere nuove! Le vite restano.' : 'Lettera al posto giusto! Le vite restano.'), tip ? T('Sposta col dito le lettere arancioni e riempi le caselle vuote.') : '');
+  }, LETTERS * step + (reduced ? 0 : 500));
+}
+
+function shakeRow() {
+  for (const cell of cells[riga() ? 0 : state.row]) {
+    cell.classList.remove('row-shake');
+    void cell.offsetWidth;
+    cell.classList.add('row-shake');
+  }
+}
+
+function paintKey(letter, result) {
+  const rank = { miss: 1, near: 2, hit: 3 };
+  if ((rank[result] || 0) <= (rank[state.keys[letter]] || 0)) return;
+  state.keys[letter] = result;
+  const key = keyboardEl.querySelector(`[data-k="${letter}"]`);
+  if (key) {
+    key.classList.remove('hit', 'near', 'miss');
+    key.classList.add(result);
+  }
+}
+
+function submit() {
+  if (state.typed.length < LETTERS) {
+    say(T('Servono {n} lettere.', { n: LETTERS }));
+    shakeRow();
+    return;
+  }
+  if (state.row === 0) markUsed();
+  const guess = state.typed.join('');
+  const answer = pismena(state.target.word);
+  const result = score(state.typed, answer, state.easy);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step = reduced ? 0 : 130;
+  const row = cells[state.row];
+  state.busy = true;
+  state.guesses.push([...state.typed]);
+  if (mente()) {
+    const p = pegs[state.row];
+    showPegs(p, result);
+    p.classList.add('flip');
+    /* Nessun pallino: nessuna di queste lettere c'è, i tasti diventano grigi. */
+    if (!result.some(r => r !== 'miss')) state.typed.forEach(c => paintKey(c, 'miss'));
+    setTimeout(() => finishTurn(guess, result), reduced ? 0 : 400);
+    return;
+  }
+
+  row.forEach((cell, i) => {
+    setTimeout(() => {
+      cell.classList.add('flip');
+      setTimeout(() => {
+        cell.classList.remove('filled');
+        cell.classList.add(result[i]);
+        /* Senza segni: la casella blu mostra la grafia corretta. */
+        if (result[i] === 'hit') cell.textContent = answer[i];
+        cell.classList.toggle('two', cell.textContent.length > 1);
+        cell.setAttribute('aria-label', `${cell.textContent}: ${T({ hit: 'giusta', near: 'altro posto', miss: 'assente' }[result[i]])}`);
+      }, reduced ? 0 : 180);
+    }, i * step);
+  });
+
+  setTimeout(() => {
+    state.typed.forEach((c, i) => paintKey(c, result[i]));
+    finishTurn(guess, result);
+  }, LETTERS * step + (reduced ? 0 : 240));
+}
+
+/* I pallini: blu = al posto giusto, arancione = in un altro posto, vuoto = niente. */
+function showPegs(p, result) {
+  const h = result.filter(r => r === 'hit').length;
+  const n = result.filter(r => r === 'near').length;
+  p.textContent = '';
+  for (let i = 0; i < LETTERS; i++) p.append(el('i', i < h ? 'h' : i < h + n ? 'n' : ''));
+  p.setAttribute('aria-label', T('{h} al posto giusto, {n} in un altro posto', { h, n }));
+}
+
+/* A partita finita le righe a pallini si colorano: si vede cosa dicevano. */
+function revealRows() {
+  const answer = pismena(state.target.word);
+  state.guesses.forEach((g, r) => {
+    const result = score(g, answer, state.easy);
+    cells[r].forEach((cell, i) => {
+      cell.classList.remove('filled');
+      cell.classList.add(result[i]);
+      cell.setAttribute('aria-label', `${cell.textContent}: ${T({ hit: 'giusta', near: 'altro posto', miss: 'assente' }[result[i]])}`);
+    });
+  });
+}
+
+function finishTurn(guess, result) {
+  state.busy = false;
+  const won = result.every(r => r === 'hit');
+  state.row++;
+  state.typed = [];
+  /* Con i pallini la griglia scorre: la riga da scrivere resta in vista. */
+  if (mente() && state.row < TRIES) pegs[state.row].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (won || state.row >= TRIES) return endGame(won);
+  const known = state.easy ? LOOKUP_PLAIN.get(strip(guess)) : LOOKUP.get(guess);
+  const left = T('Ancora {n} tentativi', { n: TRIES - state.row });
+  if (known) say(gloss(known), left);
+  else say(left);
+  const last = T('Ultimo tentativo!');
+  if (state.row === TRIES - 1) say(known ? gloss(known) : last, known ? last : '');
+}
+
+function renderEnd() {
+  const n = riga() ? state.turns : state.row;
+  $('endTitle').textContent = state.won
+    ? (n === 1 ? T('Al primo colpo!') : T('Trovata in {n} tentativi', { n }))
+    : T(riga() ? 'Vite finite' : 'Tentativi finiti');
+  const line = $('endWord');
+  line.textContent = '';
+  const b = document.createElement('b');
+  b.textContent = state.target.word.toUpperCase();
+  const t = tr(state.target);
+  line.append(b, `${t ? ` = ${t}` : ''} (${T(state.target.kind)})`);
+}
+
+function endGame(won) {
+  state.over = true;
+  if (mente()) revealRows();
+  Punti.partita({ giuste: won ? 4 + Math.max(0, LENGTHS[LETTERS].tries - state.guesses.length) : 0, livello: LETTERS - 4, perfetta: won && state.guesses.length <= 3 });
+  if (won) celebrate();
+  hintBtn.disabled = true;
+  const st = store.get(statsKey(), { played: 0, won: 0, streak: 0, best: 0 });
+  st.played++;
+  if (won) {
+    st.won++;
+    st.streak++;
+    st.best = Math.max(st.best, st.streak);
+  } else {
+    st.streak = 0;
+  }
+  store.set(statsKey(), st);
+
+  state.won = won;
+  renderEnd();
+  $('stPlayed').textContent = st.played;
+  $('stWin').textContent = Math.round(st.won / st.played * 100) + '%';
+  $('stStreak').textContent = st.streak;
+  $('stBest').textContent = st.best;
+  say('');
+  keyboardEl.hidden = true;
+  $('endPanel').hidden = false;
+}
+
+/* Eventi */
+hintBtn.addEventListener('click', () => {
+  hintBtn.blur();
+  if (!state || state.over) return;
+  const first = pismena(state.target.word)[0].toUpperCase();
+  say(T('Indizio: {k}', { k: T(state.target.kind) }), tr(state.target) || T('Inizia con {c}', { c: first }));
+});
+
+easyBtn.addEventListener('click', () => {
+  easyBtn.blur();
+  easyNext = !easyNext;
+  store.set('easy', easyNext);
+  easyBtn.setAttribute('aria-pressed', String(easyNext));
+  if (!started() && !state.busy && !state.over) {
+    state.easy = easyNext;
+    state.keys = {};
+    buildKeyboard(easyNext);
+    if (riga()) {
+      for (const s of state.slots) s.c = easyNext ? strip(s.c) : s.c;
+      renderSlots();
+    } else {
+      state.typed = state.typed.map(c => easyNext ? strip(c) : c);
+      renderRow();
+    }
+    say(T(easyNext ? 'S e Š ora contano come la stessa lettera.' : 'Ora i segni contano.'));
+  } else if (!state.over) {
+    say(T('La modifica vale dalla prossima parola.'));
+  }
+});
+
+/* Schermata iniziale: lettere e variante, come in Souboj slov. */
+function chips(box, name, values, saved) {
+  for (const v of values) {
+    const label = el('label');
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = name;
+    radio.value = v;
+    radio.checked = String(v) === String(saved);
+    radio.addEventListener('change', renderStart);
+    const s = el('span');
+    s.dataset.v = v;
+    label.append(radio, s);
+    $(box).append(label);
+  }
+}
+const picked = name => document.querySelector(`input[name="${name}"]:checked`).value;
+chips('lenChips', 'len', Object.keys(LENGTHS), lenNext);
+chips('modeChips', 'mode', Object.keys(MODES), modeNext);
+
+function renderStart() {
+  for (const s of document.querySelectorAll('#lenChips span')) s.textContent = s.dataset.v;
+  for (const s of document.querySelectorAll('#modeChips span')) s.textContent = `${MODES[s.dataset.v].icon} ${T(MODES[s.dataset.v].name)}`;
+  const n = Number(picked('len'));
+  const mode = picked('mode');
+  $('modeInfo').textContent = mode === 'riga'
+    ? T('Una riga sola e {n} vite: le lettere blu restano ferme, quelle arancioni le sposti col dito.', { n: LIVES[n] })
+    : mode === 'mente'
+      ? T('Le lettere non si colorano: i pallini dicono solo quante sono giuste. Sulla tastiera ci sono solo le lettere della parola e qualche lettera in più. {n} tentativi.', { n: LENGTHS[n].tries + MENTE_EXTRA })
+      : T('Una riga per ogni tentativo: {n} tentativi.', { n: LENGTHS[n].tries });
+}
+
+function showView(start) {
+  $('startView').hidden = !start;
+  $('playView').hidden = start;
+  document.body.classList.toggle('start', start);
+}
+
+$('startBtn').addEventListener('click', () => {
+  lenNext = Number(picked('len'));
+  modeNext = picked('mode');
+  store.set('len', lenNext);
+  store.set('mode', modeNext);
+  showView(false);
+  newGame();
+});
+$('setupBtn').addEventListener('click', () => showView(true));
+
+$('newBtn').addEventListener('click', newGame);
+$('helpBtn').addEventListener('click', () => {
+  $('helpBtn').blur();
+  helpDlg.showModal();
+});
+$('helpClose').addEventListener('click', () => helpDlg.close());
+
+document.addEventListener('keydown', e => {
+  if (helpDlg.open || e.ctrlKey || e.metaKey || !state || !$('startView').hidden) return;
+  if (state && state.over) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      newGame();
+    }
+    return;
+  }
+  if (e.key === 'Enter' || e.key === 'Backspace') {
+    e.preventDefault();
+    press(e.key);
+  } else if (e.key === "'" || e.key === '´' || e.key === '`') {
+    e.preventDefault();
+    cycleLast();
+  } else {
+    const c = e.key.toLowerCase();
+    if (ALLOWED.has(c)) press(c);
+  }
+});
+
+function onLang() {
+  hintBtn.title = T('Mostra categoria e traduzione');
+  easyBtn.title = T('S e Š contano come la stessa lettera');
+  const enter = keyboardEl.querySelector('[data-k="Enter"]');
+  if (enter) enter.textContent = T('Invio');
+  renderStart();
+  if (state) renderLives();
+  if (state && state.over) renderEnd();
+  else if (state && riga()) say(state.turns === 0 ? askWord() : T('Sposta col dito le lettere arancioni e riempi le caselle vuote.'));
+  else if (state) say(state.row === 0 ? askWord() : T('Ancora {n} tentativi', { n: TRIES - state.row }));
+}
+
+easyBtn.setAttribute('aria-pressed', String(easyNext));
+showView(true);
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

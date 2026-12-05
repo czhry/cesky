@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="it" data-game="kolo-pismen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Kolo písmen</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #d6eee2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #24503f;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; }
+header { display: flex; align-items: center; gap: 8px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; }
+.hud { display: flex; gap: 12px; font-variant-numeric: tabular-nums; }
+.hud[hidden] { display: none; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#step { margin: 0; font-size: .85rem; color: var(--muted); text-align: center; }
+
+/* Le caselle della parola. */
+.slots { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; min-height: 46px; }
+.slot {
+  width: 36px; height: 44px; border-radius: 10px;
+  border: 2px solid var(--line); background: var(--panel);
+  display: grid; place-items: center;
+  font: 700 1.35rem/1 var(--serif); text-transform: uppercase;
+}
+.slot.filled { border-color: var(--muted); }
+.slot.two { font-size: 1.05rem; letter-spacing: -1px; }
+.slot.hint { border-color: var(--fx2); color: var(--fx2); }
+.slots.ok .slot { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.slots.bad .slot.filled { border-color: var(--accent); color: var(--accent); }
+.slots.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+
+/* La ruota. */
+.wheel {
+  position: relative; width: min(84vw, 310px); aspect-ratio: 1; margin: 0 auto;
+  border-radius: 50%; background: var(--panel); border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 3px 10px rgb(0 0 0 / .06);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wheel polyline { fill: none; stroke: var(--fx3); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
+.tile {
+  position: absolute; width: var(--size); height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 50%; border: 2px solid var(--line); background: var(--bg); color: var(--ink);
+  font: 700 calc(var(--size) * .45)/1 var(--serif); text-transform: uppercase;
+  cursor: pointer; padding: 0; touch-action: none;
+  transition: left .25s ease, top .25s ease, background-color .12s, transform .12s;
+}
+.tile.on { background: var(--fx3); border-color: var(--fx3); color: var(--panel); }
+.tile.locked { background: var(--fx2); border-color: var(--fx2); }
+
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tools button { min-height: 42px; padding: 0 12px; border-radius: 999px; }
+.tools b { font-variant-numeric: tabular-nums; }
+.note {
+  background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ok);
+  border-radius: 12px; padding: 8px 12px; text-align: center;
+}
+.note.bad { border-left-color: var(--accent); }
+.note[hidden], .primary[hidden], .tools[hidden] { display: none; }
+.note b { font: 700 1.3rem var(--serif); }
+.note small { display: block; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.list { margin: 0; padding: 10px 14px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.list li { padding: 4px 0; display: flex; justify-content: space-between; gap: 10px; }
+.list li + li { border-top: 1px solid var(--line); }
+.list b { font-family: var(--serif); }
+.list .miss { color: var(--accent); }
+.list small { color: var(--muted); text-align: right; }
+
+/* Variante Tutte le parole: le caselle vuote di ogni parola nascosta nella ruota. */
+.words { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
+.words[hidden], #checkBtn[hidden], #msg[hidden] { display: none; }
+.wrow { display: flex; align-items: center; gap: 3px; }
+.wbox {
+  width: 26px; height: 30px; border-radius: 7px;
+  border: 2px solid var(--line); background: var(--panel);
+  display: grid; place-items: center;
+  font: 700 1rem/1 var(--serif); text-transform: uppercase;
+}
+.wbox.two { font-size: .8rem; letter-spacing: -1px; }
+.wbox.hint { border-color: var(--fx2); color: var(--fx2); }
+.wrow.found .wbox { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.wrow.lost .wbox { border-color: var(--accent); color: var(--accent); }
+.wrow small { margin-left: 4px; font-size: .75rem; color: var(--muted); max-width: 9em; line-height: 1.1; }
+.wrow.pop { animation: pop .45s ease; }
+@keyframes pop { 40% { transform: scale(1.12); } }
+.slots.ok .slot.filled { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+#checkBtn { grid-column: 1 / -1; }
+/* Con le righe delle parole sopra, la ruota è più piccola e tutto sta nello schermo. */
+#playView.tutte { gap: 8px; justify-content: flex-start; }
+#playView.tutte .wheel { width: min(68vw, 250px); }
+#playView.tutte .slots { min-height: 40px; }
+#msg { margin: 0; min-height: 1.3em; text-align: center; font-size: .9rem; color: var(--muted); }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
+    <h1>Kolo písmen</h1>
+    <div class="hud" id="hud" hidden><span><small data-t>Punti</small> <b id="score">0</b></span></div>
+    <button type="button" class="icon" id="soundBtn" data-ta aria-label="Suoni">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Riordina le lettere</h2>
+    <p class="lead" data-t>Le lettere di una parola ceca sono mescolate sulla ruota. Toccale una per una o trascina il dito dall'una all'altra. Quando hai usato tutte le lettere, la parola si controlla da sola.</p>
+    <fieldset>
+      <legend data-t>Variante</legend>
+      <div class="chips" id="modeChips"></div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips" id="levelChips"></div>
+    </fieldset>
+    <p class="lead" id="modeInfo"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+    <p class="lead" id="startInfo"></p>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <p id="step"></p>
+    <div class="words" id="words" hidden></div>
+    <div class="slots" id="slots" aria-live="polite"></div>
+    <p id="msg" aria-live="polite" hidden></p>
+    <div class="wheel" id="wheel"><svg aria-hidden="true"><polyline id="line" points=""/></svg></div>
+    <div class="tools" id="tools">
+      <button type="button" class="primary" id="checkBtn" hidden data-t>Controlla</button>
+      <button type="button" class="secondary" id="shuffleBtn" data-t>Mescola</button>
+      <button type="button" class="secondary" id="backBtn" data-t>Cancella</button>
+      <button type="button" class="secondary" id="hintBtn"><span data-t>Aiuto</span> <b id="hints">0</b></button>
+      <button type="button" class="secondary" id="giveBtn" data-t>Mi arrendo</button>
+    </div>
+    <div class="note" id="note" hidden></div>
+    <button type="button" class="primary" id="nextBtn" hidden></button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <div class="stats">
+      <div><b id="endSolved">0</b><small data-t>parole</small></div>
+      <div><b id="endScore">0</b><small data-t>punti</small></div>
+      <div><b id="endBest">0</b><small data-t>record</small></div>
+    </div>
+    <ul class="list" id="endList"></ul>
+    <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+    <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/kolo-pismen.js"></script>
+<script>
+'use strict';
+
+/* Lunghezze delle parole per livello: dentro una partita crescono dalla più corta alla più lunga. */
+const LEVELS = {
+  1: { label: 'Facile', min: 3, max: 5 },
+  2: { label: 'Medio', min: 5, max: 7 },
+  3: { label: 'Difficile', min: 7, max: 10 }
+};
+const ROUND = 10;
+const POINTS_PER_LETTER = 10;
+
+/* Variante Tutte le parole: una ruota con le lettere di una parola lunga e le caselle vuote
+   di tutte le parole del dizionario che si formano con quelle lettere (conto del 28/11). */
+const MODES = { una: { icon: '🔤', name: 'Una parola' }, tutte: { icon: '🕸️', name: 'Tutte le parole' } };
+const LEVELS_T = {
+  1: { min: 5, max: 6, words: 3 },
+  2: { min: 6, max: 7, words: 5 },
+  3: { min: 7, max: 8, words: 7 }
+};
+const ROUND_T = 3;
+const MAX_WORDS_T = 12;
+const MIN_LEN_T = 3;
+const BONUS_T = 5;
+
+const store = makeStore('kolopismen.');
+
+/* Solo parole intere, scritte in minuscolo. Ogni anagramma presente nel dizionario vale,
+   ma da indovinare non escono le forme da enigma: imperativi, genitivi e parole rare. */
+const KNOWN = new Set(Object.keys(SLOVNIK).filter(w => /^[\p{Ll}]+$/u.test(w)));
+const NOT_TARGET = ['pátá', 'kura', 'lek', 'stolec', 'střída'];
+const WORDS = [...KNOWN].filter(w => !NOT_TARGET.includes(w) && !/!$|^(del|dei|degli|della|delle) /.test(SLOVNIK[w].it));
+const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+let game = null;
+let drag = null;
+
+const pickedLevel = () => Number(document.querySelector('input[name="level"]:checked').value);
+const pickedMode = () => document.querySelector('input[name="mode"]:checked').value;
+const tutte = () => Boolean(game && game.mode === 'tutte');
+const levelsFor = mode => (mode === 'tutte' ? LEVELS_T : LEVELS);
+const bestKey = (mode, level) => (mode === 'tutte' ? 'bestT' : 'best') + level;
+
+function onLang() {
+  renderInfo();
+  if (game && tutte() && !$('playView').hidden) renderWords();
+  if (game && !$('endView').hidden) renderEnd();
+  if (game && game.done) renderNote();
+}
+
+function buildStart() {
+  buildLangs();
+  setupSound();
+  const savedMode = MODES[store.get('mode', 'una')] ? store.get('mode', 'una') : 'una';
+  for (const m of Object.keys(MODES)) {
+    const label = el('label');
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = 'mode';
+    radio.value = m;
+    radio.checked = m === savedMode;
+    radio.addEventListener('change', renderInfo);
+    const s = el('span');
+    s.dataset.m = m;
+    label.append(radio, s);
+    $('modeChips').append(label);
+  }
+  const saved = store.get('level', 1);
+  for (const n of Object.keys(LEVELS)) {
+    const label = el('label');
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = 'level';
+    radio.value = n;
+    radio.checked = Number(n) === saved;
+    radio.addEventListener('change', renderInfo);
+    const s = el('span');
+    s.dataset.l = n;
+    label.append(radio, s);
+    $('levelChips').append(label);
+  }
+}
+
+function renderInfo() {
+  const mode = pickedMode();
+  document.querySelectorAll('#modeChips span').forEach(s => {
+    s.textContent = `${MODES[s.dataset.m].icon} ${T(MODES[s.dataset.m].name)}`;
+  });
+  document.querySelectorAll('#levelChips span').forEach(s => {
+    const l = levelsFor(mode)[s.dataset.l];
+    s.textContent = `${T(LEVELS[s.dataset.l].label)} · ${l.min}–${l.max}`;
+  });
+  $('modeInfo').textContent = mode === 'tutte'
+    ? T('Trova tutte le parole nascoste nella ruota: trascina il dito e lascia, oppure tocca le lettere e premi Controlla.')
+    : T('Una parola per volta: usa tutte le lettere.');
+  const best = store.get(bestKey(mode, pickedLevel()), 0);
+  $('startInfo').textContent = best ? T('Record a questo livello: {n} punti.', { n: best }) : '';
+}
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  $('hud').hidden = id === 'startView';
+  scrollTo(0, 0);
+}
+
+/* Le parole non tornano finché non sono uscite tutte quelle della stessa lunghezza. */
+function pickWord(len, taken) {
+  const pool = WORDS.filter(w => pismena(w).length === len && !taken.includes(w));
+  let used = store.get('used' + len, []);
+  let free = pool.filter(w => !used.includes(w));
+  if (!free.length) {
+    used = [];
+    free = pool;
+  }
+  const w = any(free);
+  store.set('used' + len, [...used, w]);
+  return w;
+}
+
+/* Le lettere di sub stanno tutte in base (contando le doppie). */
+function fits(sub, base) {
+  const left = {};
+  for (const c of base) left[c] = (left[c] || 0) + 1;
+  return sub.every(c => (left[c] = (left[c] || 0) - 1) >= 0);
+}
+
+/* Ruote per Tutte le parole: parole base mai uscite, con abbastanza parole nascoste dentro. */
+function pickWheels(level) {
+  const { min, max, words } = LEVELS_T[level];
+  const all = WORDS.map(w => [w, pismena(w)]).filter(([, l]) => l.length >= MIN_LEN_T);
+  const used = store.get('usedT', []);
+  const wheels = [];
+  for (const fresh of [true, false]) {
+    for (const [w, l] of shuffle(all.filter(([x, q]) => q.length >= min && q.length <= max && (!fresh || !used.includes(x))))) {
+      if (wheels.length >= ROUND_T) break;
+      if (wheels.some(x => x.base === w)) continue;
+      const subs = all.filter(([, q]) => q.length <= l.length && fits(q, l)).map(([x]) => x);
+      if (subs.length >= words && subs.length <= MAX_WORDS_T) wheels.push({ base: w, subs });
+    }
+    if (wheels.length >= ROUND_T) break;
+  }
+  store.set('usedT', [...used, ...wheels.map(x => x.base)].slice(-300));
+  return wheels;
+}
+
+function startGame() {
+  const level = pickedLevel();
+  const mode = pickedMode();
+  store.set('level', level);
+  store.set('mode', mode);
+  if (mode === 'tutte') {
+    game = { mode, level, wheels: pickWheels(level), index: 0, score: 0, results: [] };
+    $('score').textContent = 0;
+    showView('playView');
+    startWheel();
+    return;
+  }
+  const { min, max } = LEVELS[level];
+  const words = [];
+  for (let i = 0; i < ROUND; i++) {
+    let len = min + Math.floor(i * (max - min + 1) / ROUND);
+    while (!WORDS.some(w => pismena(w).length === len && !words.includes(w))) len--;
+    words.push(pickWord(len, words));
+  }
+  game = { mode, level, words, index: 0, score: 0, results: [] };
+  $('score').textContent = 0;
+  showView('playView');
+  startWord();
+}
+
+function startWord() {
+  const word = game.words[game.index];
+  const letters = pismena(word);
+  let order;
+  do order = shuffle(letters.map((_, i) => i));
+  while (letters.length > 2 && order.map(i => letters[i]).join('') === word);
+  Object.assign(game, { word, letters: order.map(i => letters[i]), chosen: [], hints: 0, done: false, solved: false, busy: false });
+  $('step').textContent = T('Parola {a} di {b}', { a: game.index + 1, b: ROUND });
+  $('note').hidden = true;
+  $('nextBtn').hidden = true;
+  $('tools').hidden = false;
+  $('slots').className = 'slots';
+  $('words').hidden = true;
+  $('playView').classList.remove('tutte');
+  $('msg').hidden = true;
+  $('checkBtn').hidden = true;
+  buildWheel();
+  render();
+}
+
+function startWheel() {
+  const wheel = game.wheels[game.index];
+  const letters = pismena(wheel.base);
+  const targets = wheel.subs
+    .map(w => ({ w, p: pismena(w), found: false, lost: false, shown: 0 }))
+    .sort((a, b) => a.p.length - b.p.length || a.w.localeCompare(b.w, 'cs'));
+  Object.assign(game, {
+    word: wheel.base, letters: shuffle(letters), targets, bonus: [], chosen: [], hints: 0, hintCount: 0,
+    done: false, solved: false, busy: false
+  });
+  $('step').textContent = T('Ruota {a} di {b}', { a: game.index + 1, b: game.wheels.length });
+  $('note').hidden = true;
+  $('nextBtn').hidden = true;
+  $('tools').hidden = false;
+  $('checkBtn').hidden = false;
+  $('words').hidden = false;
+  $('playView').classList.add('tutte');
+  $('slots').className = 'slots';
+  say('');
+  buildWheel();
+  renderWords();
+  render();
+}
+
+function say(text) {
+  $('msg').textContent = text;
+  $('msg').hidden = false;
+}
+
+/* Le righe di caselle delle parole nascoste, dalla più corta alla più lunga. */
+function renderWords() {
+  const box = $('words');
+  box.textContent = '';
+  for (const t of game.targets) {
+    const row = el('div', 'wrow' + (t.found ? ' found' : t.lost ? ' lost' : ''));
+    row.dataset.w = t.w;
+    t.p.forEach((c, k) => {
+      const show = t.found || t.lost || k < t.shown;
+      const b = el('span', 'wbox' + (show && c.length > 1 ? ' two' : '') + (!t.found && !t.lost && k < t.shown ? ' hint' : ''), show ? c : '');
+      row.append(b);
+    });
+    if ((t.found || t.lost) && lang !== 'cs' && SLOVNIK[t.w]) row.append(el('small', '', SLOVNIK[t.w][lang] || SLOVNIK[t.w].it));
+    row.setAttribute('aria-label', t.found || t.lost ? t.w : T('{n} lettere', { n: t.p.length }));
+    box.append(row);
+  }
+}
+
+function buildWheel() {
+  const box = $('wheel');
+  box.querySelectorAll('.tile').forEach(t => t.remove());
+  const n = game.letters.length;
+  box.style.setProperty('--size', `${n > 8 ? 48 : n > 6 ? 54 : 60}px`);
+  game.letters.forEach((ch, i) => {
+    const b = el('button', 'tile', ch);
+    b.type = 'button';
+    b.dataset.i = i;
+    box.append(b);
+  });
+  placeTiles();
+}
+
+function placeTiles() {
+  const n = game.letters.length;
+  const r = n > 7 ? 37 : 33;
+  [...$('wheel').querySelectorAll('.tile')].forEach((b, k) => {
+    const a = -Math.PI / 2 + k * 2 * Math.PI / n;
+    b.style.left = `${50 + r * Math.cos(a)}%`;
+    b.style.top = `${50 + r * Math.sin(a)}%`;
+  });
+}
+
+const tileAt = i => $('wheel').querySelector(`.tile[data-i="${i}"]`);
+const built = () => game.chosen.map(i => game.letters[i]).join('');
+
+function render(pointer) {
+  const slots = $('slots');
+  slots.textContent = '';
+  (tutte() ? game.chosen : game.letters).forEach((_, k) => {
+    const s = el('span', 'slot');
+    const i = game.chosen[k];
+    if (i !== undefined) {
+      s.textContent = game.letters[i];
+      if (game.letters[i].length > 1) s.classList.add('two');
+      s.classList.add(k < game.hints ? 'hint' : 'filled');
+    }
+    slots.append(s);
+  });
+  for (const b of $('wheel').querySelectorAll('.tile')) {
+    const i = Number(b.dataset.i);
+    b.classList.toggle('on', game.chosen.includes(i));
+    b.classList.toggle('locked', game.chosen.indexOf(i) > -1 && game.chosen.indexOf(i) < game.hints);
+    b.disabled = game.done;
+  }
+  $('hints').textContent = tutte() ? game.hintCount : game.hints;
+  $('hintBtn').disabled = game.done || (!tutte() && game.hints >= game.letters.length - 1);
+  $('checkBtn').disabled = game.done || game.busy;
+  drawLine(pointer);
+}
+
+function drawLine(pointer) {
+  const box = $('wheel').getBoundingClientRect();
+  const pts = game.chosen.map(i => {
+    const r = tileAt(i).getBoundingClientRect();
+    return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+  });
+  if (pointer && pts.length) pts.push([pointer.x - box.left, pointer.y - box.top]);
+  const svg = $('wheel').querySelector('svg');
+  svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+  $('line').setAttribute('points', pts.map(p => p.join(',')).join(' '));
+}
+
+/* Una nota leggera per ogni lettera, che sale man mano. */
+function letterNote() {
+  withAudio((c, o, t) => playNote(c, o, hz(voice.root, game.chosen.length * 2), t, voice.inst, CLICK_VOLUME * 1.5));
+}
+
+function choose(i) {
+  if (game.done || game.busy || game.chosen.includes(i)) return;
+  game.chosen.push(i);
+  letterNote();
+  if (game.chosen.length === game.letters.length) {
+    render();
+    check();
+    if (drag) drag.checked = true;
+  }
+}
+
+function back() {
+  if (game.done || game.busy || game.chosen.length <= game.hints) return;
+  game.chosen.pop();
+}
+
+function clearWord() {
+  if (game.done || game.busy) return;
+  game.chosen = game.chosen.slice(0, game.hints);
+}
+
+function check() {
+  if (tutte()) return checkTutte();
+  const w = built();
+  if (w === game.word || KNOWN.has(w)) return solve(w, true);
+  game.busy = true;
+  sfx.bad();
+  const slots = $('slots');
+  slots.classList.add('bad', 'shake');
+  setTimeout(() => {
+    slots.classList.remove('bad', 'shake');
+    game.busy = false;
+    clearWord();
+    render();
+  }, 650);
+}
+
+function solve(w, ok) {
+  game.done = true;
+  game.solved = ok;
+  game.found = w;
+  const pts = ok ? Math.max(0, (game.letters.length - game.hints) * POINTS_PER_LETTER) : 0;
+  game.score += pts;
+  game.points = pts;
+  game.results.push({ word: w, ok });
+  $('score').textContent = game.score;
+  if (!ok) game.chosen = indicesFor(pismena(game.word));
+  $('slots').className = 'slots' + (ok ? ' ok' : '');
+  render();
+  if (ok) {
+    sfx.good();
+    sparkle($('slots'));
+  }
+  $('tools').hidden = true;
+  renderNote();
+  const next = $('nextBtn');
+  next.textContent = T(game.index + 1 < ROUND ? 'Avanti' : 'Vedi il risultato');
+  next.hidden = false;
+}
+
+/* Controlla la parola scritta nella variante Tutte le parole. */
+function checkTutte() {
+  if (game.done || game.busy || !game.chosen.length) return;
+  const w = built();
+  const t = game.targets.find(x => x.w === w);
+  const slots = $('slots');
+  const after = (cls, ms) => {
+    game.busy = true;
+    slots.classList.add(...cls);
+    setTimeout(() => {
+      slots.classList.remove(...cls);
+      game.busy = false;
+      game.chosen = [];
+      render();
+    }, ms);
+  };
+  if (t && !t.found && !t.lost) {
+    t.found = true;
+    const pts = Math.max(0, t.p.length - t.shown) * POINTS_PER_LETTER;
+    game.score += pts;
+    $('score').textContent = game.score;
+    sfx.good();
+    renderWords();
+    const row = $('words').querySelector(`[data-w="${w}"]`);
+    row.classList.add('pop');
+    sparkle(row);
+    say(T('+{n} punti', { n: pts }));
+    after(['ok'], 450);
+    if (game.targets.every(x => x.found || x.lost)) setTimeout(() => wheelDone(true), 500);
+    return;
+  }
+  if (t) {
+    say(T('Già trovata'));
+    return after(['shake'], 400);
+  }
+  if (KNOWN.has(w) && pismena(w).length >= MIN_LEN_T && !game.bonus.includes(w)) {
+    game.bonus.push(w);
+    game.score += BONUS_T;
+    $('score').textContent = game.score;
+    sfx.level();
+    const tr = lang !== 'cs' && SLOVNIK[w] ? ` (${SLOVNIK[w][lang] || SLOVNIK[w].it})` : '';
+    say(T('Parola vera, ma non è nella lista: +{n} punti', { n: BONUS_T }) + tr);
+    return after(['ok'], 450);
+  }
+  sfx.bad();
+  say(pismena(w).length < MIN_LEN_T ? T('Almeno 3 lettere.') : T('Non è una parola della lista.'));
+  after(['bad', 'shake'], 650);
+}
+
+/* Aiuto: una lettera in più della parola più corta ancora da trovare. */
+function hintTutte() {
+  if (game.done || game.busy) return;
+  const t = game.targets.filter(x => !x.found && !x.lost).sort((a, b) => (a.p.length - a.shown) - (b.p.length - b.shown))[0];
+  if (!t) return;
+  t.shown++;
+  game.hintCount++;
+  sfx.level();
+  if (t.shown >= t.p.length) t.lost = true;
+  renderWords();
+  render();
+  if (game.targets.every(x => x.found || x.lost)) wheelDone(true);
+}
+
+function wheelDone(finished) {
+  if (game.done) return;
+  game.done = true;
+  if (!finished) for (const t of game.targets) if (!t.found) t.lost = true;
+  const found = game.targets.filter(x => x.found).length;
+  game.results.push({ base: game.word, found, total: game.targets.length });
+  game.chosen = [];
+  renderWords();
+  render();
+  $('tools').hidden = true;
+  if (found === game.targets.length) {
+    sfx.win();
+    sparkle($('words'));
+  }
+  say('');
+  const note = $('note');
+  note.className = 'note' + (found ? '' : ' bad');
+  note.textContent = '';
+  note.append(el('b', '', T(found === game.targets.length ? 'Ruota completata!' : 'Parole trovate: {a} di {b}', { a: found, b: game.targets.length })));
+  note.hidden = false;
+  const next = $('nextBtn');
+  next.textContent = T(game.index + 1 < game.wheels.length ? 'Avanti' : 'Vedi il risultato');
+  next.hidden = false;
+}
+
+/* A ogni lettera della parola, una tessera libera con quella lettera. */
+function indicesFor(text) {
+  const taken = [];
+  for (const ch of text) taken.push(game.letters.findIndex((x, i) => x === ch && !taken.includes(i)));
+  return taken;
+}
+
+function renderNote() {
+  if (tutte()) return;
+  const note = $('note');
+  note.className = 'note' + (game.solved ? '' : ' bad');
+  note.textContent = '';
+  const w = game.found;
+  note.append(el('b', '', game.solved ? w : game.word));
+  const info = SLOVNIK[game.solved ? w : game.word];
+  if (lang !== 'cs' && info) note.append(el('small', '', info[lang] || info.it));
+  if (game.solved && w !== game.word) note.append(el('small', '', T('Giusto anche così! Io pensavo a: {w}', { w: game.word })));
+  note.append(el('small', '', game.solved ? T('+{n} punti', { n: game.points }) : T('Nessun punto per questa parola')));
+  note.hidden = false;
+}
+
+function hint() {
+  if (tutte()) return hintTutte();
+  if (game.done || game.busy || game.hints >= game.letters.length - 1) return;
+  game.hints++;
+  /* Le prime lettere giuste restano bloccate al loro posto. */
+  game.chosen = indicesFor(pismena(game.word).slice(0, game.hints));
+  sfx.level();
+  render();
+}
+
+function nextWord() {
+  if (!game || !game.done) return;
+  game.index++;
+  if (tutte()) return game.index < game.wheels.length ? startWheel() : endGame();
+  if (game.index < ROUND) startWord();
+  else endGame();
+}
+
+function endGame() {
+  const key = bestKey(game.mode, game.level);
+  game.best = Math.max(store.get(key, 0), game.score);
+  game.record = game.score > store.get(key, 0) && game.score > 0;
+  store.set(key, game.best);
+  store.set('played', store.get('played', 0) + 1);
+  renderEnd();
+  showView('endView');
+  Punti.partita(tutte() ? { giuste: Math.round(10 * game.results.reduce((n, r) => n + r.found, 0) / Math.max(1, game.results.reduce((n, r) => n + r.total, 0))), totale: 10, livello: game.level } : { giuste: game.results.filter(r => r.ok).length, totale: game.results.length, livello: game.level });
+  if (game.results.every(r => (tutte() ? r.found === r.total : r.ok))) celebrate();
+  else sfx.win();
+}
+
+function renderEnd() {
+  if (tutte()) {
+    const found = game.results.reduce((n, r) => n + r.found, 0);
+    const total = game.results.reduce((n, r) => n + r.total, 0);
+    $('endTitle').textContent = T(game.record ? 'Nuovo record!' : found === total ? 'Tutte giuste!' : 'Partita finita');
+    $('endSolved').textContent = `${found}/${total}`;
+    $('endScore').textContent = game.score;
+    $('endBest').textContent = game.best;
+    const list = $('endList');
+    list.textContent = '';
+    for (const r of game.results) {
+      const li = el('li');
+      li.append(el('b', r.found === r.total ? '' : 'miss', `${r.base} · ${r.found}/${r.total}`));
+      if (lang !== 'cs' && SLOVNIK[r.base]) li.append(el('small', '', SLOVNIK[r.base][lang] || SLOVNIK[r.base].it));
+      list.append(li);
+    }
+    return;
+  }
+  const solved = game.results.filter(r => r.ok).length;
+  $('endTitle').textContent = T(game.record ? 'Nuovo record!' : solved === ROUND ? 'Tutte giuste!' : 'Partita finita');
+  $('endSolved').textContent = `${solved}/${ROUND}`;
+  $('endScore').textContent = game.score;
+  $('endBest').textContent = game.best;
+  const list = $('endList');
+  list.textContent = '';
+  game.results.forEach((r, k) => {
+    const w = r.ok ? r.word : game.words[k];
+    const li = el('li');
+    li.append(el('b', r.ok ? '' : 'miss', w));
+    if (lang !== 'cs' && SLOVNIK[w]) li.append(el('small', '', SLOVNIK[w][lang] || SLOVNIK[w].it));
+    list.append(li);
+  });
+}
+
+/* Tocco e trascinamento sulla ruota. */
+function tileFromPoint(x, y) {
+  const t = document.elementFromPoint(x, y)?.closest('.tile');
+  return t && $('wheel').contains(t) ? Number(t.dataset.i) : null;
+}
+
+$('wheel').addEventListener('pointerdown', e => {
+  const i = tileFromPoint(e.clientX, e.clientY);
+  if (i === null || game.done || game.busy) return;
+  e.preventDefault();
+  const last = game.chosen[game.chosen.length - 1];
+  /* Toccare di nuovo l'ultima lettera la toglie. */
+  if (i === last && game.chosen.length > game.hints) {
+    back();
+    render();
+    return;
+  }
+  if (game.chosen.includes(i)) return;
+  drag = { id: e.pointerId, added: 0 };
+  choose(i);
+  if (!game.done && !game.busy) render(e);
+});
+
+window.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId || game.done || game.busy) return;
+  const i = tileFromPoint(e.clientX, e.clientY);
+  const n = game.chosen.length;
+  if (i !== null && n > game.hints + 1 && i === game.chosen[n - 2]) {
+    /* Tornare sulla lettera precedente cancella l'ultima. */
+    game.chosen.pop();
+  } else if (i !== null && !game.chosen.includes(i)) {
+    drag.added++;
+    choose(i);
+    if (game.done || game.busy) {
+      drag = null;
+      return;
+    }
+  }
+  render(e);
+});
+
+const endDrag = e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const d = drag;
+  drag = null;
+  /* In Tutte le parole, dopo un trascinamento lasciare il dito controlla la parola. */
+  if (tutte() && e.type === 'pointerup' && d.added > 0 && !d.checked && !game.done && !game.busy) return checkTutte();
+  if (!game.done && !game.busy) render();
+};
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+window.addEventListener('resize', () => { if (game && !$('playView').hidden) drawLine(); });
+
+/* Tastiera: le lettere scelgono una tessera libera; senza accenti va bene la lettera base. */
+document.addEventListener('keydown', e => {
+  if (!game || $('playView').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (game.done) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      nextWord();
+    }
+    return;
+  }
+  if (e.key === 'Backspace') {
+    e.preventDefault();
+    back();
+    render();
+    return;
+  }
+  if (e.key === 'Enter' && tutte()) {
+    e.preventDefault();
+    checkTutte();
+    return;
+  }
+  if (e.key === 'Escape') {
+    clearWord();
+    render();
+    return;
+  }
+  if (e.key.length !== 1) return;
+  const k = e.key.toLowerCase();
+  const free = game.letters.map((ch, i) => i).filter(i => !game.chosen.includes(i));
+  const find = x => free.find(j => game.letters[j] === x) ?? free.find(j => plain(game.letters[j]) === plain(x));
+  /* CH è una tessera sola: C la prende se non c'è una C libera, e la H che segue non conta. */
+  if (k === 'h' && game.skipH) {
+    game.skipH = false;
+    e.preventDefault();
+    return;
+  }
+  game.skipH = false;
+  let i = find(k);
+  if (k === 'c' && i === undefined) {
+    i = find('ch');
+    game.skipH = i !== undefined;
+  }
+  if (k === 'h' && i === undefined && game.letters[game.chosen[game.chosen.length - 1]] === 'c' && find('ch') !== undefined) {
+    back();
+    i = find('ch');
+  }
+  if (i === undefined) return;
+  e.preventDefault();
+  choose(i);
+  if (!game.done && !game.busy) render();
+});
+
+$('startBtn').addEventListener('click', startGame);
+$('shuffleBtn').addEventListener('click', () => {
+  const tiles = [...$('wheel').querySelectorAll('.tile')];
+  $('wheel').append(...shuffle(tiles));
+  placeTiles();
+  setTimeout(() => drawLine(), 260);
+});
+$('backBtn').addEventListener('click', () => {
+  back();
+  render();
+});
+$('hintBtn').addEventListener('click', hint);
+$('checkBtn').addEventListener('click', () => {
+  $('checkBtn').blur();
+  checkTutte();
+});
+$('giveBtn').addEventListener('click', () => {
+  if (game.done || game.busy) return;
+  if (tutte()) wheelDone(false);
+  else solve(game.word, false);
+});
+$('nextBtn').addEventListener('click', () => {
+  $('nextBtn').blur();
+  nextWord();
+});
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => {
+  game = null;
+  renderInfo();
+  showView('startView');
+});
+
+buildStart();
+applyLang();
+</script>
+</body>
+</html>

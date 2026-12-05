@@ -1,0 +1,75 @@
+'use strict';
+
+/* Testi del gioco Slovní ping-pong. Le parole vengono da slovnik.js. */
+const TR = {
+ "cs": {
+  "← Menu": "← Menu",
+  "Ping-pong di parole": "Slovní ping-pong",
+  "Per due giocatori: Blu sotto e Rosso sopra il tavolo. Hai quattro parole, ma una sola è scritta giusta: colpiscila! La pallina vola dall'altro con sopra una lettera a caso, e lui deve colpire la parola giusta fra quattro che cominciano con quella lettera, prima che la pallina arrivi. Chi sbaglia o è troppo lento perde il punto. A ogni colpo la pallina va più veloce. Vince chi fa per primo 5 punti.": "Pro dva hráče: Modrý dole a Červený nahoře u stolu. Máš čtyři slova, ale jen jedno je napsané správně: odpal ho! Míček letí k soupeři s náhodným písmenem a ten musí odpálit správné slovo ze čtyř, která na to písmeno začínají, než míček doletí. Kdo se splete nebo je moc pomalý, ztrácí bod. S každým úderem letí míček rychleji. Vyhrává, kdo má první 5 bodů.",
+  "Livello": "Úroveň",
+  "Facile: parole corte, errori evidenti, pallina lenta": "Lehká: krátká slova, viditelné chyby, pomalý míček",
+  "Medio": "Střední",
+  "Difficile: errori sottili, pallina veloce": "Těžká: jemné chyby, rychlý míček",
+  "Gioca": "Hrát",
+  "Blu": "Modrý",
+  "Rosso": "Červený",
+  "Scambio": "Výměna",
+  "Servizio: {p}": "Podává: {p}",
+  "Rete! Si scrive «{w}».": "Síť! Píše se „{w}“.",
+  "Troppo lento! Si scrive «{w}».": "Moc pomalu! Píše se „{w}“.",
+  "Punto per {p}!": "Bod pro: {p}!",
+  "Vince {p}!": "Vyhrává {p}!",
+  "Colpi buoni: {n}. Scambio più lungo: {m}.": "Dobré údery: {n}. Nejdelší výměna: {m}.",
+  "Le parole sbagliate, scritte giuste:": "Slova, ve kterých byla chyba, napsaná správně:",
+  "Ancora": "Znovu",
+  "Cambia livello": "Změnit úroveň",
+  "Gira le parole di Rosso": "Otočit slova Červeného"
+ },
+ "uk": {
+  "← Menu": "← Меню",
+  "Ping-pong di parole": "Словесний пінг-понг",
+  "Per due giocatori: Blu sotto e Rosso sopra il tavolo. Hai quattro parole, ma una sola è scritta giusta: colpiscila! La pallina vola dall'altro con sopra una lettera a caso, e lui deve colpire la parola giusta fra quattro che cominciano con quella lettera, prima che la pallina arrivi. Chi sbaglia o è troppo lento perde il punto. A ogni colpo la pallina va più veloce. Vince chi fa per primo 5 punti.": "Для двох гравців: Синій унизу, Червоний угорі за столом. Маєш чотири слова, але правильно написане лише одне: відбий його! М’ячик летить до суперника з випадковою літерою, і той має відбити правильне слово з чотирьох, що починаються з цієї літери, поки м’ячик не долетів. Хто помилиться або забариться, втрачає очко. З кожним ударом м’ячик летить швидше. Перемагає той, хто першим набере 5 очок.",
+  "Livello": "Рівень",
+  "Facile: parole corte, errori evidenti, pallina lenta": "Легкий: короткі слова, помітні помилки, повільний м’ячик",
+  "Medio": "Середній",
+  "Difficile: errori sottili, pallina veloce": "Складний: тонкі помилки, швидкий м’ячик",
+  "Gioca": "Грати",
+  "Blu": "Синій",
+  "Rosso": "Червоний",
+  "Scambio": "Розіграш",
+  "Servizio: {p}": "Подає: {p}",
+  "Rete! Si scrive «{w}».": "Сітка! Пишеться «{w}».",
+  "Troppo lento! Si scrive «{w}».": "Надто повільно! Пишеться «{w}».",
+  "Punto per {p}!": "Очко для: {p}!",
+  "Vince {p}!": "Перемагає {p}!",
+  "Colpi buoni: {n}. Scambio più lungo: {m}.": "Влучні удари: {n}. Найдовший розіграш: {m}.",
+  "Le parole sbagliate, scritte giuste:": "Слова з помилками, написані правильно:",
+  "Ancora": "Ще раз",
+  "Cambia livello": "Змінити рівень",
+  "Gira le parole di Rosso": "Перевернути слова Червоного"
+ }
+};
+
+TR.en = {
+  "← Menu": "← Menu",
+  "Ping-pong di parole": "Word ping-pong",
+  "Per due giocatori: Blu sotto e Rosso sopra il tavolo. Hai quattro parole, ma una sola è scritta giusta: colpiscila! La pallina vola dall'altro con sopra una lettera a caso, e lui deve colpire la parola giusta fra quattro che cominciano con quella lettera, prima che la pallina arrivi. Chi sbaglia o è troppo lento perde il punto. A ogni colpo la pallina va più veloce. Vince chi fa per primo 5 punti.": "For two players: Blue at the bottom and Red at the top of the table. You have four words, but only one is spelled right: hit it! The ball flies to the other player with a random letter on it, and they must hit the right word among four that start with that letter before the ball arrives. Whoever gets it wrong or is too slow loses the point. With every hit the ball goes faster. First to 5 points wins.",
+  "Livello": "Level",
+  "Facile: parole corte, errori evidenti, pallina lenta": "Easy: short words, obvious mistakes, slow ball",
+  "Medio": "Medium",
+  "Difficile: errori sottili, pallina veloce": "Hard: subtle mistakes, fast ball",
+  "Gioca": "Play",
+  "Blu": "Blue",
+  "Rosso": "Red",
+  "Scambio": "Rally",
+  "Servizio: {p}": "Serve: {p}",
+  "Rete! Si scrive «{w}».": "Net! It's spelled «{w}».",
+  "Troppo lento! Si scrive «{w}».": "Too slow! It's spelled «{w}».",
+  "Punto per {p}!": "Point to {p}!",
+  "Vince {p}!": "{p} wins!",
+  "Colpi buoni: {n}. Scambio più lungo: {m}.": "Good hits: {n}. Longest rally: {m}.",
+  "Le parole sbagliate, scritte giuste:": "The missed words, spelled right:",
+  "Ancora": "Again",
+  "Cambia livello": "Change level",
+  "Gira le parole di Rosso": "Turn Red's words around"
+};

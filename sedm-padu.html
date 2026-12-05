@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="it" data-game="sedm-padu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Sedm pádů</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #dcefe6;
+  --bad-soft: #f8e1e2;
+  --bar: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #21392f;
+    --bad-soft: #43282d;
+    --bar: #8fb8ee;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app {
+  min-height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 10px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+header { display: flex; align-items: center; gap: 12px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.hud { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.hud b { font-size: 1.05rem; }
+#lives { color: var(--accent); letter-spacing: 2px; }
+.timer { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.timer[hidden] { display: none; }
+#timerFill { height: 100%; width: 100%; background: var(--bar); transform-origin: left; }
+#timerFill.low { background: var(--accent); }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startMsg { margin: 0; min-height: 1.3em; color: var(--accent); font-size: .9rem; }
+
+.sentence {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px 16px;
+  text-align: center;
+}
+#sentenceText { font: 600 1.6rem/1.35 var(--serif); margin: 0; }
+#sentenceText.long { font-size: 1.25rem; }
+.gap {
+  display: inline-block;
+  min-width: 3.4em;
+  padding: 0 .15em;
+  border-bottom: 3px dashed var(--muted);
+}
+.gap.right { color: var(--ok); border-bottom: 3px solid var(--ok); }
+.gap.empty { color: var(--muted); font-size: .8em; text-align: center; }
+.gap.active { border-bottom: 3px solid var(--accent); background: var(--bad-soft); }
+.gap:not(.right):not(.fixed) { cursor: pointer; }
+.gap.fixed { color: var(--accent); border-bottom: 3px solid var(--accent); }
+.gap.fixed s { color: var(--muted); font-weight: 400; }
+#base b.now { color: var(--accent); }
+.opt.picked { border-color: var(--ink); }
+#base { margin: 8px 0 0; font-size: 1rem; }
+#base b { font-family: var(--serif); }
+#trans { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+#trans[hidden] { display: none; }
+.options { display: grid; gap: 8px; }
+.opt {
+  position: relative;
+  padding: 13px 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  cursor: pointer;
+  font: 600 1.25rem/1.2 var(--serif);
+  touch-action: manipulation;
+}
+.opt:hover:not(:disabled) { border-color: var(--ink); }
+.opt:disabled { cursor: default; color: var(--muted); }
+.opt kbd { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font: 600 .78rem/1 system-ui, sans-serif; color: var(--muted); }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); color: var(--ink); }
+.opt.wrong { border-color: var(--accent); background: var(--bad-soft); color: var(--ink); }
+@media (hover: none) { .opt kbd { display: none; } }
+.explain {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left-width: 5px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 5.1em;
+  font-size: .95rem;
+}
+.explain.good { border-left-color: var(--ok); }
+.explain.bad { border-left-color: var(--accent); }
+.explain small { display: block; color: var(--muted); }
+#nextBtn[hidden] { display: none; }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+caption { text-align: left; font-size: .85rem; color: var(--muted); padding-bottom: 4px; }
+th, td { padding: 5px 4px; border-top: 1px solid var(--line); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--muted); font-size: .8rem; border-top: 0; }
+#mistakes { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; font-size: .92rem; }
+#mistakes[hidden], #reviewBtn[hidden] { display: none; }
+@media (max-width: 420px) {
+  h1 { font-size: 1.05rem; }
+  .hud { gap: 8px; }
+  #sentenceText { font-size: 1.35rem; }
+  #sentenceText.long { font-size: 1.12rem; }
+  .sentence { padding: 16px 12px; }
+}
+.langs { display: flex; justify-content: flex-end; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Sedm pádů</h1>
+    <div class="hud" id="hud" hidden>
+      <span id="lives" role="img" aria-label="Vite" data-ta></span>
+      <span id="progress"></span>
+      <span><small data-t>Punti</small> <b id="score">0</b></span>
+    </div>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+  <div class="timer" id="timer" hidden><div id="timerFill"></div></div>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Quale forma completa la frase?</h2>
+    <p class="lead" data-t>Il ceco ha sette casi: la desinenza cambia secondo la preposizione o il verbo. Scegli la forma giusta e impara perché.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Semplice: frasi brevi, singolare e plurale</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio: aggettivi, verbi e due spazi</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: più spazi, frasi lunghe e trabocchetti</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Modalità</legend>
+      <div class="chips">
+        <label><input type="radio" name="mode" value="train" checked><span data-t>Allenamento: 15 frasi, senza tempo</span></label>
+        <label><input type="radio" name="mode" value="race"><span data-t>Sfida: a tempo, 3 vite</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Casi da allenare</legend>
+      <div class="chips" id="caseChips"></div>
+    </fieldset>
+    <label class="check only-tr"><input type="checkbox" id="showTrans" checked> <span data-t>Mostra la traduzione delle frasi</span></label>
+    <p id="startMsg" role="alert"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+    <table id="historyTable" hidden>
+      <caption data-t>I tuoi risultati finora</caption>
+      <thead><tr><th data-t>Caso</th><th data-t>Giuste</th><th data-t>Precisione</th></tr></thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="sentence">
+      <p id="sentenceText"></p>
+      <p id="base"></p>
+      <p id="trans"></p>
+    </div>
+    <div class="options" id="options"></div>
+    <div class="explain" id="explain" aria-live="polite"></div>
+    <button type="button" class="primary" id="nextBtn" hidden></button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <p class="lead" id="endBest"></p>
+    <div class="stats">
+      <div><b id="endScore">0</b><small data-t>punti</small></div>
+      <div><b id="endRight">0</b><small data-t>giuste</small></div>
+      <div><b id="endAcc">0%</b><small data-t>precisione</small></div>
+    </div>
+    <table>
+      <caption data-t>Questa partita</caption>
+      <thead><tr><th data-t>Caso</th><th data-t>Giuste</th><th data-t>Precisione</th></tr></thead>
+      <tbody id="endCases"></tbody>
+    </table>
+    <ul id="mistakes"></ul>
+    <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+    <button type="button" class="secondary" id="reviewBtn" data-t>Ripassa solo gli errori</button>
+    <button type="button" class="secondary" id="menuBtn" data-t>Cambia impostazioni</button>
+  </section>
+</div>
+
+<script src="data/sedm-padu.js"></script>
+<script>
+'use strict';
+
+
+/* Forme sbagliate vere per uno spazio: tutte le forme della parola, singolare e plurale,
+   tranne il vocativo e la risposta. Il numero giusto si vede dalla parola data
+   (nominativo singolare o plurale), quindi una forma dell'altro numero è davvero sbagliata.
+   Per un aggettivo si aggiungono le sue forme degli altri generi (extra). */
+function wrongForms(gap) {
+  const forms = gap.forms.filter((f, i) => f !== '-' && i % 7 !== 4).concat(gap.extra || []);
+  return [...new Set(forms.filter(f => f !== gap.answer))];
+}
+
+/* Quante risposte per livello. */
+const OPTION_COUNT = { 1: 4, 2: 5, 3: 6 };
+
+/* Forme sbagliate inventate.
+   Più parole (té staré, pan Novák): la prima di una forma con l'ultima di un'altra (té starou).
+   Aggettivo solo: nessuna, le sue forme vere degli altri generi bastano.
+   Nome solo: radice + desinenza di un altro genere (hradou, ženem). Solo desinenze che non
+   danno mai un plurale (niente -a, -e, -i, -y); ě solo dove la grafia ceca lo ammette. */
+function fakeForms(gap) {
+  const forms = gap.forms;
+  const real = new Set(forms);
+  const out = new Set();
+  if (gap.kind === 'adj' && !forms[0].includes(' ')) return [];
+  if (forms[0].includes(' ')) {
+    const split = forms.map((f, i) => f === '-' || i % 7 === 4 ? null : [f.slice(0, f.lastIndexOf(' ')), f.slice(f.lastIndexOf(' ') + 1)]);
+    split.forEach((a, i) => split.forEach((n, j) => {
+      if (!a || !n || i === j) return;
+      const f = `${a[0]} ${n[1]}`;
+      if (!real.has(f)) out.add(f);
+    }));
+  } else {
+    const stem = forms[1].slice(0, -1);
+    /* -u con i maschili animati è un dativo vero (bratru, Petru): si salta. */
+    const animate = forms[1].endsWith('a') && !forms[0].endsWith('o');
+    const bare = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const realBare = new Set(forms.map(bare));
+    for (const end of ['ou', 'em', 'ovi', 'u', 'ě']) {
+      if (end === 'ě' && !/[bpvmdtn]$/.test(stem)) continue;
+      if (end === 'u' && animate) continue;
+      const f = stem + end;
+      /* Niente parole vere (domovi da domov) né forme che differiscono solo per un accento (deštem). */
+      if (!realBare.has(bare(f)) && !NOT_FAKE.has(f)) out.add(f);
+    }
+  }
+  return [...out];
+}
+const NOT_FAKE = new Set(['domovi']);
+
+/* Livello 1: solo forme vere. Livelli 2 e 3: fino a metà forme inventate, scelte a caso
+   (non quelle più vicine alla risposta: farebbero capire qual è la giusta). */
+function pickWrong(gap, n, lvl) {
+  const real = shuffle(wrongForms(gap));
+  const fake = shuffle(fakeForms(gap));
+  const nFake = lvl === 1 ? 0 : Math.floor(n / 2);
+  const out = [...fake.slice(0, nFake), ...real.slice(0, n - Math.min(nFake, fake.length))];
+  for (const f of [...fake.slice(nFake), ...real]) if (out.length < n && !out.includes(f)) out.push(f);
+  return out.slice(0, n);
+}
+
+const TRAIN_LENGTH = 15;
+const RACE_LIVES = 3;
+
+const store = makeStore('sedmpadu.');
+
+
+/* Impostazioni */
+function buildChips() {
+  const saved = store.get('settings', null);
+  const box = $('caseChips');
+  for (const c of Object.keys(CASES)) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = c;
+    input.checked = saved ? saved.cases.includes(Number(c)) : true;
+    const span = document.createElement('span');
+    span.dataset.c = c;
+    label.append(input, span);
+    box.append(label);
+  }
+  if (saved) {
+    const mode = document.querySelector(`input[name="mode"][value="${saved.mode}"]`);
+    if (mode) mode.checked = true;
+    const lv = document.querySelector(`input[name="level"][value="${saved.level}"]`);
+    if (lv) lv.checked = true;
+    $('showTrans').checked = saved.showTrans !== false;
+  }
+}
+const chosenCases = () =>
+  [...document.querySelectorAll('#caseChips input:checked')].map(i => Number(i.value));
+
+function renderHistory() {
+  const hist = store.get('history', {});
+  const body = $('historyBody');
+  body.textContent = '';
+  const rows = Object.keys(CASES).filter(c => hist[c] && hist[c].total);
+  $('historyTable').hidden = rows.length === 0;
+  fillCaseRows(body, rows.map(c => [c, hist[c]]));
+}
+
+function fillCaseRows(body, rows) {
+  for (const [c, r] of rows) {
+    const tr = document.createElement('tr');
+    for (const text of [`${c}. ${T(CASES[c].name)}`, T('{a} su {b}', { a: r.right, b: r.total }), `${Math.round(r.right / r.total * 100)}%`]) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+}
+
+/* Partita */
+let game = null;
+let timerRaf = 0;
+let autoNext = 0;
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  $('hud').hidden = id !== 'playView';
+  if (id !== 'playView') $('timer').hidden = true;
+}
+
+function startGame(reviewPool) {
+  const review = Array.isArray(reviewPool);
+  const cases = chosenCases();
+  if (!review && !cases.length) {
+    $('startMsg').textContent = T('Scegli almeno un caso.');
+    showView('startView');
+    return;
+  }
+  $('startMsg').textContent = '';
+  const mode = review ? 'train' : document.querySelector('input[name="mode"]:checked').value;
+  const wantTrans = $('showTrans').checked;
+  const level = Number(document.querySelector('input[name="level"]:checked').value);
+  if (!review) store.set('settings', { mode, cases, level, showTrans: wantTrans });
+  const showTrans = wantTrans && lang !== 'cs';
+  const pool = review ? reviewPool : ITEMS.filter(it => it.lvl === level && it.gaps.every(g => cases.includes(g.c)));
+  game = {
+    mode, review, pool, showTrans, cases, level,
+    bag: shuffle([...pool]), asked: 0, score: 0, streak: 0, right: 0, wrong: 0,
+    lives: RACE_LIVES, byCase: {}, errors: new Map(), item: null, answered: false,
+    length: review ? Math.min(TRAIN_LENGTH, Math.max(reviewPool.length * 2, 5)) : TRAIN_LENGTH
+  };
+  showView('playView');
+  $('timer').hidden = mode !== 'race';
+  $('trans').hidden = !showTrans;
+  nextQuestion();
+}
+
+function renderHud() {
+  $('score').textContent = game.score;
+  $('lives').textContent = game.mode === 'race' ? '♥'.repeat(game.lives) : '';
+  $('progress').textContent = game.mode === 'race' ? '' : `${game.asked} / ${game.length}`;
+}
+
+function nextItem() {
+  if (!game.bag.length) game.bag = shuffle([...game.pool]);
+  return game.bag.pop();
+}
+
+/* La parola da usare, al nominativo del numero giusto. */
+function baseOf(gap, f = gap.forms) {
+  return f[7] !== '-' ? `${f[gap.pl ? 7 : 0]} (${T(gap.pl ? 'plurale' : 'singolare')})` : f[0];
+}
+const fillText = (item, forms) => item.text.split('___').reduce((s, part, i) => s + forms[i - 1] + part);
+
+function renderSentence() {
+  const item = game.item;
+  const box = $('sentenceText');
+  box.textContent = '';
+  const many = item.gaps.length > 1;
+  item.text.split('___').forEach((part, i) => {
+    if (i > 0) {
+      const k = i - 1;
+      const gap = document.createElement('span');
+      gap.className = 'gap';
+      const pick = game.fill[k];
+      if (game.answered) {
+        const right = item.gaps[k].answer;
+        if (pick === right) {
+          gap.classList.add('right');
+          gap.textContent = right;
+        } else {
+          gap.classList.add('fixed');
+          if (pick) gap.append(Object.assign(document.createElement('s'), { textContent: pick }), ' ');
+          gap.append(right);
+        }
+      } else {
+        gap.textContent = pick || (many ? String(i) : ' ');
+        if (!pick) gap.classList.add('empty');
+        if (many && k === game.gap) gap.classList.add('active');
+        if (many) gap.addEventListener('click', () => {
+          game.gap = k;
+          renderSentence();
+          renderOptions();
+        });
+      }
+      box.append(gap);
+    }
+    box.append(part);
+  });
+  box.classList.toggle('long', item.text.length > 45);
+}
+
+function renderBase() {
+  const item = game.item;
+  const box = $('base');
+  box.textContent = '';
+  const many = item.gaps.length > 1;
+  box.append(`${T(many ? 'Parole:' : 'Parola:')} `);
+  item.gaps.forEach((g, k) => {
+    if (k) box.append(' · ');
+    const b = document.createElement('b');
+    b.textContent = (many ? `${k + 1}. ` : '') + baseOf(g);
+    if (many && k === game.gap && !game.answered) b.classList.add('now');
+    box.append(b);
+  });
+}
+
+function renderOptions() {
+  const box = $('options');
+  box.textContent = '';
+  const gap = game.item.gaps[game.gap];
+  game.opts[game.gap].forEach((form, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.dataset.form = form;
+    if (game.answered) {
+      btn.disabled = true;
+      if (form === gap.answer) btn.classList.add('right');
+      else if (form === game.fill[game.gap]) btn.classList.add('wrong');
+    } else if (game.fill[game.gap] === form) btn.classList.add('picked');
+    const k = document.createElement('kbd');
+    k.textContent = i + 1;
+    btn.append(k, form);
+    btn.addEventListener('click', () => {
+      choose(form);
+      btn.blur();
+    });
+    box.append(btn);
+  });
+  renderBase();
+}
+
+function nextQuestion() {
+  clearTimeout(autoNext);
+  if (!game) return;
+  if (game.mode === 'train' && game.asked >= game.length) return endGame();
+  if (game.mode === 'race' && game.lives <= 0) return endGame();
+  const item = nextItem();
+  game.item = item;
+  game.asked++;
+  game.answered = false;
+  game.gap = 0;
+  game.fill = item.gaps.map(() => null);
+  game.opts = item.gaps.map(g => shuffle([g.answer, ...pickWrong(g, OPTION_COUNT[item.lvl] - 1, item.lvl)]));
+  renderHud();
+  renderSentence();
+  $('trans').textContent = lang === 'cs' ? '' : T(item.trans);
+  renderOptions();
+  const ex = $('explain');
+  ex.className = 'explain';
+  ex.textContent = '';
+  $('nextBtn').hidden = true;
+  if (game.mode === 'race') startTimer();
+}
+
+const timeFor = asked => Math.max(4, 9 - Math.floor((asked - 1) / 4));
+
+function startTimer() {
+  /* Le frasi lunghe si leggono più lentamente; ogni spazio in più dà altro tempo. */
+  const gaps = game.item.gaps.length;
+  const total = (timeFor(game.asked) + (game.level - 1) * 4) * (1 + (gaps - 1) * 0.7) * 1000;
+  const start = performance.now();
+  game.timeLeft = 1;
+  const fill = $('timerFill');
+  fill.classList.remove('low');
+  cancelAnimationFrame(timerRaf);
+  const tick = now => {
+    if (!game || game.answered) return;
+    const left = Math.max(0, 1 - (now - start) / total);
+    game.timeLeft = left;
+    fill.style.transform = `scaleX(${left})`;
+    fill.classList.toggle('low', left < 0.3);
+    if (left <= 0) return finish(true);
+    timerRaf = requestAnimationFrame(tick);
+  };
+  timerRaf = requestAnimationFrame(tick);
+}
+
+function tally(c, ok) {
+  const r = game.byCase[c] || (game.byCase[c] = { right: 0, total: 0 });
+  r.total++;
+  if (ok) r.right++;
+}
+
+/* Si riempie uno spazio e si passa al prossimo vuoto; quando sono tutti pieni si controlla. */
+function choose(form) {
+  if (!game || game.answered) return;
+  game.fill[game.gap] = form;
+  const n = game.fill.length;
+  const next = [...Array(n).keys()].map(i => (game.gap + 1 + i) % n).find(i => !game.fill[i]);
+  if (next === undefined) return finish(false);
+  game.gap = next;
+  renderSentence();
+  renderOptions();
+}
+
+function finish(timeout) {
+  if (!game || game.answered) return;
+  game.answered = true;
+  cancelAnimationFrame(timerRaf);
+  const item = game.item;
+  item.gaps.forEach((g, k) => tally(g.c, game.fill[k] === g.answer));
+  const ok = item.gaps.every((g, k) => game.fill[k] === g.answer);
+  /* Sotto restano le risposte del primo spazio sbagliato. */
+  const bad = item.gaps.findIndex((g, k) => game.fill[k] !== g.answer);
+  if (bad >= 0) game.gap = bad;
+  renderSentence();
+  renderOptions();
+  const ex = $('explain');
+  ex.className = 'explain ' + (ok ? 'good' : 'bad');
+  ex.textContent = '';
+  const answers = item.gaps.map(g => g.answer).join(' · ');
+  const strong = document.createElement('b');
+  strong.textContent = T(timeout ? 'Tempo scaduto: {a}' : (ok ? 'Giusto: {a}' : 'La forma giusta è {a}'), { a: answers });
+  const why = document.createElement('div');
+  why.textContent = T(item.why);
+  ex.append(strong, why);
+  /* Aggettivo e nome si spiegano in una riga sola: starý dům → starého domu. */
+  for (const g of item.gaps.filter(x => x.kind !== 'adj')) {
+    const info = CASES[g.c];
+    const small = document.createElement('small');
+    const a = g.kind === 'noun' ? baseOf(g, NOUNS[g.noun]) : baseOf(g);
+    small.textContent = T('{c}. pád, {n} ({q}): {a} → {b}', { c: g.c, n: T(info.name).toLowerCase(), q: T(info.q), a, b: g.full || g.answer });
+    ex.append(small);
+  }
+  if (ok) {
+    game.right++;
+    game.streak++;
+    const bonus = game.mode === 'race' ? Math.ceil(game.timeLeft * 10) : 0;
+    game.score += (10 + Math.min(game.streak, 10)) * item.gaps.length + bonus;
+    sfx.good();
+    sparkle($('sentenceText'));
+    autoNext = setTimeout(nextQuestion, game.mode === 'race' ? 1500 : 2200 + 800 * (item.gaps.length - 1));
+  } else {
+    game.wrong++;
+    game.streak = 0;
+    if (game.mode === 'race') game.lives--;
+    game.errors.set(item.id, item);
+    /* La frase sbagliata torna fra poco. */
+    const at = Math.max(0, game.bag.length - 2 - rnd(4));
+    game.bag.splice(at, 0, item);
+    sfx.bad();
+  }
+  $('nextBtn').hidden = false;
+  $('nextBtn').textContent = T(game.mode === 'race' && game.lives <= 0 ? 'Vedi risultato' : 'Avanti');
+  renderHud();
+}
+
+function endGame() {
+  const g = game;
+  clearTimeout(autoNext);
+  cancelAnimationFrame(timerRaf);
+  game = null;
+
+  const hist = store.get('history', {});
+  for (const [c, r] of Object.entries(g.byCase)) {
+    const h = hist[c] || (hist[c] = { right: 0, total: 0 });
+    h.right += r.right;
+    h.total += r.total;
+  }
+  store.set('history', hist);
+
+  const total = g.right + g.wrong;
+  let record = false;
+  if (g.mode === 'race') {
+    const bestKey = g.level === 1 ? 'best' : 'best' + g.level;
+    const best = store.get(bestKey, 0);
+    record = g.score > best;
+    if (record) store.set(bestKey, g.score);
+    $('endBest').textContent = T('Record nella sfida: {n}', { n: Math.max(best, g.score) });
+  } else {
+    $('endBest').textContent = T(g.review ? 'Ripasso completato.' : 'Allenamento completato.');
+  }
+  $('endTitle').textContent = T(record ? 'Nuovo record!' : (g.wrong === 0 ? 'Tutto giusto!' : 'Partita finita'));
+  $('endScore').textContent = g.score;
+  $('endRight').textContent = `${g.right}/${total}`;
+  $('endAcc').textContent = total ? Math.round(g.right / total * 100) + '%' : '0%';
+
+  const body = $('endCases');
+  body.textContent = '';
+  fillCaseRows(body, Object.keys(CASES).filter(c => g.byCase[c]).map(c => [c, g.byCase[c]]));
+
+  const list = $('mistakes');
+  list.textContent = '';
+  for (const it of g.errors.values()) {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = fillText(it, it.gaps.map(gp => gp.answer));
+    const s = document.createElement('small');
+    s.textContent = T(it.why);
+    li.append(b, s);
+    list.append(li);
+  }
+  list.hidden = g.errors.size === 0;
+  $('reviewBtn').hidden = g.errors.size === 0;
+  lastErrors = [...g.errors.values()];
+  renderHistory();
+  showView('endView');
+  Punti.partita({ giuste: g.right, livello: g.level, perfetta: !g.wrong && g.right > 0 });
+  if (record || !g.wrong) celebrate();
+}
+let lastErrors = [];
+
+/* Eventi */
+$('startBtn').addEventListener('click', () => startGame());
+$('againBtn').addEventListener('click', () => startGame());
+$('reviewBtn').addEventListener('click', () => startGame(lastErrors));
+$('menuBtn').addEventListener('click', () => showView('startView'));
+$('nextBtn').addEventListener('click', () => {
+  $('nextBtn').blur();
+  nextQuestion();
+});
+document.addEventListener('keydown', e => {
+  if (!game || e.repeat) return;
+  if (game.answered) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      nextQuestion();
+    }
+    return;
+  }
+  const btn = $('options').children[Number(e.key) - 1];
+  if (btn) {
+    e.preventDefault();
+    choose(btn.dataset.form);
+  }
+});
+
+function onLang() {
+  document.querySelectorAll('#caseChips span').forEach(s => {
+    s.textContent = `${s.dataset.c}. ${T(CASES[s.dataset.c].name)}`;
+  });
+  renderHistory();
+}
+
+buildChips();
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

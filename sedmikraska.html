@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="it" data-game="sedmikraska">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Sedmikráska</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --petal: #ffffff;
+  --petal-line: #d9d1c3;
+  --heart: #f2b705;
+  --stem: #3f8f4f;
+  --slot: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --petal: #eeeae2;
+    --petal-line: #8c8577;
+    --slot: #8fb8ee;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startStats { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.2em; }
+.hud { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; }
+.hud b { color: var(--ink); }
+.flower { display: flex; justify-content: center; }
+.flower svg { width: 130px; height: 150px; }
+.petal { fill: var(--petal); stroke: var(--petal-line); stroke-width: 1.5; transition: transform .8s ease-in, opacity .8s ease-in; transform-box: fill-box; }
+.petal.gone { opacity: 0; transform: translateY(60px) rotate(40deg); }
+.heart { fill: var(--heart); }
+.stem { stroke: var(--stem); stroke-width: 5; stroke-linecap: round; fill: none; }
+.leaf { fill: var(--stem); }
+.hint { text-align: center; margin: 0; color: var(--muted); min-height: 1.3em; }
+.slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.slot { width: 34px; height: 42px; display: grid; place-items: center; border-bottom: 3px solid var(--slot); font: 700 1.45rem/1 var(--serif); text-transform: uppercase; }
+.slot.miss { color: var(--accent); border-color: var(--accent); }
+.keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.key {
+  min-width: 36px; height: 42px; padding: 0 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  font: 700 1.05rem/1 var(--serif); text-transform: uppercase; cursor: pointer; touch-action: manipulation;
+}
+.key.hit { background: color-mix(in srgb, var(--ok) 25%, var(--panel)); border-color: var(--ok); }
+.key.miss { opacity: .3; }
+.key:disabled { cursor: default; }
+.explain { background: var(--panel); border: 1px solid var(--line); border-left-width: 5px; padding: 8px 12px; border-radius: 12px; }
+.explain.good { border-left-color: var(--ok); }
+.explain.bad { border-left-color: var(--accent); }
+.explain[hidden], #nextBtn[hidden], .keys[hidden] { display: none; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+.big { font: 700 2.4rem/1 var(--serif); text-align: center; margin: 0; }
+/* 1 contro 1: Blu e Rosso; quello di turno è pieno, l'altro sbiadito. */
+:root { --p0: #2b6fd6; --p0-soft: #dce8fb; --p1: #d6384a; --p1-soft: #fbdde1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --p0-soft: #1d2f4d; --p1-soft: #4a2128; } }
+.duo { display: flex; gap: 8px; }
+.duo[hidden], #turn[hidden], #soloScore[hidden], #modeText:empty { display: none; }
+.pl {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 8px 12px; border-radius: 14px; border: 3px solid var(--c); background: var(--soft);
+  color: var(--c); font-weight: 700; opacity: .45; transform: scale(.94); transition: all .25s ease;
+}
+.pl b { font: 700 1.6rem/1 var(--serif); font-variant-numeric: tabular-nums; color: inherit !important; }
+.pl.on { opacity: 1; transform: none; background: var(--c); color: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / .2); }
+.pl[data-p="0"], #turn[data-p="0"], #endScore[data-p="0"] { --c: var(--p0); --soft: var(--p0-soft); }
+.pl[data-p="1"], #turn[data-p="1"], #endScore[data-p="1"] { --c: var(--p1); --soft: var(--p1-soft); }
+#turn { text-align: center; margin: 0; font-weight: 700; color: var(--c); min-height: 1.3em; }
+#endScore[data-p] { color: var(--c); }
+@media (max-width: 400px) { .slot { width: 27px; height: 38px; font-size: 1.2rem; } .key { min-width: 31px; height: 38px; } }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Sedmikráska</h1>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Sedmikráska</h2>
+    <p class="lead" data-t>Indovina la parola lettera per lettera. Ogni lettera sbagliata fa cadere un petalo: hai otto petali.</p>
+    <fieldset>
+      <legend data-t>Giocatori</legend>
+      <div class="chips">
+        <label><input type="radio" name="mode" value="solo" checked><span data-t>Da solo</span></label>
+        <label><input type="radio" name="mode" value="duo"><span data-t>1 contro 1</span></label>
+      </div>
+    </fieldset>
+    <p class="lead" id="modeText"></p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile: parole corte, con la traduzione, gli accenti vengono da soli</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio: la traduzione arriva dopo tre errori</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: parole lunghe, á e a sono lettere diverse</span></label>
+      </div>
+    </fieldset>
+    <p id="startStats"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="hud"><span id="qCount"></span><span id="soloScore"><span data-t>Punti</span>: <b id="score">0</b></span></div>
+    <div class="duo" id="duo" hidden>
+      <div class="pl" data-p="0"><span class="pname"></span><b id="score0">0</b></div>
+      <div class="pl" data-p="1"><span class="pname"></span><b id="score1">0</b></div>
+    </div>
+    <p id="turn" aria-live="polite" hidden></p>
+    <div class="flower" id="flower"></div>
+    <p class="hint" id="hint"></p>
+    <div class="slots" id="slots"></div>
+    <div class="keys" id="keys"></div>
+    <div class="explain" id="result" hidden aria-live="polite"></div>
+    <button type="button" class="primary" id="nextBtn" hidden data-t>Avanti</button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 data-t>Risultato</h2>
+    <p class="big" id="endScore"></p>
+    <p class="lead" id="endText"></p>
+    <div class="row">
+      <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/sedmikraska.js"></script>
+<script>
+'use strict';
+
+const store = makeStore('sedmikraska.');
+const ROUND = 6;
+const PETALS = 8;
+const LEVELS = { 1: { min: 4, max: 5, merge: true, hintAt: 0 }, 2: { min: 5, max: 7, merge: true, hintAt: 3 }, 3: { min: 7, max: 11, merge: false, hintAt: 99 } };
+const ALPHABET = ['a', 'á', 'b', 'c', 'č', 'd', 'ď', 'e', 'é', 'ě', 'f', 'g', 'h', 'ch', 'i', 'í', 'j', 'k', 'l', 'm', 'n', 'ň', 'o', 'ó',
+  'p', 'q', 'r', 'ř', 's', 'š', 't', 'ť', 'u', 'ú', 'ů', 'v', 'w', 'x', 'y', 'ý', 'z', 'ž'];
+/* Ai livelli facili le vocali lunghe e ď ť ň vengono con la lettera base; č ř š ž restano lettere a sé. */
+const BASE = { á: 'a', é: 'e', ě: 'e', í: 'i', ó: 'o', ú: 'u', ů: 'u', ý: 'y', ď: 'd', ť: 't', ň: 'n' };
+const keyOf = (l, merge) => (merge ? BASE[l] || l : l);
+
+const WORDS = Object.entries(SLOVNIK).filter(([w]) => /^\p{Ll}+$/u.test(w)).map(([w, v]) => ({ w, letters: pismena(w), it: v.it, uk: v.uk, en: v.en, def: v.def }));
+
+function pick(level) {
+  const L = LEVELS[level];
+  return shuffle(WORDS.filter(x => x.letters.length >= L.min && x.letters.length <= L.max)).slice(0, ROUND);
+}
+
+let game = null;
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+}
+const levelNow = () => Number(document.querySelector('input[name="level"]:checked').value);
+const modeNow = () => document.querySelector('input[name="mode"]:checked').value;
+const PLAYERS = ['Blu', 'Rosso'];
+const pname = i => T(PLAYERS[i]);
+
+function startGame() {
+  const level = levelNow();
+  store.set('level', level);
+  const duo = modeNow() === 'duo';
+  store.set('mode', duo ? 'duo' : 'solo');
+  /* In due comincia chi ha perso la partita prima; a ogni parola comincia l'altro. */
+  game = { level, words: pick(level), i: 0, score: 0, duo, pts: [0, 0], first: store.get('first', 0) };
+  $('duo').hidden = !duo;
+  $('turn').hidden = !duo;
+  $('soloScore').hidden = duo;
+  showView('playView');
+  showWord();
+}
+
+/* La margherita: otto petali intorno a un cuore giallo. */
+function drawFlower() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 130 150');
+  const mk = (tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    svg.append(e);
+    return e;
+  };
+  mk('path', { d: 'M65 75 C 62 105, 70 120, 65 148', class: 'stem' });
+  mk('ellipse', { cx: 52, cy: 122, rx: 12, ry: 5, transform: 'rotate(-30 52 122)', class: 'leaf' });
+  for (let k = 0; k < PETALS; k++) {
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('transform', `rotate(${k * 45} 65 55)`);
+    const p = document.createElementNS(NS, 'ellipse');
+    for (const [a, v] of Object.entries({ cx: 65, cy: 30, rx: 10, ry: 22, class: 'petal' })) p.setAttribute(a, v);
+    g.append(p);
+    svg.append(g);
+  }
+  mk('circle', { cx: 65, cy: 55, r: 13, class: 'heart' });
+  $('flower').textContent = '';
+  $('flower').append(svg);
+}
+
+function showWord() {
+  const w = game.words[game.i];
+  game.cur = { w, tried: new Set(), misses: 0, done: false };
+  game.turn = (game.first + game.i) % 2;
+  drawFlower();
+  $('result').hidden = true;
+  $('nextBtn').hidden = true;
+  $('keys').hidden = false;
+  buildKeys();
+  render();
+}
+
+function buildKeys() {
+  const L = LEVELS[game.level];
+  const box = $('keys');
+  box.textContent = '';
+  const keys = L.merge ? ALPHABET.filter(l => !BASE[l]) : ALPHABET;
+  for (const k of keys) {
+    const b = el('button', 'key', k);
+    b.type = 'button';
+    b.dataset.k = k;
+    b.addEventListener('click', () => guess(k));
+    box.append(b);
+  }
+}
+
+function render() {
+  const { w, tried, done } = game.cur;
+  const L = LEVELS[game.level];
+  $('qCount').textContent = T('Parola {a} di {b}', { a: game.i + 1, b: game.words.length });
+  $('score').textContent = game.score;
+  if (game.duo) renderDuo();
+  const slots = $('slots');
+  slots.textContent = '';
+  for (const l of w.letters) {
+    const shown = tried.has(keyOf(l, L.merge));
+    const s = el('span', 'slot', shown || done ? l : '');
+    if (done && !shown) s.classList.add('miss');
+    slots.append(s);
+  }
+  const showHint = game.cur.misses >= L.hintAt || done;
+  let hint = '';
+  if (showHint) hint = lang === 'cs' ? (w.def || T('Comincia con {l}.', { l: w.letters[0].toUpperCase() })) : (trObj(w));
+  $('hint').textContent = hint ? `${T('Indizio')}: ${hint}` : '';
+  const petals = $('flower').querySelectorAll('.petal');
+  petals.forEach((p, k) => p.classList.toggle('gone', k < game.cur.misses));
+  for (const b of $('keys').children) {
+    const k = b.dataset.k;
+    b.disabled = tried.has(k) || done;
+    b.classList.toggle('hit', tried.has(k) && w.letters.some(l => keyOf(l, L.merge) === k));
+    b.classList.toggle('miss', tried.has(k) && !w.letters.some(l => keyOf(l, L.merge) === k));
+  }
+}
+
+function renderDuo() {
+  document.querySelectorAll('#duo .pl').forEach((p, i) => {
+    p.classList.toggle('on', i === game.turn && !game.cur.done);
+    p.querySelector('.pname').textContent = pname(i);
+    $('score' + i).textContent = game.pts[i];
+  });
+  $('turn').dataset.p = game.turn;
+  $('turn').textContent = game.cur.done ? '' : T('Turno: {p}', { p: pname(game.turn) });
+}
+
+function guess(k) {
+  const cur = game.cur;
+  if (!cur || cur.done || cur.tried.has(k)) return;
+  const L = LEVELS[game.level];
+  cur.tried.add(k);
+  const hit = cur.w.letters.some(l => keyOf(l, L.merge) === k);
+  if (hit) sfx.good();
+  else {
+    cur.misses++;
+    sfx.bad();
+  }
+  const solved = cur.w.letters.every(l => cur.tried.has(keyOf(l, L.merge)));
+  if (solved || cur.misses >= PETALS) finishWord(solved);
+  else if (game.duo) game.turn = 1 - game.turn;
+  render();
+}
+
+function finishWord(ok) {
+  const cur = game.cur;
+  cur.done = true;
+  cur.ok = ok;
+  /* In due: chi scopre l'ultima lettera vince la parola, chi fa cadere l'ultimo petalo la perde. */
+  if (game.duo) {
+    cur.by = game.turn;
+    cur.winner = ok ? game.turn : 1 - game.turn;
+    game.pts[cur.winner]++;
+  }
+  if (ok) {
+    game.score++;
+    sparkle($('slots'));
+  }
+  $('keys').hidden = true;
+  $('result').hidden = false;
+  $('nextBtn').hidden = false;
+  renderResult();
+  $('nextBtn').focus();
+}
+
+function renderResult() {
+  if (!game || !game.cur || !game.cur.done) return;
+  const { w, ok } = game.cur;
+  const res = $('result');
+  res.className = 'explain ' + (ok ? 'good' : 'bad');
+  res.textContent = '';
+  if (game.duo) {
+    const msg = ok ? T("{p} ha scoperto l'ultima lettera: punto a {p}!", { p: pname(game.cur.by) })
+      : T("{p} ha fatto cadere l'ultimo petalo: punto a {q}!", { p: pname(game.cur.by), q: pname(game.cur.winner) });
+    res.append(el('b', '', msg), el('br'), T('La parola era'), ' ', el('b', '', w.w));
+  } else res.append(el('b', '', ok ? T('Indovinata!') : T('Peccato, la parola era')), ' ', el('b', '', w.w));
+  if (lang !== 'cs') res.append(` = ${trObj(w)}`);
+}
+
+function nextWord() {
+  game.i++;
+  if (game.i < game.words.length) return showWord();
+  if (game.duo) return finishDuo();
+  const best = store.get('best', {});
+  const games = store.get('games', {});
+  games[game.level] = (games[game.level] || 0) + 1;
+  best[game.level] = Math.max(best[game.level] || 0, game.score);
+  store.set('best', best);
+  store.set('games', games);
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: game.score, totale: game.words.length, livello: game.level });
+  if (game.score >= game.words.length - 1) celebrate();
+  else sfx.level();
+}
+
+const duoWinner = () => (game.pts[0] === game.pts[1] ? -1 : game.pts[0] > game.pts[1] ? 0 : 1);
+
+function finishDuo() {
+  const w = duoWinner();
+  if (w >= 0) store.set('first', 1 - w);
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: game.score, totale: game.words.length, livello: game.level });
+  if (w >= 0) celebrate();
+  else sfx.level();
+}
+
+function renderEnd() {
+  if (!game || $('endView').hidden) return;
+  if (game.duo) {
+    const w = duoWinner();
+    if (w >= 0) $('endScore').dataset.p = w;
+    else delete $('endScore').dataset.p;
+    $('endScore').textContent = `${game.pts[0]} – ${game.pts[1]}`;
+    $('endText').textContent = `${w >= 0 ? T('Vince {p}!', { p: pname(w) }) : T('Pareggio!')} ${pname(0)}: ${game.pts[0]} · ${pname(1)}: ${game.pts[1]}`;
+    return;
+  }
+  delete $('endScore').dataset.p;
+  const n = game.words.length;
+  $('endScore').textContent = `${game.score} / ${n}`;
+  const best = store.get('best', {})[game.level] || 0;
+  $('endText').textContent = `${T('{a} parole indovinate su {b}.', { a: game.score, b: n })} ${T('Record di questo livello: {n} su {b}.', { n: best, b: n })}`;
+}
+
+function renderStartStats() {
+  $('modeText').textContent = modeNow() === 'duo'
+    ? T("In due sullo stesso telefono, Blu e Rosso: una lettera a testa. Chi scopre l'ultima lettera vince la parola, chi fa cadere l'ultimo petalo la perde.")
+    : '';
+  const l = levelNow();
+  const g = store.get('games', {})[l];
+  const n = store.get('best', {})[l] || 0;
+  $('startStats').textContent = g ? T('Finora: {g} partite, record {n} su {b}.', { g, n, b: ROUND }) : '';
+}
+
+function onLang() {
+  renderStartStats();
+  if (game && game.cur && !$('playView').hidden) {
+    render();
+    renderResult();
+  }
+  renderEnd();
+}
+
+const saved = document.querySelector(`input[name="level"][value="${store.get('level', 1)}"]`);
+if (saved) saved.checked = true;
+const savedMode = document.querySelector(`input[name="mode"][value="${store.get('mode', 'solo')}"]`);
+if (savedMode) savedMode.checked = true;
+document.querySelectorAll('input[name="mode"]').forEach(i => i.addEventListener('change', renderStartStats));
+document.querySelectorAll('input[name="level"]').forEach(i => i.addEventListener('change', renderStartStats));
+$('startBtn').addEventListener('click', startGame);
+$('nextBtn').addEventListener('click', nextWord);
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => { game = null; renderStartStats(); showView('startView'); });
+/* Da tastiera: le lettere (CH solo col tasto sullo schermo). */
+document.addEventListener('keydown', e => {
+  if (!game || !game.cur || game.cur.done || $('playView').hidden || e.ctrlKey || e.metaKey) return;
+  const k = e.key.toLowerCase();
+  const L = LEVELS[game.level];
+  if (k.length === 1 && ALPHABET.includes(k)) guess(keyOf(k, L.merge));
+});
+
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

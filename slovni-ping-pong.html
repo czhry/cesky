@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="it" data-game="slovni-ping-pong">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Slovní ping-pong</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --p0: #2b6fd6; --p0-soft: #dce8fb; --p1: #d6384a; --p1-soft: #fbdde1;
+  --table: #2468b8; --table-dark: #1b4f8f; --tline: #ffffff; --net: #20262e; --ballc: #ff9a1f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --p0-soft: #1d2f4d; --p1-soft: #4a2128; --table: #1d5296; --table-dark: #153c6e; --tline: #dfe8f5; }
+}
+:root[data-theme="dark"] { --p0-soft: #1d2f4d; --p1-soft: #4a2128; --table: #1d5296; --table-dark: #153c6e; --tline: #dfe8f5; }
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 560px; margin: 0 auto; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 100dvh; box-sizing: border-box; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+#playView { justify-content: flex-start; gap: 8px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+
+/* I due giocatori: Rosso in alto, Blu in basso. Quello che deve colpire è pieno. */
+.pts {
+  position: absolute; left: 8px; z-index: 3; min-width: 40px; padding: 4px 10px; border-radius: 12px; box-sizing: border-box;
+  background: var(--c); color: #fff; text-align: center; font: 800 1.6rem/1 var(--serif); font-variant-numeric: tabular-nums;
+  opacity: .55; transition: opacity .25s ease, transform .25s ease;
+}
+.pts[data-p="1"] { top: 8px; }
+.pts[data-p="0"] { bottom: 8px; }
+/* Il pulsante a lato del tavolo gira le parole di Rosso, per chi gioca dall'altra parte del telefono. */
+#flipBtn {
+  position: absolute; right: 6px; top: 8px; z-index: 6; width: 34px; height: 34px; padding: 0; border-radius: 50%;
+  border: 2px solid var(--tline); background: rgb(255 255 255 / .2); color: var(--tline); font: 700 1.1rem/1 system-ui, sans-serif; cursor: pointer;
+}
+#flipBtn[aria-pressed="true"] { background: var(--p1); }
+.flipped #opts1, .flipped #score1 { transform: rotate(180deg); }
+.flipped #score1.on { transform: rotate(180deg) scale(1.1); }
+.pts.on { opacity: 1; transform: scale(1.1); box-shadow: 0 3px 10px rgb(0 0 0 / .3); }
+[data-p="0"] { --c: var(--p0); --soft: var(--p0-soft); }
+[data-p="1"] { --c: var(--p1); --soft: var(--p1-soft); }
+
+/* Le quattro parole di ogni lato. */
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 104px; align-content: start; transition: opacity .2s ease; }
+.opts .opt {
+  min-height: 48px; padding: 8px 6px; border: 2px solid var(--line); background: var(--panel); color: var(--ink);
+  font: 700 clamp(1rem, 4.6vw, 1.25rem)/1.1 var(--serif); cursor: pointer; touch-action: manipulation; overflow-wrap: anywhere;
+}
+.opts.on .opt { border-color: var(--c); }
+.opts.off { opacity: 0; pointer-events: none; }
+.opts .opt.right { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.opts .opt.wrong { background: var(--bad-soft); border-color: var(--accent); text-decoration: line-through; animation: shake .35s ease; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* Il tavolo. */
+.table {
+  position: relative; flex: 1; min-height: 230px; border-radius: 10px; overflow: visible;
+  background: linear-gradient(var(--table), var(--table-dark) 50%, var(--table)); border: 4px solid var(--tline);
+  box-shadow: 0 6px 16px rgb(0 0 0 / .22); touch-action: manipulation;
+}
+.table::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px solid var(--tline); opacity: .7; }
+.table::after { content: ""; position: absolute; left: -10px; right: -10px; top: calc(50% - 3px); height: 6px; background: var(--net); border-top: 2px solid var(--tline); border-radius: 3px; }
+/* Dopo il colpo resta solo la parola scelta, con la traduzione; le altre spariscono. */
+.opts .opt.gone { display: none; }
+.opts .opt.kept { grid-column: 1 / -1; }
+.opts .opt small { display: block; margin-top: 2px; font: 400 .78rem/1.1 system-ui, sans-serif; color: var(--muted); }
+#rally { position: absolute; right: 8px; top: calc(50% + 8px); z-index: 1; color: var(--tline); font: 700 .85rem/1 system-ui, sans-serif; opacity: .9; }
+#say {
+  position: absolute; left: 8px; right: 8px; top: calc(50% + 34px); z-index: 3; margin: 0; text-align: center;
+  color: #fff; font: 700 1rem/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px rgb(0 0 0 / .6);
+}
+.pad {
+  position: absolute; z-index: 4; width: 44px; height: 44px; margin-left: -22px; display: grid; place-items: center;
+  font: 2.1rem/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; transition: left .14s ease-out; pointer-events: none;
+}
+.pad[data-p="0"] { bottom: -14px; }
+.pad[data-p="1"] { top: -14px; transform: scaleY(-1); }
+.pad.swing { animation: swing0 .22s ease-out; }
+.pad[data-p="1"].swing { animation-name: swing1; }
+@keyframes swing0 { 40% { transform: rotate(-35deg) scale(1.15); } }
+@keyframes swing1 { 40% { transform: scaleY(-1) rotate(35deg) scale(1.15); } }
+.ball, .shadow { position: absolute; left: 0; top: 0; z-index: 5; border-radius: 50%; pointer-events: none; }
+.ball { display: grid; place-items: center; width: 38px; height: 38px; margin: -19px 0 0 -19px; color: #1c2430; font: 800 1.25rem/1 var(--serif); background: radial-gradient(circle at 35% 30%, #fff, #ffd9a8 35%, var(--ballc) 75%); box-shadow: 0 0 0 1px rgb(0 0 0 / .15); }
+.shadow { width: 30px; height: 12px; margin: -6px 0 0 -15px; background: rgb(0 0 0 / .35); z-index: 1; }
+.ball.wait { animation: hop .6s ease-in-out infinite alternate; }
+@keyframes hop { to { margin-top: -31px; } }
+
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+.big { font: 700 2.6rem/1 var(--serif); text-align: center; margin: 0; }
+#endScore span[data-p] { color: var(--c); }
+#words { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+#words li { font-family: var(--serif); font-weight: 700; }
+#words small { color: var(--muted); font: 400 .85rem system-ui, sans-serif; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Slovní ping-pong</h1>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Ping-pong di parole</h2>
+    <p class="lead" data-t>Per due giocatori: Blu sotto e Rosso sopra il tavolo. Hai quattro parole, ma una sola è scritta giusta: colpiscila! La pallina vola dall'altro con sopra una lettera a caso, e lui deve colpire la parola giusta fra quattro che cominciano con quella lettera, prima che la pallina arrivi. Chi sbaglia o è troppo lento perde il punto. A ogni colpo la pallina va più veloce. Vince chi fa per primo 5 punti.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile: parole corte, errori evidenti, pallina lenta</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: errori sottili, pallina veloce</span></label>
+      </div>
+    </fieldset>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="opts off" id="opts1" data-p="1"></div>
+    <div class="table" id="table">
+      <div class="pad" data-p="1" id="pad1">🏓</div>
+      <div class="pad" data-p="0" id="pad0">🏓</div>
+      <div class="shadow" id="shadow"></div>
+      <div class="ball" id="ball"></div>
+      <span id="rally"></span>
+      <button type="button" id="flipBtn" title="Gira le parole di Rosso" aria-label="Gira le parole di Rosso" data-ta>⇅</button>
+      <b class="pts" data-p="1" id="score1">0</b>
+      <b class="pts" data-p="0" id="score0">0</b>
+      <p id="say" aria-live="polite"></p>
+    </div>
+    <div class="opts off" id="opts0" data-p="0"></div>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <p class="big" id="endScore"></p>
+    <p class="lead" id="endText"></p>
+    <p class="lead" id="wordsTitle" data-t>Le parole sbagliate, scritte giuste:</p>
+    <ul id="words"></ul>
+    <div class="row">
+      <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/slovni-ping-pong.js"></script>
+<script>
+'use strict';
+
+const store = makeStore('slovnipingpong.');
+const TARGET = 5;
+/* Lunghezza delle parole, volo della pallina in secondi (all'inizio, minimo) e quanto accelera a ogni colpo. */
+const LEVELS = {
+  1: { min: 4, max: 6, start: 9, fast: 3.2, speed: 0.92, subtle: 0.25 },
+  2: { min: 4, max: 8, start: 7, fast: 2.4, speed: 0.9, subtle: 0.55 },
+  3: { min: 5, max: 10, start: 5.5, fast: 1.8, speed: 0.88, subtle: 0.9 }
+};
+const NAMES = ['Blu', 'Rosso'];
+
+/* La lettera iniziale (ch è una lettera sola). */
+const firstOf = w => pismena(w)[0];
+
+const WORDS = Object.keys(SLOVNIK).filter(w => /^\p{Ll}+$/u.test(w) && pismena(w).length >= 4 && SLOVNIK[w].it);
+const pool = level => WORDS.filter(w => pismena(w).length >= LEVELS[level].min && pismena(w).length <= LEVELS[level].max);
+
+/* Gli errori finti: si cambia una lettera in mezzo, mai la prima e mai l'ultima.
+   SOTTILI sono gli errori veri dei cechi (i/y, lunghezze, ě/je, s/z, ř); EVIDENTI si vedono subito. */
+const SUBTLE = {
+  i: ['y', 'í'], y: ['i', 'ý'], í: ['ý', 'i'], ý: ['í', 'y'], a: ['á'], á: ['a'], e: ['é', 'ě'], é: ['e'], ě: ['e', 'je'],
+  o: ['ó'], u: ['ů', 'ú'], ů: ['ú', 'u'], ú: ['ů', 'u'], s: ['z', 'š'], z: ['s', 'ž'], š: ['s', 'ž'], ž: ['z', 'š'],
+  c: ['č'], č: ['c'], r: ['ř'], ř: ['r', 'rž'], d: ['t', 'ď'], t: ['d', 'ť'], b: ['p'], p: ['b'], v: ['f'], f: ['v'],
+  h: ['ch'], ch: ['h'], k: ['g'], g: ['k'], n: ['ň'], ň: ['n', 'nj']
+};
+const OBVIOUS = {
+  a: ['e', 'o'], e: ['a', 'i'], o: ['a', 'u'], u: ['o'], i: ['e'], l: ['j', 'r'], r: ['l'], m: ['n'], n: ['m'], j: ['l'],
+  k: ['h', 't'], h: ['k'], c: ['z', 's'], z: ['c'], s: ['c'], t: ['k'], d: ['b'], b: ['d'], č: ['š'], š: ['č'], ž: ['š'], v: ['w'], ř: ['ž']
+};
+function misspell(w) {
+  const p = pismena(w);
+  const out = new Map();
+  const put = (s, kind, at) => { if (s !== w && !SLOVNIK[s] && !out.has(s)) out.set(s, { s, kind, at }); };
+  for (let i = 1; i < p.length - 1; i++) {
+    for (const [kind, map] of [['subtle', SUBTLE], ['obvious', OBVIOUS]]) {
+      /* ě si scrive solo dopo b, p, v, f, m, d, t, n: altrove l'errore si vedrebbe troppo. */
+      for (const r of (map[p[i]] || []).filter(x => x !== 'ě' || 'bpvfmdtn'.includes(p[i - 1]))) put([...p.slice(0, i), r, ...p.slice(i + 1)].join(''), kind, i);
+    }
+    /* mě / mně e le doppie: errori classici. */
+    if (p[i] === 'm' && p[i + 1] === 'ě') put([...p.slice(0, i + 1), 'n', ...p.slice(i + 1)].join(''), 'subtle', i);
+    if (p[i] === 'n' && p[i - 1] === 'm' && p[i + 1] === 'ě') put([...p.slice(0, i), ...p.slice(i + 1)].join(''), 'subtle', i);
+    if (p[i] === p[i + 1]) put([...p.slice(0, i), ...p.slice(i + 1)].join(''), 'subtle', i);
+  }
+  return [...out.values()];
+}
+/* Tre errori, se si può in punti diversi della parola. */
+function decoys(w, level) {
+  const list = misspell(w);
+  const want = LEVELS[level].subtle;
+  const picked = [];
+  const at = new Set();
+  while (picked.length < 3 && list.length) {
+    const weight = c => (c.kind === 'subtle' ? want : 1 - want + 0.05) * (at.has(c.at) ? 0.15 : 1);
+    let r = Math.random() * list.reduce((s, c) => s + weight(c), 0);
+    let i = 0;
+    while (i < list.length - 1 && (r -= weight(list[i])) > 0) i++;
+    const [c] = list.splice(i, 1);
+    picked.push(c.s);
+    at.add(c.at);
+  }
+  return picked.length === 3 ? picked : null;
+}
+
+/* La parola giusta per chi riceve: comincia con la lettera, e dopo di lei la catena può continuare. */
+/* Una lettera a caso per la pallina, fra quelle con abbastanza parole libere; mai la stessa di prima. */
+function randomLetter(level, used, before) {
+  for (const list of [pool(level), WORDS]) {
+    const free = {};
+    for (const x of list) if (!used.has(x)) free[firstOf(x)] = (free[firstOf(x)] || 0) + 1;
+    const ok = Object.entries(free).filter(([l, n]) => n >= 3 && l !== before);
+    if (!ok.length) continue;
+    /* Le lettere con tante parole escono un po' più spesso, ma anche le rare hanno la loro occasione. */
+    let r = Math.random() * ok.reduce((t, [, n]) => t + Math.sqrt(n), 0);
+    for (const [l, n] of ok) if ((r -= Math.sqrt(n)) <= 0) return l;
+    return ok[ok.length - 1][0];
+  }
+  return null;
+}
+
+/* La parola giusta per chi riceve: comincia con la lettera della pallina. */
+function pickAnswer(letter, level, used) {
+  const ok = w => !used.has(w) && (!letter || firstOf(w) === letter);
+  for (const list of [pool(level), WORDS]) {
+    for (const w of shuffle(list.filter(ok)).slice(0, 30)) {
+      const d = decoys(w, level);
+      if (d) return { answer: w, options: shuffle([w, ...d]) };
+    }
+  }
+  return null;
+}
+
+let G = null;
+let timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const clearLater = () => { timers.forEach(clearTimeout); timers = []; };
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+}
+const levelNow = () => Number(document.querySelector('input[name="level"]:checked').value);
+const pname = p => T(NAMES[p]);
+
+function startGame() {
+  clearLater();
+  const level = levelNow();
+  store.set('level', level);
+  const first = store.get('first', 0);
+  store.set('first', 1 - first);
+  G = { level, score: [0, 0], server: first, turn: first, phase: 'serve', hits: 0, total: 0, longest: 0, flight: 0, used: new Set(), deal: null, missed: [], anim: 0, ball: { x: 0, y: 0 } };
+  showView('playView');
+  renderScore();
+  startPoint();
+}
+
+function renderScore() {
+  $('score0').textContent = G.score[0];
+  $('score1').textContent = G.score[1];
+  document.querySelectorAll('.pts').forEach(e => e.classList.toggle('on', Number(e.dataset.p) === G.turn && G.phase !== 'over'));
+  $('rally').textContent = G.hits > 1 ? `${T('Scambio')}: ${G.hits}${G.hits >= 6 ? ' ⚡' : ''}` : '';
+}
+function say(text) { $('say').textContent = text; }
+
+/* Coordinate sul tavolo: il bordo di Blu è in basso, quello di Rosso in alto. */
+const box = () => $('table').getBoundingClientRect();
+const edgeY = p => (p === 0 ? box().height - 16 : 16);
+function padX(p) {
+  return parseFloat($(`pad${p}`).style.left) || box().width / 2;
+}
+function placeBall(x, y, h = 0) {
+  G.ball = { x, y };
+  $('ball').style.transform = `translate(${x}px, ${y - h * 46}px) scale(${1 + h * 0.5})`;
+  $('shadow').style.transform = `translate(${x}px, ${y}px) scale(${1 - h * 0.4})`;
+  if ($('ball').style.opacity !== '0') $('shadow').style.opacity = 1 - h * 0.5;
+}
+
+/* Il volo della pallina: un rimbalzo nel campo di chi riceve (bounce), poi arriva. */
+function volo(to, ms, onEnd, bounce = 0.62) {
+  const id = ++G.anim;
+  const from = { ...G.ball };
+  const t0 = performance.now();
+  $('ball').classList.remove('wait');
+  const step = now => {
+    if (!G || G.anim !== id) return;
+    const k = Math.min(1, (now - t0) / ms);
+    const h = !bounce ? Math.sin(Math.PI * k) * 0.4
+      : k < bounce ? Math.sin(Math.PI * k / bounce) : Math.sin(Math.PI * (k - bounce) / (1 - bounce)) * 0.45;
+    placeBall(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, h);
+    if (k < 1) requestAnimationFrame(step);
+    else if (onEnd) onEnd();
+  };
+  requestAnimationFrame(step);
+}
+
+function startPoint() {
+  clearLater();
+  if (!G) return;
+  G.phase = 'serve';
+  G.hits = 0;
+  G.flight = LEVELS[G.level].start * 1000;
+  G.turn = G.server;
+  G.anim++;
+  for (const p of [0, 1]) $(`pad${p}`).style.left = `${box().width / 2}px`;
+  placeBall(box().width / 2, G.server === 0 ? box().height - 40 : 40);
+  $('ball').textContent = '';
+  $('ball').classList.add('wait');
+  $('ball').style.opacity = 1;
+  $('opts' + (1 - G.server)).className = 'opts off';
+  deal(G.server, null);
+  say(T('Servizio: {p}', { p: pname(G.server) }));
+  renderScore();
+}
+
+/* Le quattro parole per il giocatore p. */
+function deal(p, letter) {
+  let d = pickAnswer(letter, G.level, G.used);
+  if (!d) {
+    /* Nessuna parola con questa lettera: si riparte da una lettera libera. */
+    G.used.clear();
+    d = pickAnswer(null, G.level, G.used);
+  }
+  G.deal = { p, ...d };
+  G.letter = firstOf(d.answer);
+  const box2 = $(`opts${p}`);
+  box2.textContent = '';
+  box2.style.minHeight = '';
+  box2.className = 'opts on';
+  d.options.forEach((w, i) => {
+    const b = el('button', 'opt', w);
+    b.type = 'button';
+    b.lang = 'cs';
+    b.addEventListener('click', () => choose(p, i, b));
+    box2.append(b);
+  });
+}
+
+function choose(p, i, btn) {
+  if (!G || G.turn !== p || !['serve', 'fly'].includes(G.phase)) return;
+  const d = G.deal;
+  const w = d.options[i];
+  const bx = btn.getBoundingClientRect();
+  const x = Math.max(24, Math.min(box().width - 24, bx.left + bx.width / 2 - box().left));
+  /* La pallina parte dalla parola scelta. */
+  const by = bx.top + bx.height / 2 - box().top;
+  const pad = $(`pad${p}`);
+  pad.style.left = `${x}px`;
+  pad.classList.remove('swing');
+  void pad.offsetWidth;
+  pad.classList.add('swing');
+  G.anim++;
+  const buttons = [...$(`opts${p}`).children];
+  buttons.forEach(b => { b.disabled = true; });
+  if (w !== d.answer) {
+    btn.classList.add('wrong');
+    buttons[d.options.indexOf(d.answer)].classList.add('right');
+    G.phase = 'point';
+    sfx.bad();
+    $('ball').textContent = '';
+    placeBall(x, by);
+    volo({ x: x + (box().width / 2 - x) * 0.4, y: box().height / 2 }, 380, () => volo({ x: G.ball.x, y: box().height / 2 + (p === 0 ? 30 : -30) }, 300, null, 0));
+    return lose(p, T('Rete! Si scrive «{w}».', { w: d.answer }));
+  }
+  /* Colpo buono: la pallina parte dalla racchetta verso l'altro. */
+  btn.classList.add('right');
+  sparkle(btn);
+  sfx.good();
+  G.used.add(w);
+  G.hits++;
+  G.total++;
+  G.longest = Math.max(G.longest, G.hits);
+  keepWord(btn, w, buttons);
+  say('');
+  const q = 1 - p;
+  G.turn = q;
+  G.phase = 'fly';
+  const ms = G.flight;
+  G.flight = Math.max(LEVELS[G.level].fast * 1000, G.flight * LEVELS[G.level].speed);
+  const letter = randomLetter(G.level, G.used, G.letter);
+  deal(q, letter);
+  renderScore();
+  /* Sulla pallina c'è la lettera: vola dall'altro, che deve colpire la parola giusta prima che arrivi. */
+  $('ball').textContent = firstOf(G.deal.answer).toUpperCase();
+  placeBall(x, by);
+  const target = { x: box().width * (0.2 + Math.random() * 0.6), y: edgeY(q) };
+  volo(target, ms, () => {
+    if (!G || G.turn !== q || G.phase !== 'fly') return;
+    /* Troppo lento: la pallina passa oltre. */
+    G.phase = 'point';
+    [...$(`opts${q}`).children].forEach(b => { b.disabled = true; if (b.textContent === G.deal.answer) b.classList.add('right'); });
+    sfx.bad();
+    volo({ x: G.ball.x, y: q === 0 ? box().height + 30 : -30 }, 300, () => { $('ball').style.opacity = 0; $('shadow').style.opacity = 0; }, 0);
+    lose(q, T('Troppo lento! Si scrive «{w}».', { w: G.deal.answer }));
+  });
+}
+
+/* La parola colpita resta al suo posto, con la traduzione. */
+function keepWord(btn, w, buttons) {
+  /* Il riquadro tiene la sua altezza: il tavolo non deve cambiare mentre la pallina vola. */
+  btn.parentNode.style.minHeight = `${btn.parentNode.offsetHeight}px`;
+  buttons.forEach(b => { if (b !== btn) b.classList.add('gone'); });
+  btn.classList.add('kept');
+  btn.textContent = '';
+  btn.dataset.w = w;
+  btn.append(w);
+  const tr = el('small', 'only-tr', trObj(SLOVNIK[w]));
+  tr.hidden = lang === 'cs';
+  btn.append(tr);
+}
+
+/* p ha perso il punto. */
+function lose(p, why) {
+  const w = G.deal.answer;
+  if (!G.missed.includes(w)) G.missed.push(w);
+  const q = 1 - p;
+  G.score[q]++;
+  say(`${why} ${T('Punto per {p}!', { p: pname(q) })}`);
+  G.server = 1 - G.server;
+  G.turn = q;
+  renderScore();
+  if (G.score[q] >= TARGET) {
+    G.phase = 'over';
+    later(() => end(q), 2600);
+  } else {
+    later(startPoint, 3000);
+  }
+}
+
+function end(winner) {
+  clearLater();
+  G.anim++;
+  G.winner = winner;
+  Punti.partita({ giuste: G.total, livello: G.level, perfetta: false });
+  showView('endView');
+  renderEnd();
+  celebrate();
+}
+
+function renderEnd() {
+  if (!G || G.winner === undefined || $('endView').hidden) return;
+  $('endTitle').textContent = T('Vince {p}!', { p: pname(G.winner) });
+  const sc = $('endScore');
+  sc.textContent = '';
+  for (const [i, p] of [[0, 0], [1, 1]]) {
+    if (i) sc.append(' : ');
+    const s = el('span', '', String(G.score[p]));
+    s.dataset.p = p;
+    sc.append(s);
+  }
+  $('endText').textContent = T('Colpi buoni: {n}. Scambio più lungo: {m}.', { n: G.total, m: G.longest });
+  const ul = $('words');
+  ul.textContent = '';
+  for (const w of G.missed) {
+    const li = el('li', '', w);
+    li.lang = 'cs';
+    const tr = el('small', 'only-tr', ` ${trObj(SLOVNIK[w])}`);
+    tr.hidden = lang === 'cs';
+    li.append(tr);
+    ul.append(li);
+  }
+  $('wordsTitle').hidden = !G.missed.length;
+}
+
+function onLang() {
+  if (!G) return;
+  renderScore();
+  renderEnd();
+  document.querySelectorAll('.opt[data-w] small').forEach(t => {
+    t.textContent = trObj(SLOVNIK[t.parentNode.dataset.w]);
+    t.hidden = lang === 'cs';
+  });
+}
+
+const saved = document.querySelector(`input[name="level"][value="${store.get('level', 1)}"]`);
+if (saved) saved.checked = true;
+$('startBtn').addEventListener('click', startGame);
+function renderFlip() {
+  const on = store.get('flip', false);
+  $('playView').classList.toggle('flipped', on);
+  $('flipBtn').setAttribute('aria-pressed', String(on));
+}
+$('flipBtn').addEventListener('click', () => {
+  store.set('flip', !store.get('flip', false));
+  renderFlip();
+});
+renderFlip();
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => { clearLater(); G = null; showView('startView'); });
+addEventListener('resize', () => { if (G && G.phase === 'serve') placeBall(box().width / 2, G.server === 0 ? box().height - 40 : 40); });
+
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

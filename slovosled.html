@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="it" data-game="slovosled">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Slovosled</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --tile: #ffffff;
+  --clitic: #fbe9c8;
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --caret: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --tile: #2d313b;
+    --clitic: #4a3f26;
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --caret: #8fb8ee;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app {
+  min-height: 100dvh;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 10px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+header { display: flex; align-items: center; gap: 12px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.hud { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.hud b { font-size: 1.05rem; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+.rule {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; font-size: .94rem;
+}
+.rule b { font-family: var(--serif); }
+.chips input:focus-visible + span { outline: 2px solid var(--caret); outline-offset: 2px; }
+.primary:disabled { opacity: .4; cursor: default; }
+.primary[hidden], .secondary[hidden] { display: none; }
+
+.prompt { text-align: center; font-size: 1.1rem; margin: 0; }
+.prompt small { display: block; color: var(--muted); font-size: .8rem; }
+.zone {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  align-content: flex-start; justify-content: center;
+  padding: 10px;
+  border-radius: 12px;
+}
+#answer {
+  min-height: 118px;
+  align-content: center;
+  background: var(--panel);
+  border: 2px dashed var(--line);
+}
+#answer.over { border-color: var(--caret); }
+#answer.solved { border-style: solid; border-color: var(--ok); }
+#pool { min-height: 66px; }
+.placeholder { color: var(--muted); font-size: .92rem; align-self: center; }
+.tile {
+  padding: 9px 14px;
+  border: 2px solid var(--line);
+  border-radius: 9px;
+  background: var(--tile);
+  cursor: grab;
+  font: 600 1.2rem/1.2 var(--serif);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tile.mark { background: var(--clitic); }
+.tile.dragging { opacity: .25; }
+.tile:disabled { cursor: default; color: inherit; }
+.ghost {
+  position: fixed; left: 0; top: 0; z-index: 20;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgb(0 0 0 / .3);
+  cursor: grabbing;
+}
+.caret { width: 4px; align-self: stretch; min-height: 38px; border-radius: 2px; background: var(--caret); }
+#final { font: 600 1.45rem/1.3 var(--serif); text-align: center; color: var(--ok); }
+.actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.explain {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left-width: 5px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 4.2em;
+  font-size: .95rem;
+}
+.explain.good { border-left-color: var(--ok); }
+.explain.bad { border-left-color: var(--accent); }
+.explain small { display: block; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+#mistakes { list-style: none; padding: 0; margin: 0; max-height: 220px; overflow-y: auto; font-size: .92rem; }
+#mistakes[hidden] { display: none; }
+@media (max-width: 420px) {
+  h1 { font-size: 1.05rem; }
+  .tile { font-size: 1.05rem; padding: 8px 11px; }
+  #final { font-size: 1.2rem; }
+}
+.langs { display: flex; justify-content: flex-end; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Slovosled</h1>
+    <div class="hud" id="hud" hidden>
+      <span id="progress"></span>
+      <span><small data-t>Punti</small> <b id="score">0</b></span>
+    </div>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Rimetti in ordine la frase</h2>
+    <p class="lead" data-t>In ceco l'ordine è abbastanza libero, ma le paroline come <i>jsem, se, si, mi, ho</i> hanno un posto fisso.</p>
+    <div class="rule" data-t><b>La regola:</b> queste paroline stanno al secondo posto, subito dopo il primo elemento della frase, in questo ordine: <b>jsem/bych → se/si → mi/ti/mu → mě/ho/to</b></div>
+    <fieldset>
+      <legend data-t>Difficoltà</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile</span></label>
+        <label><input type="radio" name="level" value="all"><span data-t>Tutte</span></label>
+      </div>
+    </fieldset>
+    <label class="check"><input type="checkbox" id="markClitics"> <span data-t>Evidenzia le paroline in giallo</span></label>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <p class="prompt"><small data-t>Come si dice in ceco?</small><span id="promptText"></span></p>
+    <div class="zone" id="answer"></div>
+    <div class="zone" id="pool"></div>
+    <div class="actions">
+      <button type="button" class="secondary" id="clearBtn" data-t>Svuota</button>
+      <button type="button" class="primary" id="checkBtn" disabled data-t>Controlla</button>
+    </div>
+    <button type="button" class="primary" id="nextBtn" hidden></button>
+    <div class="explain" id="explain" aria-live="polite"></div>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <p class="lead" id="endBest"></p>
+    <div class="stats">
+      <div><b id="endScore">0</b><small data-t>punti</small></div>
+      <div><b id="endFirst">0</b><small data-t>al primo colpo</small></div>
+      <div><b id="endTotal">0</b><small data-t>frasi</small></div>
+    </div>
+    <ul id="mistakes"></ul>
+    <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+    <button type="button" class="secondary" id="reviewBtn" data-t>Ripassa solo gli errori</button>
+    <button type="button" class="secondary" id="menuBtn" data-t>Cambia impostazioni</button>
+  </section>
+</div>
+
+<script src="data/slovosled.js"></script>
+<script>
+'use strict';
+
+/* Paroline con posto fisso, nell'ordine in cui devono stare fra loro. */
+const CLITIC_RANK = {
+  jsem: 1, jsi: 1, jsme: 1, jste: 1, bych: 1, bys: 1, by: 1,
+  se: 2, si: 2,
+  /* ses = jsi se, sis = jsi si: occupano tutti e due i posti. */
+  ses: 2, sis: 2,
+  mi: 3, ti: 3, mu: 3,
+  'mě': 4, 'tě': 4, ho: 4, to: 4
+};
+const isClitic = t => t in CLITIC_RANK;
+
+const ITEMS = Object.entries(SENTENCES).flatMap(([level, text]) =>
+  text.split('\n').map(line => {
+    const [raw, end, trans] = line.split('|');
+    const strict = raw.startsWith('=');
+    const fixedFirst = strict || raw.startsWith('^');
+    const tiles = raw.replace(/^[=^]/, '').split('/');
+    return { level: Number(level), tiles, end, trans, strict, fixedFirst };
+  })
+).map((it, id) => ({ ...it, id }));
+
+const sentenceOf = (tiles, end) => {
+  const s = tiles.join(' ');
+  return s[0].toUpperCase() + s.slice(1) + end;
+};
+
+/* Traduzione della frase: in ceco non c'è, si lavora solo con le tessere. */
+const tr = s => (lang === 'cs' ? '' : T(s));
+const Q = w => T('"{w}"', { w });
+
+/* Controlla l'ordine: restituisce null se va bene, altrimenti il motivo. */
+function checkOrder(item, tiles) {
+  const clitics = item.tiles.filter(isClitic);
+  if (item.strict) {
+    if (tiles.every((t, i) => t === item.tiles[i])) return null;
+  }
+  if (isClitic(tiles[0])) {
+    return T('{w} non può aprire la frase: serve prima un altro elemento.', { w: Q(tiles[0]) });
+  }
+  if (item.fixedFirst && tiles[0] !== item.tiles[0]) {
+    return item.end === '?'
+      ? T('Nelle domande con {w} questa parola viene per prima.', { w: Q(item.tiles[0]) })
+      : T('La frase deve iniziare con {w}.', { w: Q(item.tiles[0]) });
+  }
+  const after = tiles.slice(1, 1 + clitics.length);
+  if (!after.every(isClitic)) {
+    const l = clitics.map(Q).join(` ${T('e')} `);
+    return T(clitics.length > 1 ? '{l} vanno subito dopo {w}, al secondo posto.' : '{l} va subito dopo {w}, al secondo posto.', { l, w: Q(tiles[0]) });
+  }
+  if (!after.every((t, i) => t === clitics[i])) {
+    return T('Ordine sbagliato fra le paroline: deve essere {c}.', { c: clitics.join(' + ') });
+  }
+  if (item.strict) return T('Qui le altre parole hanno un ordine preciso.');
+  return null;
+}
+
+/* ses = jsi se, sis = jsi si. */
+const REFLEXIVE = { ses: 'se', sis: 'si' };
+function whyText(item) {
+  const short = item.tiles.find(t => t === 'ses' || t === 'sis');
+  const note = short ? ` ${T('{w} vuol dire jsi + {r}: la forma corta si usa sempre al posto di «jsi {r}».', { w: Q(short), r: REFLEXIVE[short] })}` : '';
+  return whyBase(item) + note;
+}
+function whyBase(item) {
+  const clitics = item.tiles.filter(isClitic);
+  const first = item.tiles[0];
+  if (first.includes(',')) {
+    return T('Nella frase secondaria {c} viene subito dopo la congiunzione.', { c: clitics.join(' + ') });
+  }
+  if (item.fixedFirst && !item.strict) {
+    return T('Nella domanda {c} viene subito dopo la parola interrogativa.', { c: clitics.join(' + ') });
+  }
+  const lead = first.includes(' ') ? `${T('{w} è un elemento solo, anche se ha più parole:', { w: Q(first) })} ` : '';
+  if (clitics.length > 1) {
+    return lead + T("{c} stanno al secondo posto, in quest'ordine.", { c: clitics.join(' + ') });
+  }
+  return lead + T('{c} sta al secondo posto, subito dopo il primo elemento.', { c: clitics[0] });
+}
+
+const ROUND = 10;
+
+const store = makeStore('slovosled.');
+
+const answerEl = $('answer');
+const poolEl = $('pool');
+const explainEl = $('explain');
+
+/* Partita */
+let game = null;
+let lastErrors = [];
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  $('hud').hidden = id !== 'playView';
+}
+
+function startGame(reviewPool) {
+  const review = Array.isArray(reviewPool);
+  const level = document.querySelector('input[name="level"]:checked').value;
+  const mark = $('markClitics').checked;
+  if (!review) store.set('settings', { level, mark });
+  const pool = review ? reviewPool : ITEMS.filter(it => level === 'all' || it.level === Number(level));
+  game = {
+    review, level, mark, pool,
+    bag: shuffle([...pool]).slice(0, ROUND),
+    length: Math.min(ROUND, pool.length),
+    done: 0, score: 0, streak: 0, first: 0, errors: new Map(),
+    item: null, inAnswer: [], inPool: [], tries: 0, solved: false
+  };
+  showView('playView');
+  nextQuestion();
+}
+
+function renderHud() {
+  $('score').textContent = game.score;
+  $('progress').textContent = `${Math.min(game.done + 1, game.length)} / ${game.length}`;
+}
+
+function nextQuestion() {
+  if (!game) return;
+  if (game.done >= game.length) return endGame();
+  const item = game.bag[game.done];
+  game.item = item;
+  game.tries = 0;
+  game.solved = false;
+  const idx = item.tiles.map((_, i) => i);
+  let mixed = shuffle([...idx]);
+  for (let n = 0; n < 8 && mixed.every((v, i) => v === i); n++) mixed = shuffle([...idx]);
+  game.inPool = mixed;
+  game.inAnswer = [];
+  $('promptText').textContent = tr(item.trans);
+  $('nextBtn').hidden = true;
+  document.querySelector('.actions').style.display = '';
+  explainEl.className = 'explain';
+  explainEl.textContent = '';
+  renderHud();
+  renderTiles();
+}
+
+function makeTile(i) {
+  const text = game.item.tiles[i];
+  const b = document.createElement('button');
+  b.className = 'tile' + (game.mark && isClitic(text) ? ' mark' : '');
+  b.textContent = text;
+  b.dataset.i = i;
+  b.addEventListener('pointerdown', onTileDown);
+  /* click da tastiera: il puntatore è gestito a parte. */
+  b.addEventListener('click', e => {
+    if (e.detail === 0) toggle(i);
+  });
+  return b;
+}
+
+function renderTiles() {
+  answerEl.className = 'zone';
+  answerEl.textContent = '';
+  poolEl.textContent = '';
+  if (!game.inAnswer.length) {
+    const p = document.createElement('span');
+    p.className = 'placeholder';
+    p.textContent = T('Trascina qui le parole, o toccale');
+    answerEl.append(p);
+  }
+  for (const i of game.inAnswer) answerEl.append(makeTile(i));
+  for (const i of game.inPool) poolEl.append(makeTile(i));
+  $('checkBtn').disabled = game.inPool.length > 0;
+}
+
+function moveTile(i, toAnswer, index) {
+  game.inAnswer = game.inAnswer.filter(v => v !== i);
+  game.inPool = game.inPool.filter(v => v !== i);
+  if (toAnswer) game.inAnswer.splice(index ?? game.inAnswer.length, 0, i);
+  else game.inPool.push(i);
+  renderTiles();
+}
+
+function toggle(i) {
+  if (!game || game.solved) return;
+  moveTile(i, !game.inAnswer.includes(i));
+}
+
+/* Trascinamento */
+let drag = null;
+
+function onTileDown(e) {
+  if (!game || game.solved || e.button > 0) return;
+  e.preventDefault();
+  const tile = e.currentTarget;
+  drag = {
+    i: Number(tile.dataset.i), tile, id: e.pointerId,
+    startX: e.clientX, startY: e.clientY, active: false, ghost: null, caret: null, index: null
+  };
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onCancel);
+}
+
+function overZone(el, x, y) {
+  const r = el.getBoundingClientRect();
+  return x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 16 && y <= r.bottom + 16;
+}
+
+/* Quante tessere stanno prima del puntatore, leggendo riga per riga. */
+function dropIndex(x, y) {
+  const tiles = [...answerEl.querySelectorAll('.tile')].filter(t => t !== drag.tile);
+  let index = 0;
+  for (const t of tiles) {
+    const r = t.getBoundingClientRect();
+    const sameRow = y >= r.top - 4 && y <= r.bottom + 4;
+    if (r.bottom + 4 < y || (sameRow && x > r.left + r.width / 2)) index++;
+  }
+  return { index, tiles };
+}
+
+function onMove(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.active) {
+    if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
+    drag.active = true;
+    const g = drag.tile.cloneNode(true);
+    g.classList.add('ghost');
+    document.body.append(g);
+    drag.ghost = g;
+    drag.tile.classList.add('dragging');
+    drag.caret = document.createElement('span');
+    drag.caret.className = 'caret';
+  }
+  drag.ghost.style.transform =
+    `translate(${e.clientX - drag.ghost.offsetWidth / 2}px, ${e.clientY - drag.ghost.offsetHeight / 2}px)`;
+  drag.caret.remove();
+  const over = overZone(answerEl, e.clientX, e.clientY);
+  answerEl.classList.toggle('over', over);
+  drag.index = null;
+  if (over) {
+    const { index, tiles } = dropIndex(e.clientX, e.clientY);
+    drag.index = index;
+    if (tiles[index]) answerEl.insertBefore(drag.caret, tiles[index]);
+    else answerEl.append(drag.caret);
+  }
+}
+
+function endDrag() {
+  document.removeEventListener('pointermove', onMove);
+  document.removeEventListener('pointerup', onUp);
+  document.removeEventListener('pointercancel', onCancel);
+  if (drag.ghost) drag.ghost.remove();
+  if (drag.caret) drag.caret.remove();
+  answerEl.classList.remove('over');
+  drag.tile.classList.remove('dragging');
+}
+
+function onUp(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  endDrag();
+  drag = null;
+  if (!d.active) return toggle(d.i);
+  if (d.index !== null) moveTile(d.i, true, d.index);
+  else if (overZone(poolEl, e.clientX, e.clientY)) moveTile(d.i, false);
+}
+
+function onCancel() {
+  if (!drag) return;
+  endDrag();
+  drag = null;
+}
+
+function setExplain(kind, title, lines) {
+  explainEl.className = 'explain ' + kind;
+  explainEl.textContent = '';
+  const b = document.createElement('b');
+  b.textContent = title;
+  explainEl.append(b);
+  for (const [text, small] of lines) {
+    const el = document.createElement(small ? 'small' : 'div');
+    el.textContent = text;
+    explainEl.append(el);
+  }
+}
+
+function showSolved(tiles) {
+  game.solved = true;
+  answerEl.className = 'zone solved';
+  answerEl.textContent = '';
+  const f = document.createElement('div');
+  f.id = 'final';
+  f.textContent = sentenceOf(tiles, game.item.end);
+  answerEl.append(f);
+  poolEl.textContent = '';
+  document.querySelector('.actions').style.display = 'none';
+  $('nextBtn').hidden = false;
+}
+
+function check() {
+  if (!game || game.solved || game.inPool.length) return;
+  const item = game.item;
+  const tiles = game.inAnswer.map(i => item.tiles[i]);
+  const problem = checkOrder(item, tiles);
+  game.tries++;
+
+  if (!problem) {
+    const firstTry = game.tries === 1;
+    game.score += firstTry ? 10 + Math.min(game.streak, 10) : 5;
+    if (firstTry) {
+      game.first++;
+      game.streak++;
+    } else {
+      game.streak = 0;
+    }
+    const same = tiles.every((t, i) => t === item.tiles[i]);
+    const lines = [[whyText(item)]];
+    if (!same) lines.push([T('Va bene così. Ordine più neutro: {s}', { s: sentenceOf(item.tiles, item.end) }), true]);
+    setExplain('good', T('Giusto!'), lines);
+    sfx.good();
+    sparkle(answerEl);
+    showSolved(tiles);
+  } else if (game.tries < 2) {
+    game.streak = 0;
+    game.errors.set(item.id, item);
+    setExplain('bad', T('Non ancora'), [[problem], [T('Sposta le parole e riprova.'), true]]);
+    sfx.bad();
+  } else {
+    game.streak = 0;
+    game.errors.set(item.id, item);
+    setExplain('bad', T('Ecco la frase giusta'), [[problem], [whyText(item), true]]);
+    sfx.bad();
+    showSolved(item.tiles);
+  }
+  if (game.solved) {
+    game.done++;
+    $('nextBtn').textContent = T(game.done >= game.length ? 'Vedi risultato' : 'Avanti');
+    $('score').textContent = game.score;
+  }
+}
+
+function endGame() {
+  const g = game;
+  game = null;
+  let record = false;
+  if (!g.review) {
+    const key = `best.${g.level}`;
+    const best = store.get(key, 0);
+    record = g.score > best;
+    if (record) store.set(key, g.score);
+    $('endBest').textContent = T('Record a questa difficoltà: {n}', { n: Math.max(best, g.score) });
+  } else {
+    $('endBest').textContent = T('Ripasso: il punteggio non conta per il record.');
+  }
+  $('endTitle').textContent = T(record ? 'Nuovo record!' : (g.errors.size ? 'Partita finita' : 'Tutto giusto!'));
+  $('endScore').textContent = g.score;
+  $('endFirst').textContent = g.first;
+  $('endTotal').textContent = g.length;
+  const list = $('mistakes');
+  list.textContent = '';
+  for (const it of g.errors.values()) {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = sentenceOf(it.tiles, it.end);
+    const s = document.createElement('small');
+    s.textContent = `${tr(it.trans)} ${whyText(it)}`.trim();
+    li.append(b, s);
+    list.append(li);
+  }
+  list.hidden = g.errors.size === 0;
+  $('reviewBtn').hidden = g.errors.size === 0;
+  lastErrors = [...g.errors.values()];
+  showView('endView');
+  Punti.partita({ giuste: g.first, totale: g.length, livello: g.level });
+  if (record || !g.errors.size) celebrate();
+}
+
+/* Eventi */
+$('startBtn').addEventListener('click', () => startGame());
+$('againBtn').addEventListener('click', () => startGame());
+$('reviewBtn').addEventListener('click', () => startGame(lastErrors));
+$('menuBtn').addEventListener('click', () => showView('startView'));
+$('checkBtn').addEventListener('click', check);
+$('nextBtn').addEventListener('click', nextQuestion);
+$('clearBtn').addEventListener('click', () => {
+  if (!game || game.solved) return;
+  game.inPool = [...game.inPool, ...game.inAnswer];
+  game.inAnswer = [];
+  renderTiles();
+});
+document.addEventListener('keydown', e => {
+  if (!game || e.repeat) return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (game.solved) nextQuestion();
+    else check();
+  } else if (e.key === 'Backspace' && !game.solved && game.inAnswer.length) {
+    e.preventDefault();
+    moveTile(game.inAnswer[game.inAnswer.length - 1], false);
+  } else if (!game.solved) {
+    const i = game.inPool[Number(e.key) - 1];
+    if (i !== undefined) moveTile(i, true);
+  }
+});
+
+const saved = store.get('settings', null);
+if (saved) {
+  const r = document.querySelector(`input[name="level"][value="${saved.level}"]`);
+  if (r) r.checked = true;
+  $('markClitics').checked = Boolean(saved.mark);
+}
+function onLang() { /* la partita scrive i suoi testi quando servono */ }
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

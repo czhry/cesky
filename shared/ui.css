@@ -1,0 +1,195 @@
+@import url("fonts.css");
+/* Aspetto dei controlli, uguale in tutti i giochi. Si carica dopo lo <style> del gioco. */
+:root {
+  --round: 16px;
+  --soft-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 3px 10px rgb(0 0 0 / .06);
+}
+
+button, .chips span, .seg span, select {
+  transition: transform .12s ease, box-shadow .15s ease, background-color .15s ease, border-color .15s ease;
+}
+button:active:not(:disabled) { transform: scale(.97); }
+
+/* Pulsanti piccoli: pillole staccate fra loro. */
+.lens, .seg { gap: 6px; }
+.lang-btn { border-radius: 999px; }
+.lens button, .seg button,
+.lens button:first-child, .seg button:first-child,
+.lens button:last-child, .seg button:last-child {
+  margin-left: 0;
+  border-radius: 999px;
+}
+.icon, .small, .link { border-radius: 999px; }
+
+/* Pulsanti grandi. */
+.primary, .secondary { border-radius: 999px; padding: 13px 20px; }
+.primary { border: 0; box-shadow: var(--soft-shadow); }
+
+/* Le opzioni stanno in riquadri, così una schermata non è una lista unica di pulsanti. */
+fieldset {
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--panel);
+}
+legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.chips, fieldset .seg { clear: both; gap: 8px; }
+.chips span, .seg span {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--bg);
+}
+.chips input:checked + span, .seg input:checked + span { background: var(--btn); }
+select {
+  border-radius: 12px;
+}
+
+/* Risposte e schede. */
+.opt, .answer {
+  border-radius: 14px;
+  box-shadow: var(--soft-shadow);
+}
+.opt:disabled, .answer:disabled { box-shadow: none; }
+.note, .explain, .tip { border-radius: 12px; }
+.stats div { border-radius: 14px; }
+.page, .question, .sentence { border-radius: var(--round); box-shadow: var(--soft-shadow); }
+.key { border-radius: 8px; }
+
+/* ===== Tema Caramelle: aspetto da videogioco =====
+   Font tondi, sfondo a sfumatura, pulsanti "di caramella" con il bordo sotto
+   che si schiacciano quando li premi. Senza rete restano i font tondi del sistema. */
+html[data-skin="caramelle"] {
+  --fun: "Baloo 2", ui-rounded, "Arial Rounded MT Bold", "Segoe UI", system-ui, sans-serif;
+  --text: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --edge: #d9c7fb;
+  --pop: 0 4px 0 var(--edge), 0 8px 18px rgb(90 40 160 / .14);
+  --round: 22px;
+  --soft-shadow: var(--pop);
+  --serif: var(--fun);
+}
+html[data-skin="caramelle"] body {
+  font-family: var(--text);
+  font-weight: 600;
+  background:
+    radial-gradient(circle at 12% 8%, rgb(255 255 255 / .55) 0 70px, transparent 71px),
+    radial-gradient(circle at 92% 22%, rgb(255 255 255 / .35) 0 46px, transparent 47px),
+    radial-gradient(circle at 80% 92%, rgb(255 255 255 / .35) 0 90px, transparent 91px),
+    radial-gradient(circle at 6% 70%, rgb(255 255 255 / .3) 0 36px, transparent 37px),
+    linear-gradient(165deg, #8fdcff 0%, #c4b5ff 42%, #ffb8dc 78%, #ffd9a8 100%);
+  background-attachment: fixed;
+  background-color: #c4b5ff;
+}
+html[data-skin="caramelle"] :is(h1, h2, h3, h4, .title, .game b, summary, legend, .primary, .secondary) {
+  font-family: var(--fun) !important;
+  letter-spacing: .01em;
+}
+html[data-skin="caramelle"] :is(h1, h2) {
+  color: #4a1f8f;
+  text-shadow: 0 2px 0 #fff, 0 3px 8px rgb(255 255 255 / .6);
+}
+html[data-skin="caramelle"] h1 { font-weight: 700 !important; }
+html[data-skin="caramelle"] .lead { color: #4b3470; font-weight: 600; }
+
+/* Pulsanti grandi: caramelle 3D. */
+html[data-skin="caramelle"] .primary {
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.2rem;
+  text-shadow: 0 2px 0 rgb(0 0 0 / .18);
+  background: linear-gradient(180deg, #8ff07c 0%, #3cc251 55%, #2aa83f 100%);
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / .45), 0 5px 0 #1d7f2e, 0 10px 18px rgb(30 120 50 / .3);
+  border: 0;
+}
+html[data-skin="caramelle"] .secondary {
+  color: #5a2fc4;
+  font-weight: 700;
+  background: #fff;
+  border: 0;
+  box-shadow: inset 0 -2px 0 #f1e9ff, 0 4px 0 var(--edge), 0 8px 16px rgb(90 40 160 / .14);
+}
+html[data-skin="caramelle"] :is(.primary, .secondary):active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--edge);
+}
+html[data-skin="caramelle"] .primary:active:not(:disabled) { box-shadow: inset 0 3px 0 rgb(255 255 255 / .45), 0 2px 0 #1d7f2e; }
+html[data-skin="caramelle"] :is(.primary, .secondary):disabled { filter: grayscale(.6); opacity: .6; }
+
+/* Pulsanti piccoli e menu. */
+html[data-skin="caramelle"] :is(.icon, .lang-btn, .small) {
+  border: 0;
+  background: #fff;
+  box-shadow: 0 3px 0 var(--edge), 0 5px 10px rgb(90 40 160 / .12);
+  font-weight: 700;
+}
+html[data-skin="caramelle"] .lang-menu { border: 0; border-radius: 18px; box-shadow: 0 6px 0 var(--edge), 0 12px 28px rgb(90 40 160 / .22); }
+html[data-skin="caramelle"] .lang-menu button[aria-checked="true"] { background: linear-gradient(180deg, #b07cff, #7b4dff); }
+html[data-skin="caramelle"] a { color: #5a2fc4; font-weight: 700; }
+
+/* Scelte: pillole bianche, quella scelta è una caramella viola. */
+html[data-skin="caramelle"] fieldset {
+  border: 0;
+  border-radius: 24px;
+  background: rgb(255 255 255 / .82);
+  box-shadow: 0 5px 0 rgb(160 120 230 / .35), 0 12px 26px rgb(90 40 160 / .14);
+}
+html[data-skin="caramelle"] legend { color: #6a3fc4; font-size: .95rem; }
+html[data-skin="caramelle"] :is(.chips span, .seg span) {
+  border: 0;
+  background: #f4edff;
+  box-shadow: 0 3px 0 var(--edge);
+  font-weight: 700;
+}
+html[data-skin="caramelle"] :is(.chips input:checked + span, .seg input:checked + span) {
+  color: #fff;
+  background: linear-gradient(180deg, #ff8ac0 0%, #ff4f9a 60%, #f0357f 100%);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .4), 0 3px 0 #c21d63;
+  text-shadow: 0 1px 0 rgb(0 0 0 / .15);
+}
+
+/* Risposte: tessere bianche spesse che si schiacciano. */
+html[data-skin="caramelle"] :is(.opt, .answer) {
+  border-width: 2px;
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--edge), 0 8px 14px rgb(90 40 160 / .12);
+}
+html[data-skin="caramelle"] :is(.opt, .answer):is(.right) { box-shadow: 0 4px 0 #1d8a40, 0 8px 14px rgb(30 140 60 / .25); }
+html[data-skin="caramelle"] :is(.opt, .answer):is(.wrong) { box-shadow: 0 4px 0 #d61f4e, 0 8px 14px rgb(214 31 78 / .22); }
+html[data-skin="caramelle"] :is(.opt, .answer):active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+
+/* Riquadri: carte bianche arrotondate che galleggiano sullo sfondo. */
+html[data-skin="caramelle"] :is(.page, .question, .sentence, .card, .panel, .box, .prefs) {
+  border-color: transparent;
+  border-radius: 24px;
+  box-shadow: 0 5px 0 rgb(160 120 230 / .35), 0 12px 26px rgb(90 40 160 / .14);
+}
+html[data-skin="caramelle"] .hud {
+  background: rgb(255 255 255 / .8);
+  border-radius: 999px;
+  padding: 6px 14px;
+  box-shadow: 0 3px 0 rgb(160 120 230 / .35);
+  color: #6e5a8c;
+}
+html[data-skin="caramelle"] .hud b { color: #ff3b8b; font-family: var(--fun); font-size: 1.1em; }
+html[data-skin="caramelle"] .stats div {
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--edge);
+}
+html[data-skin="caramelle"] .stats div:nth-child(4n+1) b { color: #ff3b8b; }
+html[data-skin="caramelle"] .stats div:nth-child(4n+2) b { color: #2f7bff; }
+html[data-skin="caramelle"] .stats div:nth-child(4n+3) b { color: #1fa84f; }
+html[data-skin="caramelle"] .stats div:nth-child(4n+4) b { color: #ff8a1f; }
+html[data-skin="caramelle"] .stats b { font-family: var(--fun); font-size: 1.6rem; }
+html[data-skin="caramelle"] .key { border-radius: 10px; font-weight: 800; box-shadow: 0 3px 0 var(--edge); border: 0; }
+
+/* Coriandoli più grandi e tondi. */
+html[data-skin="caramelle"] #fx i { width: 11px; height: 11px; margin: -5px; border-radius: 50%; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="caramelle"] :is(.primary, .secondary, .opt, .answer):active:not(:disabled) { transform: none; }
+}

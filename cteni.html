@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="it" data-game="cteni">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Čtení</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --mark: #f3e3b3;
+  --seen: #b9ad8f;
+  --tip: #23252b;
+  --tip-ink: #f7f3ea;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mark: #5a4c20;
+    --seen: #6b6248;
+    --tip: #eeeae2;
+    --tip-ink: #1b1d23;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 680px; margin: 0 auto; padding: 10px 16px 40px; }
+header { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 6px 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; margin-right: auto; }
+#count { font-size: .8rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.langs { display: flex; flex: none; }
+h1 { font: 700 1.9rem/1.1 var(--serif); margin: 14px 0 2px; }
+.author { margin: 0 0 8px; color: var(--muted); font-style: italic; font-family: var(--serif); }
+.hint { margin: 0 0 16px; padding: 8px 10px; font-size: .9rem; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+#story p { font: 1.14rem/1.65 var(--serif); margin: 0 0 .9em; }
+.s { cursor: pointer; border-radius: 3px; -webkit-tap-highlight-color: transparent; }
+.s:hover { background: color-mix(in srgb, var(--mark) 45%, transparent); }
+.s.seen { text-decoration: underline dotted var(--seen) 1px; text-underline-offset: 3px; }
+.s.on { background: var(--mark); }
+.s:focus-visible { outline: 2px solid var(--muted); outline-offset: 1px; }
+#tip {
+  position: absolute; z-index: 3; left: 0; top: 0;
+  width: min(420px, calc(100vw - 24px));
+  padding: 9px 12px;
+  background: var(--tip); color: var(--tip-ink);
+  border-radius: 10px; font-size: 1rem; line-height: 1.35;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .3);
+  /* Il tocco passa sotto: si puo' aprire subito la frase coperta. */
+  pointer-events: none;
+}
+#tip[hidden] { display: none; }
+#tip::after {
+  content: ""; position: absolute; left: var(--arrow, 24px); width: 12px; height: 12px;
+  background: var(--tip); transform: rotate(45deg);
+}
+#tip.above::after { bottom: -5px; }
+#tip.below::after { top: -5px; }
+.stories { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.stories a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); text-decoration: none; font-size: .88rem; }
+.stories a[aria-current] { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.source { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
+    <span id="count"></span>
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+  </header>
+  <h1 id="title"></h1>
+  <p class="author" id="author"></p>
+  <div class="stories" id="stories" role="group" aria-label="Racconto" data-ta></div>
+  <p class="hint" id="hint"></p>
+  <div id="story"></div>
+  <p class="source" id="source"></p>
+</div>
+<div id="tip" role="status" hidden></div>
+
+<script src="data/cteni.js"></script>
+<script>
+'use strict';
+
+onlyLangs(['it', 'uk', 'en']);
+const COL = { it: 1, uk: 2 };
+const store = makeStore('cteni.');
+
+const tip = $('tip');
+/* Il racconto scelto: dall'indirizzo (?story=), poi l'ultimo letto, poi il primo. */
+const wanted = new URLSearchParams(location.search).get('story') || store.get('story', STORIES[0].id);
+const story = STORIES.find(s => s.id === wanted) || STORIES[0];
+store.set('story', story.id);
+const seenKey = 'seen.' + story.id;
+const seen = new Set(store.get(seenKey, []));
+let opened = null;
+const total = story.paragraphs.flat().length;
+
+function buildStory() {
+  const box = $('story');
+  let n = 0;
+  for (const para of story.paragraphs) {
+    const p = document.createElement('p');
+    para.forEach((s, i) => {
+      if (i) p.append(' ');
+      const span = document.createElement('span');
+      span.className = 's' + (seen.has(n) ? ' seen' : '');
+      span.textContent = s[0];
+      span.dataset.n = n;
+      span.tabIndex = 0;
+      span.setAttribute('role', 'button');
+      p.append(span);
+      n++;
+    });
+    box.append(p);
+  }
+}
+const sentence = n => story.paragraphs.flat()[n];
+
+function closeTip() {
+  if (opened) opened.classList.remove('on');
+  opened = null;
+  tip.hidden = true;
+}
+
+/* La nuvoletta va sopra la prima riga della frase; se non c'è posto, sotto l'ultima. */
+function placeTip(span) {
+  const rects = span.getClientRects();
+  const first = rects[0];
+  const last = rects[rects.length - 1];
+  const w = tip.offsetWidth;
+  const h = tip.offsetHeight;
+  const gap = 10;
+  const barH = document.querySelector('header').offsetHeight;
+  const vh = innerHeight;
+  const roomUp = first.top - gap - barH;
+  const roomDown = vh - last.bottom - gap;
+  const above = roomUp >= h || (roomDown < h && roomUp >= roomDown);
+  const raw = above ? first.top - h - gap : last.bottom + gap;
+  /* Se non c'e' posto da nessuna parte, resta comunque dentro lo schermo. */
+  const y = Math.max(barH + 4, Math.min(raw, vh - h - 4)) + scrollY;
+  const anchor = above ? first : last;
+  const center = anchor.left + Math.min(anchor.width, 200) / 2;
+  const x = Math.max(12, Math.min(center - w / 2, document.documentElement.clientWidth - w - 12));
+  tip.style.left = `${x + scrollX}px`;
+  tip.style.top = `${y}px`;
+  tip.style.setProperty('--arrow', `${Math.max(10, Math.min(center - x - 6, w - 24))}px`);
+  tip.className = above ? 'above' : 'below';
+}
+
+function toggle(span, demo) {
+  if (opened === span) return closeTip();
+  closeTip();
+  const n = Number(span.dataset.n);
+  opened = span;
+  span.classList.add('on');
+  if (!demo) span.classList.add('seen');
+  const s = sentence(n);
+  tip.textContent = lang === 'en' ? itUk(s[1], s[2]) : s[COL[lang]];
+  tip.hidden = false;
+  placeTip(span);
+  if (!demo && !seen.has(n)) {
+    seen.add(n);
+    store.set(seenKey, [...seen]);
+    renderCount();
+  }
+}
+
+function renderCount() {
+  $('count').textContent = `${seen.size} / ${total}`;
+  $('count').title = T('Frasi tradotte: {a} su {b}', { a: seen.size, b: total });
+}
+
+function onLang() {
+  closeTip();
+  $('hint').textContent = T('Tocca una frase per vedere la traduzione. Toccala di nuovo per chiuderla.');
+  $('source').textContent = T(story.source);
+  for (const a of $('stories').children) a.href = `cteni.html?story=${a.dataset.id}&lang=${lang}`;
+  renderCount();
+}
+
+
+/* Eventi */
+$('story').addEventListener('click', e => {
+  const span = e.target.closest('.s');
+  /* Se si sta selezionando del testo, non si apre nulla. */
+  if (span && !String(getSelection())) toggle(span);
+});
+$('story').addEventListener('keydown', e => {
+  const span = e.target.closest('.s');
+  if (span && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    toggle(span);
+  }
+});
+document.addEventListener('click', e => {
+  if (opened && !e.target.closest('.s')) closeTip();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeTip();
+});
+addEventListener('resize', () => { if (opened) placeTip(opened); });
+
+$('title').textContent = story.title;
+$('author').textContent = story.author;
+document.title = `${story.title} · Čtení`;
+/* Un pulsante per racconto: si cambia ricaricando con ?story=. */
+for (const s of STORIES) {
+  const a = el('a', '', s.title);
+  a.dataset.id = s.id;
+  a.href = `cteni.html?story=${s.id}`;
+  if (s === story) a.setAttribute('aria-current', 'true');
+  $('stories').append(a);
+}
+buildStory();
+buildLangs();
+applyLang();
+/* La prima volta si apre da sola sulla prima frase: si capisce subito come funziona. */
+if (!seen.size) toggle(document.querySelector('.s'), true);
+</script>
+</body>
+</html>

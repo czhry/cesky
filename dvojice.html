@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="it" data-game="dvojice">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Dvojice</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #dcefe6;
+  --back-a: #7a52c7;
+  --back-b: #8c66d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #21392f;
+    --back-a: #5a3f94;
+    --back-b: #6a4ea6;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startStats { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.2em; }
+:root { --p0: #2b6fd6; --p0-soft: #dce8fb; --p1: #d6384a; --p1-soft: #fbdde1; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --p0-soft: #1d2f4d; --p1-soft: #4a2128; }
+}
+/* I due giocatori: quello di turno è pieno e grande, l'altro sbiadito. */
+.hud { display: flex; gap: 8px; }
+.pl {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 8px 12px; border-radius: 14px; border: 3px solid var(--c); background: var(--soft);
+  color: var(--c); font-weight: 700; opacity: .45; transform: scale(.94); transition: all .25s ease;
+}
+.pl b { font: 700 1.6rem/1 var(--serif); font-variant-numeric: tabular-nums; color: inherit !important; }
+.pl.on { opacity: 1; transform: none; background: var(--c); color: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / .2); }
+.pl[data-p="0"] { --c: var(--p0); --soft: var(--p0-soft); }
+.pl[data-p="1"] { --c: var(--p1); --soft: var(--p1-soft); }
+#turn { text-align: center; margin: 0; font-weight: 700; color: var(--c); }
+#turn[data-p="0"] { --c: var(--p0); }
+#turn[data-p="1"] { --c: var(--p1); }
+.board { border-radius: 16px; padding: 6px; outline: 4px solid var(--c); transition: outline-color .25s ease; }
+.board[data-p="0"] { --c: var(--p0); }
+.board[data-p="1"] { --c: var(--p1); }
+.card.done[data-p="0"] .face { border: 3px solid var(--p0); background: var(--p0-soft); }
+.card.done[data-p="1"] .face { border: 3px solid var(--p1); background: var(--p1-soft); }
+#endScore[data-p="0"] { color: var(--p0); }
+#endScore[data-p="1"] { color: var(--p1); }
+.board { display: grid; gap: 8px; }
+.card { aspect-ratio: 3 / 4; perspective: 600px; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.card .in { position: relative; display: block; width: 100%; height: 100%; transition: transform .35s ease; transform-style: preserve-3d; }
+.card.up .in, .card.done .in { transform: rotateY(180deg); }
+.card .face, .card .back {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; backface-visibility: hidden;
+  box-shadow: var(--soft-shadow);
+}
+.card .back { background: repeating-linear-gradient(45deg, var(--back-a) 0 8px, var(--back-b) 8px 16px); border: 3px solid var(--panel); }
+.card .face { transform: rotateY(180deg); background: var(--panel); border: 2px solid var(--line); padding: 4px; text-align: center; }
+.card.done .face { border-color: var(--ok); background: var(--ok-soft); }
+.face .pic { font: clamp(1.6rem, 9vw, 2.6rem)/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.face .word { font: 700 clamp(.8rem, 3.6vw, 1.1rem)/1.15 var(--serif); overflow-wrap: anywhere; }
+.face small { display: block; font: 400 .66rem/1.1 system-ui, sans-serif; color: var(--muted); margin-top: 2px; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+.big { font: 700 2.4rem/1 var(--serif); text-align: center; margin: 0; }
+#words { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding: 0; list-style: none; }
+#words li { font-family: var(--serif); }
+#words small { color: var(--muted); font-family: system-ui, sans-serif; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Dvojice</h1>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Coppie di carte</h2>
+    <p class="lead" data-t>Per due giocatori, Blu e Rosso. A turno girate due carte: cercate la figura e la sua parola ceca. Se trovi una coppia giochi ancora, se sbagli tocca all'altro. Vince chi trova più coppie.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile: 6 coppie, parole semplici</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio: 8 coppie</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: 10 coppie, parole rare</span></label>
+      </div>
+    </fieldset>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="hud">
+      <div class="pl" data-p="0"><span class="pname"></span><b id="score0">0</b></div>
+      <div class="pl" data-p="1"><span class="pname"></span><b id="score1">0</b></div>
+    </div>
+    <p id="turn" aria-live="polite"></p>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <p class="big" id="endScore"></p>
+    <p class="lead" id="endText"></p>
+    <p class="lead" data-t>Le parole di questa partita:</p>
+    <ul id="words"></ul>
+    <div class="row">
+      <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/dvojice.js"></script>
+<script>
+'use strict';
+
+const store = makeStore('pexeso.'); // prefisso vecchio: tiene i record già salvati
+const LEVELS = { 1: { pairs: 6, cols: 4, lvls: [1] }, 2: { pairs: 8, cols: 4, lvls: [1, 2] }, 3: { pairs: 10, cols: 5, lvls: [2, 3] } };
+const PICS = Object.entries(SLOVNIK).filter(([, v]) => v.img).map(([w, v]) => ({ w, img: v.img, lvl: v.lvl || 1, it: v.it, uk: v.uk, en: v.en }));
+
+/* Parole della partita: mai due figure uguali (blesk e hrom hanno la stessa). */
+function pickWords(level) {
+  const L = LEVELS[level];
+  const out = [];
+  const imgs = new Set();
+  for (const p of shuffle(PICS.filter(x => L.lvls.includes(x.lvl)))) {
+    if (out.length >= L.pairs) break;
+    if (imgs.has(p.img)) continue;
+    imgs.add(p.img);
+    out.push(p);
+  }
+  return out;
+}
+
+let game = null;
+const PLAYERS = ['Blu', 'Rosso'];
+const pname = i => T(PLAYERS[i]);
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+}
+const levelNow = () => Number(document.querySelector('input[name="level"]:checked').value);
+
+function startGame() {
+  const level = levelNow();
+  store.set('level', level);
+  const words = pickWords(level);
+  const cards = shuffle(words.flatMap((p, i) => [{ i, kind: 'pic', p }, { i, kind: 'word', p }]));
+  /* Comincia chi ha perso la partita prima; la prima volta il Blu. */
+  game = { level, words, cards, up: [], found: 0, score: [0, 0], turn: store.get('first', 0), lock: false };
+  const board = $('board');
+  board.textContent = '';
+  board.style.gridTemplateColumns = `repeat(${LEVELS[level].cols}, 1fr)`;
+  for (const c of cards) {
+    const b = el('button', 'card');
+    b.type = 'button';
+    const inner = el('span', 'in');
+    const face = el('span', 'face');
+    if (c.kind === 'pic') face.append(el('span', 'pic', c.p.img));
+    else face.append(el('span', 'word', c.p.w));
+    inner.append(el('span', 'back'), face);
+    b.append(inner);
+    b.setAttribute('aria-label', '?');
+    b.addEventListener('click', () => flip(b, c));
+    c.btn = b;
+    board.append(b);
+  }
+  showView('playView');
+  renderHud();
+}
+
+function renderHud() {
+  if (!game || $('playView').hidden) return;
+  document.querySelectorAll('.pl').forEach(p => {
+    const i = Number(p.dataset.p);
+    p.classList.toggle('on', i === game.turn);
+    p.querySelector('.pname').textContent = pname(i);
+    $('score' + i).textContent = game.score[i];
+  });
+  $('turn').dataset.p = game.turn;
+  $('board').dataset.p = game.turn;
+  $('turn').textContent = T('Turno: {p}', { p: pname(game.turn) });
+}
+
+function flip(b, c) {
+  if (game.lock || b.classList.contains('up') || b.classList.contains('done')) return;
+  b.classList.add('up');
+  b.setAttribute('aria-label', c.kind === 'pic' ? c.p.img : c.p.w);
+  game.up.push(c);
+  if (game.up.length < 2) return;
+  const [a, d] = game.up;
+  game.up = [];
+  if (a.i === d.i && a.kind !== d.kind) {
+    /* Coppia: le carte prendono il colore di chi l'ha trovata, che gioca ancora. */
+    for (const x of [a, d]) {
+      x.btn.classList.remove('up');
+      x.btn.classList.add('done');
+      x.btn.dataset.p = game.turn;
+      x.btn.disabled = true;
+    }
+    addNote(a.kind === 'word' ? a : d);
+    game.found++;
+    game.score[game.turn]++;
+    sparkle(b);
+    sfx.good();
+    renderHud();
+    if (game.found === game.words.length) setTimeout(finish, 700);
+  } else {
+    game.lock = true;
+    setTimeout(() => {
+      for (const x of [a, d]) {
+        x.btn.classList.remove('up');
+        x.btn.setAttribute('aria-label', '?');
+      }
+      game.turn = 1 - game.turn;
+      game.lock = false;
+      renderHud();
+    }, 1100);
+  }
+}
+
+/* Sulla carta della parola trovata compare la traduzione. */
+function addNote(c) {
+  const face = c.btn.querySelector('.face');
+  face.querySelector('small')?.remove();
+  if (lang !== 'cs') face.append(el('small', '', trObj(c.p)));
+}
+
+const winner = () => (game.score[0] === game.score[1] ? -1 : game.score[0] > game.score[1] ? 0 : 1);
+
+function finish() {
+  const w = winner();
+  if (w >= 0) store.set('first', 1 - w);
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: game.found, livello: game.level, perfetta: false });
+  if (w >= 0) celebrate();
+  else sfx.level();
+}
+
+function renderEnd() {
+  if (!game || $('endView').hidden) return;
+  const w = winner();
+  $('endTitle').textContent = w < 0 ? T('Pareggio!') : T('Vince {p}!', { p: pname(w) });
+  $('endScore').textContent = `${game.score[0]} – ${game.score[1]}`;
+  if (w >= 0) $('endScore').dataset.p = w;
+  else delete $('endScore').dataset.p;
+  $('endText').textContent = `${pname(0)}: ${game.score[0]} · ${pname(1)}: ${game.score[1]}`;
+  const ul = $('words');
+  ul.textContent = '';
+  for (const p of game.words) {
+    const li = el('li', '', `${p.img} ${p.w}`);
+    if (lang !== 'cs') li.append(' ', el('small', '', trObj(p)));
+    ul.append(li);
+  }
+}
+
+function onLang() {
+  renderHud();
+  renderEnd();
+  if (game && !$('playView').hidden) for (const c of game.cards) if (c.kind === 'word' && c.btn.classList.contains('done')) addNote(c);
+}
+
+const saved = document.querySelector(`input[name="level"][value="${store.get('level', 1)}"]`);
+if (saved) saved.checked = true;
+$('startBtn').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => { game = null; showView('startView'); });
+
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

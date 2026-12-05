@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="it" data-game="hodiny">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Kolik je hodin?</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #dcefe6;
+  --bad-soft: #f8e1e2;
+  --focus: #2b5fab;
+  --face: #fffdf8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #21392f;
+    --bad-soft: #43282d;
+    --focus: #8fb8ee;
+    --face: #2a2e37;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startStats { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.2em; }
+.hud { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; }
+.hud b { color: var(--ink); }
+.q { margin: 0; text-align: center; }
+.q b { display: block; font: 700 1.5rem/1.2 var(--serif); }
+.q span { color: var(--muted); font-size: .9rem; }
+.clockBox { display: flex; justify-content: center; }
+svg.clock { width: min(220px, 56vw); height: auto; }
+.clock .face { fill: var(--face); stroke: var(--ink); stroke-width: 3; }
+.clock .tick { stroke: var(--muted); stroke-width: 1.5; }
+.clock .tick.big { stroke: var(--ink); stroke-width: 3; }
+.clock text { fill: var(--ink); font: 600 13px var(--serif); text-anchor: middle; dominant-baseline: central; }
+.clock .hh { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.clock .mh { stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
+.clock .pin { fill: var(--accent); }
+.digital {
+  font: 700 3rem/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .05em;
+  padding: 14px 22px; border-radius: 14px; background: var(--ink); color: var(--bg);
+}
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt {
+  padding: 12px 8px; border: 2px solid var(--line); background: var(--panel); color: var(--ink);
+  cursor: pointer; font: 600 1.05rem/1.25 var(--serif); touch-action: manipulation;
+}
+.opt:hover:not(:disabled) { border-color: var(--ink); }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.wrong { border-color: var(--accent); background: var(--bad-soft); }
+.opt:disabled { cursor: default; }
+.opt svg.clock { width: 100%; max-width: 130px; }
+.options.clocks .opt { padding: 6px; }
+.explain { background: var(--panel); border: 1px solid var(--line); border-left-width: 5px; padding: 8px 12px; }
+.explain.good { border-left-color: var(--ok); }
+.explain.bad { border-left-color: var(--accent); }
+.explain[hidden], #nextBtn[hidden], .clockBox[hidden] { display: none; }
+.explain p { margin: 4px 0 0; color: var(--muted); font-size: .92rem; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+.big { font: 700 2.4rem/1 var(--serif); text-align: center; margin: 0; }
+@media (max-width: 400px) {
+  .options { grid-template-columns: 1fr; }
+  .options.clocks { grid-template-columns: 1fr 1fr; }
+}
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Kolik je hodin?</h1>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Kolik je hodin?</h2>
+    <p class="lead" data-t>Leggi l'orologio e scegli come si dice l'ora in ceco. Attenzione: «půl třetí» vuol dire le 2:30, non le 3:30.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile: ore, quarti e mezze</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio: minuti e «a che ora?»</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: tutto, orari ufficiali e orologi da scegliere</span></label>
+      </div>
+    </fieldset>
+    <p id="startStats"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="hud"><span id="qCount"></span><span><span data-t>Punti</span>: <b id="score">0</b></span></div>
+    <p class="q"><b id="qCz"></b><span id="qTr" class="only-tr"></span></p>
+    <div class="clockBox" id="shown"></div>
+    <div class="options" id="options"></div>
+    <div class="explain" id="result" hidden aria-live="polite"></div>
+    <button type="button" class="primary" id="nextBtn" hidden data-t>Avanti</button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 data-t>Risultato</h2>
+    <p class="big" id="endScore"></p>
+    <p class="lead" id="endText"></p>
+    <div class="row">
+      <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+<script src="data/hodiny.js"></script>
+<script>
+'use strict';
+
+const store = makeStore('hodiny.');
+const ROUND = 10;
+const OPTION_COUNT = { 1: 4, 2: 5, 3: 6 };
+
+/* Le parole delle ore. NOM: "je pět hodin", "za pět minut tři". ACC: "čtvrt na jednu".
+   ORD: femminile, "půl třetí", "deset minut po třetí". */
+const NOM = ['', 'jedna', 'dvě', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět', 'deset', 'jedenáct', 'dvanáct'];
+const ACC = ['', 'jednu', 'dvě', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět', 'deset', 'jedenáct', 'dvanáct'];
+const ORD = ['', 'jedné', 'druhé', 'třetí', 'čtvrté', 'páté', 'šesté', 'sedmé', 'osmé', 'deváté', 'desáté', 'jedenácté', 'dvanácté'];
+const MIN = { 5: 'pět', 10: 'deset' };
+const NUM = ['nula', 'jedna', 'dva', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět', 'deset', 'jedenáct', 'dvanáct',
+  'třináct', 'čtrnáct', 'patnáct', 'šestnáct', 'sedmnáct', 'osmnáct', 'devatenáct', 'dvacet'];
+const TENS = ['', '', 'dvacet', 'třicet', 'čtyřicet', 'padesát'];
+const numWord = n => (n <= 20 ? NUM[n] : TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + NUM[n % 10] : ''));
+const next = h => h % 12 + 1;
+const cap = s => s[0].toUpperCase() + s.slice(1) + '.';
+
+/* L'ora detta come si dice a voce: "půl třetí", "jsou dvě hodiny". Ritorna [verbo, resto, regola]. */
+function spoken(h, m) {
+  const n = next(h);
+  if (m === 0) {
+    if (h === 1) return ['je', 'jedna hodina', 'r_full1'];
+    if (h <= 4) return ['jsou', `${NOM[h]} hodiny`, 'r_full24'];
+    return ['je', `${NOM[h]} hodin`, 'r_full5'];
+  }
+  if (m === 15) return ['je', `čtvrt na ${ACC[n]}`, 'r_quarter'];
+  if (m === 30) return ['je', `půl ${ORD[n]}`, 'r_half'];
+  if (m === 45) return ['je', `tři čtvrtě na ${ACC[n]}`, 'r_3q'];
+  if (m === 25) return ['je', `za pět minut půl ${ORD[n]}`, 'r_za_pul'];
+  if (m === 35) return ['je', `pět minut po půl ${ORD[n]}`, 'r_po_pul'];
+  if (m < 30) return ['je', `${MIN[m]} minut po ${ORD[h]}`, 'r_po'];
+  return ['je', `za ${MIN[60 - m]} minut ${NOM[n]}`, 'r_za'];
+}
+
+/* Le frasi giuste per ogni tipo di domanda. */
+const sayKolik = (h, m) => { const [v, r] = spoken(h, m); return cap(`${v} ${r}`); };
+const VE = new Set(['dvě', 'tři', 'čtyři', 'dvanáct', 'čtvrt']);
+function sayV(h, m) {
+  const r = m === 0 ? ACC[h] : spoken(h, m)[1];
+  return cap(`${VE.has(r.split(' ')[0]) ? 've' : 'v'} ${r}`);
+}
+const say24 = (H, m) => cap(`je ${numWord(H)} ${m === 0 ? 'hodin' : m < 10 ? 'nula ' + numWord(m) : numWord(m)}`);
+
+/* Frasi sbagliate apposta: gli errori tipici di chi impara. Mai una frase giusta per quell'ora. */
+function mistakes(kind, h, m, H) {
+  const n = next(h);
+  const out = [];
+  if (kind === 'kolik') {
+    if (m === 0) {
+      if (h === 1) out.push('Je jedna hodin.', 'Jsou jedna hodina.', 'Je jedno hodina.');
+      else if (h <= 4) out.push(`Je ${NOM[h]} hodiny.`, `Jsou ${NOM[h]} hodin.`, `Je ${NOM[h]} hodin.`);
+      else out.push(`Jsou ${NOM[h]} hodin.`, `Je ${NOM[h]} hodiny.`, `Jsou ${NOM[h]} hodiny.`);
+    }
+    if (m === 30) out.push(`Je půl ${NOM[n]}.`, `Je půl ${ORD[h]}.`, `Je půl na ${ACC[n]}.`);
+    if (m === 15) out.push(`Je čtvrt na ${ORD[n]}.`, `Je čtvrt na ${ACC[h]}.`, `Je čtvrt po ${ORD[h]}.`);
+    if (m === 45) out.push(`Je tři čtvrtě na ${ORD[n]}.`, `Je tři čtvrtě na ${ACC[h]}.`, `Je čtvrt na ${ACC[n]}.`);
+    if (m === 5 || m === 10) out.push(`Je ${MIN[m]} minut po ${NOM[h]}.`, `Je ${MIN[m]} minut po ${ORD[n]}.`, `Je za ${MIN[m]} minut ${NOM[h]}.`);
+    if (m === 50 || m === 55) out.push(`Je za ${MIN[60 - m]} minut ${ORD[n]}.`, `Je za ${MIN[60 - m]} minut ${NOM[h]}.`, `Je ${MIN[60 - m]} minut po ${ORD[n]}.`);
+    if (m === 25) out.push(`Je za pět minut půl ${ORD[h]}.`, `Je pět minut po půl ${ORD[n]}.`, `Je za pět minut půl ${NOM[n]}.`);
+    if (m === 35) out.push(`Je pět minut po půl ${ORD[h]}.`, `Je za pět minut půl ${ORD[n]}.`, `Je pět minut po půl ${NOM[n]}.`);
+  }
+  if (kind === 'v') {
+    const right = sayV(h, m);
+    /* v e ve scambiati, ore al nominativo, ore sbagliate. */
+    out.push(right.startsWith('Ve ') ? 'V ' + right.slice(3) : 'Ve ' + right.slice(2));
+    if (m === 0 && h === 1) out.push('V jedna.', 'Ve jednu.');
+    if (m === 30) out.push(`V půl ${NOM[n]}.`, `V půl ${ORD[h]}.`);
+    if (m === 15) out.push(`Ve čtvrt na ${ORD[n]}.`, `Ve čtvrt na ${ACC[h]}.`);
+    if (m === 45) out.push(`Ve tři čtvrtě na ${ACC[h]}.`, `Ve čtvrt na ${ACC[n]}.`);
+    if (m === 0 && h > 1) out.push(sayV(next(h), 0), sayV(h === 1 ? 12 : h - 1, 0));
+  }
+  if (kind === '24') {
+    const right = say24(H, m);
+    /* Numeri che si confondono: čtrnáct / čtyřicet, patnáct / padesát... */
+    const swaps = [['čtrnáct', 'čtyřicet'], ['patnáct', 'padesát'], ['třináct', 'třicet'], ['dvanáct', 'dvacet'], ['šestnáct', 'šedesát'], ['dvacet', 'dvanáct'], ['třicet', 'třináct'], ['čtyřicet', 'čtrnáct'], ['padesát', 'patnáct']];
+    for (const [a, b] of swaps) if (right.toLowerCase().includes(a)) out.push(cap(right.slice(0, -1).toLowerCase().replace(a, b)));
+    out.push(say24(H === 23 ? 22 : H + 1, m), say24(H - 1, m));
+    if (m > 0) out.push(say24(H, m === 55 ? 50 : m + 5), cap(`je ${numWord(m)} ${numWord(H)}`));
+  }
+  return out;
+}
+
+/* Le altre ore vicine, dette nello stesso modo: le trappole migliori (půl druhé al posto di půl třetí). */
+function neighbours(kind, h, m, H, mins) {
+  const out = [];
+  const phrase = kind === 'v' ? sayV : sayKolik;
+  if (kind === '24') return out;
+  const others = [[h === 1 ? 12 : h - 1, m], [next(h), m]];
+  for (const mm of mins) if (mm !== m) others.push([h, mm]);
+  for (const [a, b] of others) {
+    if (kind === 'v' && ![0, 15, 30, 45].includes(b)) continue;
+    out.push(phrase(a, b));
+  }
+  return out;
+}
+
+const LEVELS = {
+  1: { mins: [0, 15, 30, 45], kinds: [['kolik', 1]] },
+  2: { mins: [0, 5, 10, 15, 30, 45, 50, 55], kinds: [['kolik', 0.7], ['v', 0.3]] },
+  3: { mins: [0, 5, 10, 15, 25, 30, 35, 45, 50, 55], kinds: [['kolik', 0.4], ['v', 0.15], ['24', 0.2], ['clock', 0.25]] }
+};
+
+function pickKind(level) {
+  let r = Math.random();
+  for (const [k, p] of LEVELS[level].kinds) {
+    r -= p;
+    if (r < 0) return k;
+  }
+  return LEVELS[level].kinds[0][0];
+}
+
+/* Una domanda: l'ora, il tipo, la frase giusta e le sbagliate. */
+function makeQuestion(level, seen) {
+  for (let tries = 0; tries < 50; tries++) {
+    const kind = pickKind(level);
+    let mins = LEVELS[level].mins;
+    if (kind === 'v') mins = [0, 15, 30, 45];
+    if (kind === '24') mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+    const h = 1 + rnd(12);
+    const m = any(mins);
+    const H = kind === '24' ? 13 + rnd(10) : h;
+    const key = `${kind}${H}:${m}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const q = { kind, h, m, H, rule: kind === 'v' ? 'r_v' : kind === '24' ? 'r_24' : spoken(h, m)[2] };
+    const n = OPTION_COUNT[level];
+    if (kind === 'clock') {
+      /* Si mostra la frase e si sceglie fra quattro orologi: l'ora giusta e quelle che si confondono. */
+      q.answer = `${h}:${m}`;
+      const near = [[h === 1 ? 12 : h - 1, m], [next(h), m], [h, (m + 30) % 60], [h, 60 - m === 60 ? 0 : 60 - m]];
+      if (m === 30) near.unshift([next(h), 0], [h, 0]);
+      if (m === 15) near.unshift([h, 45]);
+      if (m === 45) near.unshift([h, 15]);
+      const opts = [q.answer];
+      for (const [a, b] of near) if (opts.length < 4 && !opts.includes(`${a}:${b}`)) opts.push(`${a}:${b}`);
+      q.options = shuffle(opts);
+      q.text = sayKolik(h, m);
+      return q;
+    }
+    q.answer = kind === 'v' ? sayV(h, m) : kind === '24' ? say24(H, m) : sayKolik(h, m);
+    const pool = [...new Set([...neighbours(kind, h, m, H, mins), ...mistakes(kind, h, m, H)])].filter(x => x !== q.answer);
+    /* Almeno una trappola di "ora vicina" e almeno un errore di forma, se ci sono. */
+    const near = shuffle(neighbours(kind, h, m, H, mins).filter(x => x !== q.answer));
+    const bad = shuffle(mistakes(kind, h, m, H).filter(x => x !== q.answer));
+    const opts = [q.answer];
+    for (const x of [near[0], bad[0], ...shuffle(pool)]) if (x && opts.length < n && !opts.includes(x)) opts.push(x);
+    if (opts.length < n) continue;
+    q.options = shuffle(opts);
+    return q;
+  }
+  return null;
+}
+
+/* Orologio con le lancette, in SVG. */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+function clock(h, m) {
+  const s = svgEl('svg', { viewBox: '0 0 200 200', class: 'clock', role: 'img', 'aria-label': 'clock' });
+  s.append(svgEl('circle', { cx: 100, cy: 100, r: 94, class: 'face' }));
+  for (let i = 0; i < 60; i++) {
+    const a = i * Math.PI / 30;
+    const big = i % 5 === 0;
+    const r1 = big ? 80 : 85;
+    s.append(svgEl('line', { x1: 100 + Math.sin(a) * r1, y1: 100 - Math.cos(a) * r1, x2: 100 + Math.sin(a) * 89, y2: 100 - Math.cos(a) * 89, class: big ? 'tick big' : 'tick' }));
+  }
+  for (let i = 1; i <= 12; i++) {
+    const a = i * Math.PI / 6;
+    const t = svgEl('text', { x: 100 + Math.sin(a) * 67, y: 101 - Math.cos(a) * 67 });
+    t.textContent = i;
+    s.append(t);
+  }
+  const ha = ((h % 12) + m / 60) * Math.PI / 6;
+  const ma = m * Math.PI / 30;
+  s.append(svgEl('line', { x1: 100, y1: 100, x2: 100 + Math.sin(ha) * 45, y2: 100 - Math.cos(ha) * 45, class: 'hh' }));
+  s.append(svgEl('line', { x1: 100, y1: 100, x2: 100 + Math.sin(ma) * 72, y2: 100 - Math.cos(ma) * 72, class: 'mh' }));
+  s.append(svgEl('circle', { cx: 100, cy: 100, r: 5, class: 'pin' }));
+  return s;
+}
+const pad = n => String(n).padStart(2, '0');
+
+let game = null;
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+}
+const levelNow = () => Number(document.querySelector('input[name="level"]:checked').value);
+
+function startGame() {
+  const level = levelNow();
+  store.set('level', level);
+  const seen = new Set();
+  const qs = [];
+  while (qs.length < ROUND) {
+    const q = makeQuestion(level, seen);
+    if (q) qs.push(q);
+  }
+  game = { level, qs, i: 0, score: 0, answered: false };
+  showView('playView');
+  showQuestion();
+}
+
+const PROMPT = { kolik: 'Che ora è?', v: 'A che ora? (per esempio: a che ora comincia il film?)', '24': 'Che ora è? Orario ufficiale, come alla stazione.', clock: 'Quale orologio segna quest\'ora?' };
+const CZ_PROMPT = { kolik: 'Kolik je hodin?', v: 'V kolik hodin?', '24': 'Kolik je hodin?' };
+
+function showQuestion() {
+  const q = game.qs[game.i];
+  game.answered = false;
+  $('result').hidden = true;
+  $('nextBtn').hidden = true;
+  $('score').textContent = game.score;
+  const shown = $('shown');
+  shown.textContent = '';
+  shown.hidden = false;
+  if (q.kind === 'clock') shown.hidden = true;
+  else if (q.kind === '24') shown.append(el('div', 'digital', `${q.H}:${pad(q.m)}`));
+  else shown.append(clock(q.h, q.m));
+  const box = $('options');
+  box.textContent = '';
+  box.classList.toggle('clocks', q.kind === 'clock');
+  for (const o of q.options) {
+    const b = el('button', 'opt');
+    b.type = 'button';
+    b.dataset.v = o;
+    if (q.kind === 'clock') {
+      const [a, c] = o.split(':').map(Number);
+      b.append(clock(a, c));
+      b.setAttribute('aria-label', `${a}:${pad(c)}`);
+    } else b.textContent = o;
+    b.addEventListener('click', () => answer(b));
+    box.append(b);
+  }
+  renderTexts();
+}
+
+function answer(btn) {
+  if (game.answered) return;
+  game.answered = true;
+  const q = game.qs[game.i];
+  const ok = btn.dataset.v === q.answer;
+  for (const b of $('options').children) {
+    b.disabled = true;
+    if (b.dataset.v === q.answer) b.classList.add('right');
+  }
+  if (ok) {
+    game.score++;
+    sparkle(btn);
+    sfx.good();
+  } else {
+    btn.classList.add('wrong');
+    sfx.bad();
+  }
+  q.ok = ok;
+  $('score').textContent = game.score;
+  $('result').hidden = false;
+  $('nextBtn').hidden = false;
+  renderResult();
+  $('nextBtn').focus();
+}
+
+function renderResult() {
+  const q = game.qs[game.i];
+  const res = $('result');
+  if (!game.answered) return;
+  res.className = 'explain ' + (q.ok ? 'good' : 'bad');
+  res.textContent = '';
+  const time = q.kind === '24' ? `${q.H}:${pad(q.m)}` : `${q.h}:${pad(q.m)}`;
+  const said = q.kind === 'clock' ? q.text : q.answer;
+  res.append(el('b', '', q.ok ? T('Giusto!') : T('No: la risposta giusta è')), ' ', el('b', '', `${said} (${time})`));
+  res.append(el('p', '', inLang(RULES[q.rule])));
+}
+
+function renderTexts() {
+  if (!game || $('playView').hidden) return;
+  const q = game.qs[game.i];
+  $('qCount').textContent = T('Domanda {a} di {b}', { a: game.i + 1, b: ROUND });
+  /* Con gli orologi da scegliere, la frase ceca è la domanda. */
+  $('qCz').textContent = q.kind === 'clock' ? q.text : CZ_PROMPT[q.kind];
+  $('qTr').textContent = T(PROMPT[q.kind]);
+  renderResult();
+}
+
+function nextQuestion() {
+  game.i++;
+  if (game.i < ROUND) return showQuestion();
+  const best = store.get('best', {});
+  const games = store.get('games', {});
+  games[game.level] = (games[game.level] || 0) + 1;
+  best[game.level] = Math.max(best[game.level] || 0, game.score);
+  store.set('best', best);
+  store.set('games', games);
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: game.score, totale: ROUND, livello: game.level });
+  if (game.score >= ROUND - 1) celebrate();
+  else sfx.level();
+}
+
+function renderEnd() {
+  if (!game || $('endView').hidden) return;
+  $('endScore').textContent = `${game.score} / ${ROUND}`;
+  const best = store.get('best', {})[game.level] || 0;
+  $('endText').textContent = `${T('{a} risposte giuste su {b}.', { a: game.score, b: ROUND })} ${T('Record di questo livello: {n} su {b}.', { n: best, b: ROUND })}`;
+}
+
+function renderStartStats() {
+  const l = levelNow();
+  const g = store.get('games', {})[l];
+  const n = store.get('best', {})[l] || 0;
+  $('startStats').textContent = g ? T('Finora: {g} partite, record {n} su {b}.', { g, n, b: ROUND }) : '';
+}
+
+function onLang() {
+  renderStartStats();
+  renderTexts();
+  renderEnd();
+}
+
+const saved = document.querySelector(`input[name="level"][value="${store.get('level', 1)}"]`);
+if (saved) saved.checked = true;
+document.querySelectorAll('input[name="level"]').forEach(i => i.addEventListener('change', renderStartStats));
+$('startBtn').addEventListener('click', startGame);
+$('nextBtn').addEventListener('click', nextQuestion);
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => { game = null; renderStartStats(); showView('startView'); });
+
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

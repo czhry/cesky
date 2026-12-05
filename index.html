@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="it" data-game="index">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Giochi di ceco</title>
+<meta name="description" content="Giochi gratuiti per imparare il ceco: parole, grammatica, ascolto ed enigmi, in italiano, ucraino e inglese.">
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ten: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ten: #8fb8ee;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 760px; margin: 0 auto; padding: 16px 16px 28px; }
+header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+h1 { font: 700 1.8rem/1.1 var(--serif); margin: 0; }
+.head { margin-right: auto; }
+.head p { margin: 4px 0 0; color: var(--muted); }
+.langs { display: flex; flex: none; }
+h2 { font-size: .85rem; font-weight: 600; color: var(--muted); margin: 18px 0 8px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.game {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 3px 10px rgb(0 0 0 / .06);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform .12s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.game:hover { border-color: var(--btn); transform: translateY(-2px); }
+.game:active { transform: scale(.98); }
+.game:focus-visible { outline: 2px solid var(--ten); outline-offset: 2px; }
+.gicon {
+  display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 4px;
+  border-radius: 50%; background: var(--bg);
+  font: 1.35rem/1 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
+.game b { font: 700 1.08rem/1.2 var(--serif); }
+.gdesc { font-size: .82rem; line-height: 1.25; color: var(--muted); }
+.game { position: relative; }
+.players { align-self: flex-start; margin-bottom: 4px; padding: 2px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); font-size: .72rem; font-weight: 700; }
+.newtag { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .72rem; font-weight: 700; }
+.prefs { margin-top: 18px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.prefs summary { cursor: pointer; font-weight: 600; }
+.backup { margin-top: 14px; text-align: center; font-size: .85rem; color: var(--muted); }
+.backup button { padding: 2px 4px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+#infoBtn { display: block; margin: 6px auto 0; }
+.backup .bk-msg { display: block; margin-top: 4px; font-weight: 600; color: var(--ink); }
+#bkAsk { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px 16px; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); text-align: center; }
+#info { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 40px); box-sizing: border-box; padding: 18px 16px; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); }
+#info::backdrop { background: rgb(30 10 60 / .45); }
+#info h3 { margin: 0 30px 10px 0; font-size: 1.15rem; }
+#info ul { margin: 0; padding-left: 1.2em; }
+#info li { margin: 6px 0; font-size: .9rem; line-height: 1.35; }
+#info a { color: var(--accent); }
+#info .pf-close { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 1.6rem; cursor: pointer; color: var(--muted); }
+#bkAsk::backdrop { background: rgb(30 10 60 / .45); }
+#bkAsk p { margin: 0 0 14px; }
+#bkAsk .bk-btns { display: flex; gap: 8px; justify-content: center; }
+#bkAsk .bk-btns button { padding: 9px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink); cursor: pointer; font: inherit; }
+#bkAsk .bk-btns button.go { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); font-weight: 600; }
+.prefs[open] summary { margin-bottom: 10px; }
+.skins { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.skin {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 4px;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--bg); cursor: pointer; font-size: .85rem;
+}
+.skin[aria-pressed="true"] { border-color: var(--btn); font-weight: 600; }
+.skin span { display: flex; }
+.skin b { font-weight: 500; }
+.skin i { width: 16px; height: 16px; border-radius: 50%; margin-left: -4px; border: 1px solid rgb(0 0 0 / .12); }
+.skin i:first-child { margin-left: 0; }
+.soundToggle {
+  width: 100%; margin-top: 8px; padding: 9px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg); cursor: pointer; font-size: .92rem;
+}
+/* Tema Caramelle: ogni scheda ha la sua caramella colorata. */
+html[data-skin="caramelle"] .head h1 { font-size: 2.2rem; color: #ff3b8b; text-shadow: 0 3px 0 #fff, 0 5px 0 #7b4dff, 0 8px 14px rgb(90 40 160 / .35); }
+html[data-skin="caramelle"] .head p { color: #4b3470; font-weight: 700; }
+html[data-skin="caramelle"] main h2 {
+  display: inline-block; font-size: 1rem; color: #fff; margin: 20px 0 10px; padding: 4px 14px; border-radius: 999px;
+  background: linear-gradient(180deg, #b07cff, #7b4dff); box-shadow: 0 3px 0 #5a2fc4; text-shadow: 0 1px 0 rgb(0 0 0 / .2);
+}
+html[data-skin="caramelle"] .grid { gap: 14px; }
+html[data-skin="caramelle"] .grid.secs { gap: 16px; }
+html[data-skin="caramelle"] .game {
+  --c1: #ff8ac0; --c2: #ff4f9a; --c3: #c21d63;
+  border: 0; border-radius: 24px; padding: 14px 12px 12px;
+  box-shadow: 0 5px 0 var(--c3), 0 12px 22px rgb(90 40 160 / .2);
+}
+html[data-skin="caramelle"] .game:nth-child(6n+2) { --c1: #8fd0ff; --c2: #2f9bff; --c3: #1a63c4; }
+html[data-skin="caramelle"] .game:nth-child(6n+3) { --c1: #ffe17a; --c2: #ffb51f; --c3: #c9800a; }
+html[data-skin="caramelle"] .game:nth-child(6n+4) { --c1: #9df08a; --c2: #3cc251; --c3: #1d7f2e; }
+html[data-skin="caramelle"] .game:nth-child(6n+5) { --c1: #d2a8ff; --c2: #8b5cff; --c3: #5a2fc4; }
+html[data-skin="caramelle"] .game:nth-child(6n+6) { --c1: #ffb27a; --c2: #ff7a2f; --c3: #c24d0f; }
+html[data-skin="caramelle"] .game:hover { transform: translateY(-3px) rotate(-.6deg); }
+html[data-skin="caramelle"] .game:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--c3); }
+html[data-skin="caramelle"] .gicon {
+  width: 54px; height: 54px; font-size: 1.7rem;
+  background: radial-gradient(circle at 35% 30%, #fff 0 6px, transparent 7px), linear-gradient(180deg, var(--c1), var(--c2));
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / .12), 0 3px 0 var(--c3);
+}
+html[data-skin="caramelle"] .game b { font-size: 1.2rem; font-weight: 600; color: var(--c3); }
+html[data-skin="caramelle"] .gdesc { color: #6e5a8c; font-weight: 600; }
+html[data-skin="caramelle"] .players { background: rgb(255 255 255 / .75); color: var(--c3); }
+html[data-skin="caramelle"] .newtag { background: linear-gradient(180deg, #ffe17a, #ffb51f); color: #7a3d00; box-shadow: 0 2px 0 #c9800a; transform: rotate(6deg); }
+html[data-skin="caramelle"] .prefs { border: 0; }
+html[data-skin="caramelle"] .skin { border-width: 3px; background: #fff; }
+html[data-skin="caramelle"] .skin[aria-pressed="true"] { border-color: #ff4f9a; }
+@media (max-width: 560px) {
+  header { flex-wrap: wrap; }
+}
+/* I quattro quadrati delle sezioni. */
+.grid.secs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.game.sec { min-width: 0; min-height: 150px; aspect-ratio: 1; box-sizing: border-box; justify-content: center; align-items: center; text-align: center; gap: 6px; padding: 14px; }
+.game.sec .gicon { width: 72px; height: 72px; font-size: 2.3rem; margin-bottom: 6px; }
+.game.sec b { font-size: 1.3rem; }
+.game.sec .gdesc { font-size: .9rem; }
+.secback { display: inline-block; margin: 4px 0 2px; color: var(--ink); font-weight: 600; text-decoration: none; padding: 6px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
+.secback:hover { border-color: var(--btn); }
+main h2.sectitle { font: 700 1.4rem/1.2 var(--serif); color: var(--ink); margin: 14px 0 10px; }
+html[data-skin="caramelle"] .game.sec .gicon { width: 84px; height: 84px; font-size: 2.6rem; }
+html[data-skin="caramelle"] .game.sec b { font-size: 1.45rem; }
+html[data-skin="caramelle"] .secback { border: 0; background: #fff; color: #7b4dff; box-shadow: 0 3px 0 #c9b6f5; }
+@media (max-width: 400px) {
+  .game.sec b { font-size: 1.1rem; }
+  .game.sec .gicon { width: 56px; height: 56px; font-size: 1.8rem; }
+}
+/* Punti: la barra del titolo, la sfida del giorno, le medaglie e il profilo. */
+.rankbar {
+  display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--panel); color: var(--ink); cursor: pointer; text-align: left; font: inherit;
+}
+.rankbar .rk-ico { font-size: 1.9rem; line-height: 1; }
+.rankbar .rk-main { flex: 1; min-width: 0; }
+.rankbar b { font-size: 1.08rem; }
+.rankbar small { color: var(--muted); }
+.rankbar .rk-pts { font-weight: 800; color: var(--accent); white-space: nowrap; }
+.pt-bar { margin-top: 4px; }
+.pt-track { display: block; height: 9px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.pt-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--fx1), var(--fx2)); }
+.pt-bar small { display: block; font-size: .74rem; margin-top: 2px; color: var(--muted); }
+.sfida {
+  display: flex; align-items: center; gap: 10px; margin: 8px 0 0; padding: 10px 14px; border-radius: 18px;
+  background: var(--word); color: var(--ink); text-decoration: none; border: 1px dashed var(--line); font-size: .92rem;
+}
+.sfida b { font-size: 1rem; }
+.sfida[hidden], .rankbar[hidden] { display: none; }
+.sfida.locked { opacity: .7; }
+.sfida.done { opacity: .75; }
+.medal { position: absolute; top: 8px; right: 10px; font-size: 1.25rem; line-height: 1; }
+.game .gbar { display: block; height: 5px; margin-top: 8px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.game .gbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--fx1), var(--fx2)); }
+.game .grank { font-size: .74rem; color: var(--muted); margin-top: 4px; font-weight: 600; }
+.skin.locked { opacity: .55; cursor: not-allowed; }
+.skin.locked b::before { content: '🔒 '; }
+#profil { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 40px); box-sizing: border-box; padding: 18px 16px; border: 0; border-radius: 24px; background: var(--panel); color: var(--ink); }
+#profil::backdrop { background: rgb(30 10 60 / .45); }
+#profil h3 { margin: 16px 0 8px; font-size: .95rem; color: var(--muted); }
+#profil .pf-head { display: flex; gap: 12px; align-items: center; padding-right: 30px; }
+#profil .pf-head .rk-ico { font-size: 2.6rem; }
+#profil .pf-head b { font-size: 1.3rem; display: block; }
+#profil .pf-close { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 1.6rem; cursor: pointer; color: var(--muted); }
+#profil .pf-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+#profil .pf-nums div { background: var(--bg); border-radius: 14px; padding: 8px 4px; text-align: center; }
+#profil .pf-nums b { display: block; font-size: 1.15rem; }
+#profil .pf-nums small { font-size: .7rem; color: var(--muted); }
+#profil .pf-steps { display: flex; flex-direction: column; gap: 4px; }
+#profil .pf-step { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--bg); font-size: .88rem; }
+#profil .pf-step.off { opacity: .5; }
+#profil .pf-step.now { outline: 2px solid var(--btn); }
+#profil .pf-game { display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+#profil .pf-game .pf-ico { font-size: 1.3rem; grid-row: span 2; align-self: start; padding-top: 2px; }
+#profil .pf-name, #profil .pf-pts { display: flex; flex-direction: column; min-width: 0; }
+#profil .pf-pts { text-align: right; }
+#profil .pf-game small { color: var(--muted); }
+#profil .pf-game .pt-bar { grid-column: 2 / 4; margin: 0; }
+#profil .pf-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+#profil .pf-badge { text-align: center; padding: 8px 4px; border-radius: 14px; background: var(--bg); font-size: .78rem; }
+#profil .pf-badge span { display: block; font-size: 1.6rem; }
+#profil .pf-badge.off { filter: grayscale(1); opacity: .45; }
+@media (max-width: 420px) { #profil .pf-nums { grid-template-columns: repeat(2, 1fr); } }
+html[data-skin="caramelle"] .rankbar { border: 0; box-shadow: 0 5px 0 rgb(160 120 230 / .35), 0 12px 26px rgb(90 40 160 / .14); }
+html[data-skin="caramelle"] .rankbar .rk-pts { color: #ff3b8b; font-family: var(--fun); font-size: 1.2rem; }
+html[data-skin="caramelle"] .sfida { border: 0; background: linear-gradient(180deg, #ffe17a, #ffc62b); box-shadow: 0 4px 0 #c9800a; color: #5a3300; }
+html[data-skin="caramelle"] .game .grank { color: var(--c3); }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="head">
+      <h1 id="title"></h1>
+      <p id="subtitle"></p>
+    </div>
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+  </header>
+  <button type="button" class="rankbar" id="rankbar">🏆</button>
+  <a class="sfida" id="sfida" hidden></a>
+  <main id="sections"></main>
+  <dialog id="profil"></dialog>
+  <details class="prefs">
+    <summary id="prefsTitle">Tema e suoni</summary>
+    <div class="skins" id="skins" role="group"></div>
+    <button type="button" class="soundToggle" id="soundToggle">Suoni</button>
+  </details>
+  <div class="backup">
+    <span id="bkLabel">I miei dati:</span>
+    <button type="button" id="bkSave">Salva</button> ·
+    <button type="button" id="bkLoad">Ripristina</button>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+    <span class="bk-msg" id="bkMsg" role="status"></span>
+    <button type="button" id="infoBtn">Informazioni</button>
+  </div>
+  <dialog id="info"></dialog>
+  <dialog id="bkAsk">
+    <p id="bkAskText"></p>
+    <div class="bk-btns"><button type="button" id="bkNo"></button><button type="button" class="go" id="bkYes"></button></div>
+  </dialog>
+</div>
+
+<script>
+'use strict';
+
+const UI = {
+  it: {
+    title: 'Giochi di ceco', subtitle: 'Scegli un gioco per allenarti.', theme: 'Tema', sound: 'Suoni',
+    skins: { caramelle: 'Caramelle', classico: 'Classico', verde: 'Verde', pastello: 'Pastello', ufficiale: 'Ufficiale' },
+    sections: { words: 'Parole', grammar: 'Grammatica', puzzles: 'Cruciverba e indovinelli', life: 'Vita reale' }, isNew: 'Nuovo',
+    back: '← Tutte le sezioni', count: n => (n === 1 ? '1 gioco' : `${n} giochi`),
+    info: { link: 'Informazioni e crediti', title: 'Informazioni e crediti', lines: [
+      'Giochi gratuiti per imparare il ceco. I punti e le impostazioni restano solo nel tuo browser: non raccogliamo dati.',
+      'Racconti e testi di autori di pubblico dominio, da Wikisource o da altre fonti libere: autore e fonte sono indicati in ogni racconto. Le traduzioni sono nostre.',
+      'Alcune coppie di contrari (Protiklady) vengono dal Wikislovník (cs.wiktionary.org), con licenza CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
+      'Font Baloo 2 e Nunito: SIL Open Font License 1.1.',
+      'Le emoji sono quelle del tuo dispositivo. Tutti gli altri testi, disegni e suoni sono fatti per questo progetto.'] },
+    bk: { label: 'I miei dati:', save: 'Salva', load: 'Ripristina', ask: 'I punti e i record attuali verranno sostituiti con quelli del file. Continuare?', yes: 'Ripristina', no: 'Annulla', saved: 'File salvato. Tienilo da parte!', done: 'Dati ripristinati.', bad: 'Questo file non è un salvataggio dei Giochi di ceco.' },
+    players: p => (p === '1' ? '1 giocatore' : `${p} giocatori`)
+  },
+  cs: {
+    title: 'Hry na češtinu', subtitle: 'Vyber si hru a procvičuj.', theme: 'Vzhled', sound: 'Zvuky',
+    skins: { caramelle: 'Bonbóny', classico: 'Klasický', verde: 'Zelený', pastello: 'Pastelový', ufficiale: 'Oficiální' },
+    sections: { words: 'Slovíčka', grammar: 'Gramatika', puzzles: 'Křížovky a hádanky', life: 'Běžný život' }, isNew: 'Nové',
+    back: '← Všechny oddíly', count: n => (n === 1 ? '1 hra' : n < 5 ? `${n} hry` : `${n} her`),
+    info: { link: 'Informace a zdroje', title: 'Informace a zdroje', lines: [
+      'Hry zdarma na procvičování češtiny. Body a nastavení zůstávají jen v tvém prohlížeči: žádná data nesbíráme.',
+      'Povídky a texty autorů, jejichž díla jsou volná, z Wikizdrojů nebo jiných volných zdrojů: autor a zdroj jsou uvedeny u každé povídky. Překlady jsou naše.',
+      'Některé dvojice protikladů (Protiklady) pocházejí z Wikislovníku (cs.wiktionary.org), licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
+      'Písma Baloo 2 a Nunito: SIL Open Font License 1.1.',
+      'Emoji jsou ze tvého zařízení. Všechny ostatní texty, obrázky a zvuky vznikly pro tento projekt.'] },
+    bk: { label: 'Moje data:', save: 'Uložit', load: 'Obnovit', ask: 'Současné body a rekordy se nahradí těmi ze souboru. Pokračovat?', yes: 'Obnovit', no: 'Zrušit', saved: 'Soubor je uložený. Dobře si ho schovej!', done: 'Data jsou obnovená.', bad: 'Tento soubor není záloha Her na češtinu.' },
+    players: p => (p === '1' ? '1 hráč' : `${p} hráči`)
+  },
+  uk: {
+    title: 'Ігри з чеської', subtitle: 'Вибери гру й тренуйся.', theme: 'Тема', sound: 'Звуки',
+    skins: { caramelle: 'Цукерки', classico: 'Класична', verde: 'Зелена', pastello: 'Пастельна', ufficiale: 'Офіційна' },
+    sections: { words: 'Слова', grammar: 'Граматика', puzzles: 'Кросворди й загадки', life: 'Реальне життя' }, isNew: 'Нове',
+    back: '← Усі розділи', count: n => (n % 10 === 1 && n % 100 !== 11 ? `${n} гра` : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} гри` : `${n} ігор`),
+    info: { link: 'Інформація та джерела', title: 'Інформація та джерела', lines: [
+      'Безкоштовні ігри для вивчення чеської. Бали й налаштування залишаються лише у твоєму браузері: ми не збираємо даних.',
+      'Оповідання й тексти авторів, чиї твори є суспільним надбанням, з Вікіджерел або інших вільних джерел: автора й джерело зазначено біля кожного оповідання. Переклади наші.',
+      'Деякі пари протилежностей (Protiklady) взято з Wikislovník (cs.wiktionary.org), ліцензія CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
+      'Шрифти Baloo 2 і Nunito: SIL Open Font License 1.1.',
+      'Емодзі — з твого пристрою. Усі інші тексти, малюнки й звуки створено для цього проєкту.'] },
+    bk: { label: 'Мої дані:', save: 'Зберегти', load: 'Відновити', ask: 'Поточні бали й рекорди буде замінено даними з файлу. Продовжити?', yes: 'Відновити', no: 'Скасувати', saved: 'Файл збережено. Тримай його в надійному місці!', done: 'Дані відновлено.', bad: 'Цей файл не є збереженням Ігор з чеської.' },
+    players: p => (p === '1' ? '1 гравець' : `${p} гравці`)
+  },
+  en: {
+    title: 'Czech games', subtitle: 'Choose a game to practise.', theme: 'Theme', sound: 'Sounds',
+    skins: { caramelle: 'Candy', classico: 'Classic', verde: 'Green', pastello: 'Pastel', ufficiale: 'Official' },
+    sections: { words: 'Words', grammar: 'Grammar', puzzles: 'Crosswords and puzzles', life: 'Real life' }, isNew: 'New',
+    back: '← All sections', count: n => (n === 1 ? '1 game' : `${n} games`),
+    info: { link: 'About and credits', title: 'About and credits', lines: [
+      'Free games for learning Czech. Points and settings stay only in your browser: we collect no data.',
+      'Stories and texts by public domain authors, from Wikisource or other free sources: the author and source are shown with each story. The translations are ours.',
+      'Some pairs of opposites (Protiklady) come from Wikislovník (cs.wiktionary.org), licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
+      'Fonts Baloo 2 and Nunito: SIL Open Font License 1.1.',
+      'Emoji come from your device. All other texts, drawings and sounds were made for this project.'] },
+    bk: { label: 'My data:', save: 'Save', load: 'Restore', ask: 'Your current points and records will be replaced with the ones in the file. Continue?', yes: 'Restore', no: 'Cancel', saved: 'File saved. Keep it somewhere safe!', done: 'Data restored.', bad: 'This file is not a Czech games save.' },
+    players: p => (p === '1' ? '1 player' : `${p} players`)
+  }
+};
+
+/* Ogni gioco segue la lingua scelta qui. players: quante persone (predefinito '1'; es. '1–2', '2–4'). */
+const GAMES = [
+  { file: 'smik.html', icon: '✂️', section: 'words', name: 'Šmik!', desc: {
+    it: 'Taglia le parole della categoria giusta.',
+    cs: 'Rozsekni slova ze správné kategorie.',
+    uk: 'Розрізай слова з правильної категорії.',
+    en: 'Slice the words of the right category.' } },
+  { file: 'pet-pismen.html', icon: '🔤', section: 'words', name: 'Písmenka', desc: {
+    it: 'Indovina la parola di 5, 6 o 7 lettere.',
+    cs: 'Uhodni slovo o 5, 6 nebo 7 písmenech.',
+    uk: 'Вгадай слово з 5, 6 або 7 літер.',
+    en: 'Guess the word of 5, 6 or 7 letters.' } },
+  { file: 'dvojice.html', players: '2', icon: '🎴', section: 'words', name: 'Dvojice', desc: {
+    it: 'In due: girate le carte e trovate la figura con la sua parola.',
+    cs: 'Ve dvou: otáčejte karty a hledejte obrázek a jeho slovo.',
+    uk: 'Удвох: перевертайте картки й шукайте малюнок і його слово.',
+    en: 'For two: turn the cards and find the picture with its word.' } },
+  { file: 'osmismerka.html', icon: '🔍', section: 'words', name: 'Osmisměrka', desc: {
+    it: 'Trova nella griglia le parole delle figure.',
+    cs: 'Najdi v mřížce slova k obrázkům.',
+    uk: 'Знайди в сітці слова до картинок.',
+    en: 'Find the words for the pictures in the grid.' } },
+  { file: 'kolo-pismen.html', icon: '🎡', section: 'words', name: 'Kolo písmen', desc: {
+    it: 'Riordina le lettere mescolate in una parola ceca.',
+    cs: 'Poskládej přeházená písmena do českého slova.',
+    uk: 'Склади перемішані літери в чеське слово.',
+    en: 'Put the mixed-up letters back into a Czech word.' } },
+  { file: 'hnizda.html', icon: '🐣', section: 'words', name: 'Hnízda', desc: {
+    it: 'Parole sparse in una figura: trova i nidi nascosti e scopri il disegno. Variante Vetřelec: in ogni astronave trova la parola intrusa.',
+    cs: 'Slova rozházená v obrázku: najdi skrytá hnízda a odkryj obrázek. Varianta Vetřelec: v každé lodi najdi slovo, které nepatří.',
+    uk: 'Слова, розкидані по малюнку: знайди сховані гнізда й відкрий малюнок. Варіант Vetřelec: у кожному кораблі знайди зайве слово.',
+    en: 'Words scattered over a picture: find the hidden nests and uncover the drawing. Vetřelec variant: find the word that doesn’t belong in each ship.' } },
+  { file: 'protiklady.html', players: '1–2', icon: '☯️', section: 'words', name: 'Protiklady', desc: {
+    it: 'Trova i contrari sparsi sul tavolo, fra le esche. Da solo o in due.',
+    cs: 'Najdi protiklady rozházené po stole mezi návnadami. Sám nebo ve dvou.',
+    uk: 'Знайди протилежності, розкидані по столу серед приманок. Сам або вдвох.',
+    en: 'Find the opposites scattered on the table among the decoys. Alone or with two players.' } },
+  { file: 'souboj-slov.html', players: '1–2', icon: '⚔️', section: 'words', name: 'Souboj slov', desc: {
+    it: 'In due o contro il computer: scopri per primo la tua parola.',
+    cs: 'Ve dvou nebo proti počítači: odkryj své slovo jako první.',
+    uk: 'Удвох або проти комп’ютера: відкрий своє слово першим.',
+    en: 'Two players or against the computer: be first to reveal your word.' } },
+  { file: 'slovni-ping-pong.html', players: '2', icon: '🏓', section: 'words', name: 'Slovní ping-pong', desc: {
+    it: 'In due: colpisci la parola scritta giusta, la pallina va sempre più veloce.',
+    cs: 'Ve dvou: odpal správně napsané slovo, míček letí čím dál rychleji.',
+    uk: 'Удвох: відбий правильно написане слово, м’ячик летить дедалі швидше.',
+    en: 'Two players: hit the correctly spelled word, the ball keeps getting faster.' } },
+  { file: 'co-je-to.html', icon: '❓', section: 'words', name: 'Co je to?', desc: {
+    it: 'Leggi la definizione ceca e trova la parola.',
+    cs: 'Přečti si definici a najdi slovo.',
+    uk: 'Прочитай чеське визначення й знайди слово.',
+    en: 'Read the Czech definition and find the word.' } },
+  { file: 'sedmikraska.html', icon: '🌼', section: 'words', name: 'Sedmikráska', players: '1–2', desc: {
+    it: 'Indovina la parola lettera per lettera prima che cadano i petali.',
+    cs: 'Hádej slovo písmeno po písmenu, než opadají lístky.',
+    uk: 'Вгадуй слово по літері, поки не опали пелюстки.',
+    en: 'Guess the word letter by letter before the petals fall.' } },
+  { file: 'krizovky.html', icon: '🧩', section: '', name: 'Křížovky a hádanky', desc: {
+    it: 'Cruciverba, rebus, indovinelli e rompicapi: 18 tipi, 2 livelli.',
+    cs: 'Křížovky, rébusy, hádanky a hlavolamy: 18 druhů, 2 úrovně.',
+    uk: 'Кросворди, ребуси, загадки й головоломки: 18 типів, 2 рівні.',
+    en: 'Crosswords, rebuses, riddles and puzzles: 18 types, 2 levels.' } },
+  { file: 'krizovky.html', typ: 'desetiboj', icon: '🏅', section: 'puzzles', name: 'Desetiboj', isNew: true, desc: {
+    it: 'Dieci enigmi diversi uno dopo l’altro, contro il tempo. Se il tempo finisce, hai perso.',
+    cs: 'Deset různých hádanek za sebou, na čas. Když dojde čas, prohráváš.',
+    uk: 'Десять різних загадок одна за одною, на час. Якщо час скінчиться, ти програв.',
+    en: 'Ten different puzzles in a row, against the clock. If time runs out, you lose.' } },
+  { file: 'krizovky.html', typ: 'krizovka', icon: '🧩', section: 'puzzles', name: 'Křížovka', desc: { it: 'Il cruciverba classico.', cs: 'Klasická křížovka.', uk: 'Класичний кросворд.', en: 'The classic crossword.' } },
+  { file: 'krizovky.html', typ: 'obrazkova', icon: '🎨', section: 'puzzles', name: 'Obrázková křížovka', desc: { it: 'Le figure stanno nella griglia, accanto alle parole.', cs: 'Obrázky jsou přímo v mřížce, vedle slov.', uk: 'Картинки стоять прямо в сітці, поруч зі словами.', en: 'The pictures sit in the grid, next to the words.' } },
+  { file: 'krizovky.html', typ: 'tajenka', icon: '🔐', section: 'puzzles', name: 'Křížovka s tajenkou', desc: { it: 'Le caselle colorate nascondono una parola.', cs: 'Barevná políčka skrývají slovo.', uk: 'Кольорові клітинки ховають слово.', en: 'The coloured squares hide a word.' } },
+  { file: 'krizovky.html', typ: 'zamenka', icon: '🔁', section: 'puzzles', name: 'Záměnka', desc: { it: 'Cambia una lettera: nasce un’altra parola.', cs: 'Změň jedno písmeno a vznikne jiné slovo.', uk: 'Зміни одну літеру, і вийде інше слово.', en: 'Change one letter: another word is born.' } },
+  { file: 'krizovky.html', typ: 'prisuvka', icon: '➕', section: 'puzzles', name: 'Přísuvka a odsuvka', desc: { it: 'Aggiungi o togli una lettera.', cs: 'Přidej nebo uber písmeno.', uk: 'Додай або забери літеру.', en: 'Add or remove a letter.' } },
+  { file: 'krizovky.html', typ: 'darvinka', icon: '🧬', section: 'puzzles', name: 'Darvinka', desc: { it: 'Una catena di parole, una lettera alla volta.', cs: 'Řetěz slov, vždy o jedno písmeno.', uk: 'Ланцюжок слів, щоразу одна літера.', en: 'A chain of words, one letter at a time.' } },
+  { file: 'krizovky.html', typ: 'presmycka', icon: '🌀', section: 'puzzles', name: 'Přesmyčka', desc: { it: 'Rimetti in ordine le lettere.', cs: 'Seřaď písmena správně.', uk: 'Розстав літери в правильному порядку.', en: 'Put the letters back in order.' } },
+  { file: 'krizovky.html', typ: 'carky', icon: '✒️', section: 'puzzles', name: 'Čárkovka a háčkovka', desc: { it: 'Basta un segno o una y per cambiare parola.', cs: 'Stačí háček, čárka nebo y a slovo je jiné.', uk: 'Досить знака або y, і слово змінюється.', en: 'A single accent or a y is enough to change the word.' } },
+  { file: 'krizovky.html', typ: 'rebus', icon: '🖼️', section: 'puzzles', name: 'Rébus', desc: { it: 'Dai un nome alle figure e togli le lettere.', cs: 'Pojmenuj obrázky a uber písmena.', uk: 'Назви картинки й забери літери.', en: 'Name the pictures and remove the letters.' } },
+  { file: 'krizovky.html', typ: 'klicovka', icon: '🔑', section: 'puzzles', name: 'Klíčovka', desc: { it: 'Le lettere delle figure formano una parola.', cs: 'Písmena z obrázků tvoří slovo.', uk: 'Літери з картинок складають слово.', en: 'The letters of the pictures form a word.' } },
+  { file: 'krizovky.html', typ: 'ciselka', icon: '#️⃣', section: 'puzzles', name: 'Číselka', desc: { it: 'Ogni numero è una lettera.', cs: 'Každé číslo je písmeno.', uk: 'Кожне число це літера.', en: 'Each number is a letter.' } },
+  { file: 'krizovky.html', typ: 'hadanka', icon: '🤔', section: 'puzzles', name: 'Hádanka', desc: { it: 'Indovinelli da risolvere lettera per lettera.', cs: 'Hádanky, které řešíš písmeno po písmenu.', uk: 'Загадки, які розв’язуєш літера за літерою.', en: 'Riddles to solve letter by letter.' } },
+  { file: 'krizovky.html', typ: 'vyskrtavka', icon: '🖍️', section: 'puzzles', name: 'Vyškrtávačka', desc: { it: 'Cancella le lettere doppie: resta una parola.', cs: 'Vyškrtej dvojice písmen: zbude slovo.', uk: 'Викресли подвійні літери: залишиться слово.', en: 'Cross out the double letters: a word is left.' } },
+  { file: 'krizovky.html', typ: 'skladacka', icon: '🧷', section: 'puzzles', name: 'Skládačka', desc: { it: 'Rimetti in ordine i pezzi di un proverbio.', cs: 'Slož přísloví z kousků.', uk: 'Склади прислів’я зі шматочків.', en: 'Put the pieces of a proverb back in order.' } },
+  { file: 'krizovky.html', typ: 'doplnovacka', icon: '📝', section: 'puzzles', name: 'Doplňovačka', desc: { it: 'Riempi le righe: in colonna esce la tajenka.', cs: 'Vyplň řádky: ve sloupci vyjde tajenka.', uk: 'Заповни рядки: у стовпці вийде таємне слово.', en: 'Fill in the rows: the column spells the hidden word.' } },
+  { file: 'krizovky.html', typ: 'skryvacka', icon: '🙈', section: 'puzzles', name: 'Skrývačka', desc: { it: 'Una parola nascosta fra le parole di una frase.', cs: 'Slovo schované mezi slovy věty.', uk: 'Слово, сховане між словами речення.', en: 'A word hidden between the words of a sentence.' } },
+  { file: 'krizovky.html', typ: 'uloha', icon: '➗', section: 'puzzles', name: 'Slovní úloha', desc: { it: 'Piccoli problemi con i numeri, in ceco.', cs: 'Malé slovní úlohy s čísly.', uk: 'Маленькі задачі з числами чеською.', en: 'Little number problems, in Czech.' } },
+  { file: 'cisla.html', icon: '✈️', section: 'grammar', name: 'Čísla na letišti', desc: {
+    it: 'All’aeroporto ognuno ha un numero sulla maglietta: ascolta l’annuncio e trova chi cercano.',
+    cs: 'Na letišti má každý číslo na tričku: poslouchej hlášení a najdi, koho hledají.',
+    uk: 'В аеропорту в кожного число на футболці: слухай оголошення й знайди, кого шукають.',
+    en: 'At the airport everyone has a number on their T-shirt: listen to the announcement and find who they are looking for.' } },
+  { file: 'kalendar.html', icon: '📅', section: 'grammar', name: 'Kalendář', desc: {
+    it: 'Giorni, mesi e date: v pondělí, v červenci, dvacátého třetího listopadu.',
+    cs: 'Dny, měsíce a data: v pondělí, v červenci, dvacátého třetího listopadu.',
+    uk: 'Дні, місяці й дати: v pondělí, v červenci, dvacátého třetího listopadu.',
+    en: 'Days, months and dates: v pondělí, v červenci, dvacátého třetího listopadu.' } },
+  { file: 'kde-kam.html', icon: '🧭', section: 'grammar', name: 'Kde? Kam? Odkud?', desc: {
+    it: 'Ve škole, do školy, ze školy: le preposizioni di luogo.',
+    cs: 'Ve škole, do školy, ze školy: předložky místa.',
+    uk: 'Ve škole, do školy, ze školy: прийменники місця.',
+    en: 'Ve škole, do školy, ze školy: prepositions of place.' } },
+  { file: 'ten-ta-to.html', icon: '🔗', section: 'grammar', name: 'Jaký? Jaká? Jaké?', desc: {
+    it: 'Cadono aggettivi e nomi: collega hezká con radost prima che la pila arrivi in alto.',
+    cs: 'Padají přídavná a podstatná jména: spoj hezká s radost, než hromada dosáhne nahoru.',
+    uk: 'Падають прикметники й іменники: з’єднай hezká з radost, поки купа не дійшла до верху.',
+    en: 'Adjectives and nouns fall: connect hezká with radost before the pile reaches the top.' } },
+  { file: 'sedm-padu.html', icon: '🧱', section: 'grammar', name: 'Sedm pádů', desc: {
+    it: 'Completa la frase con il caso giusto: 3 livelli.',
+    cs: 'Doplň do věty správný pád: 3 úrovně.',
+    uk: 'Доповни речення правильним відмінком: 3 рівні.',
+    en: 'Complete the sentence with the right case: 3 levels.' } },
+  { file: 'sklonovani.html', icon: '📋', section: 'grammar', name: 'Skloňování', desc: {
+    it: 'Declina una parola in tutti i casi, singolare e plurale.',
+    cs: 'Vyskloňuj slovo ve všech pádech, v jednotném i množném čísle.',
+    uk: 'Відміняй слово в усіх відмінках, в однині й множині.',
+    en: 'Decline a word in all cases, singular and plural.' } },
+  { file: 'zajmena.html', icon: '👤', section: 'grammar', name: 'Mě, mi, mně', desc: {
+    it: 'I pronomi nei casi: mě, mi, mně, se mnou, k němu, s ním.',
+    cs: 'Zájmena v pádech: mě, mi, mně, se mnou, k němu, s ním.',
+    uk: 'Займенники у відмінках: mě, mi, mně, se mnou, k němu, s ním.',
+    en: 'Pronouns in the cases: mě, mi, mně, se mnou, k němu, s ním.' } },
+  { file: 'casovani.html', icon: '⏱️', section: 'grammar', name: 'Časování', desc: {
+    it: 'Coniuga i verbi al presente, contro il tempo.',
+    cs: 'Časuj slovesa v přítomném čase na čas.',
+    uk: 'Дієвідмінюй дієслова в теперішньому часі на швидкість.',
+    en: 'Conjugate verbs in the present tense, against the clock.' } },
+  { file: 'minuly-cas.html', icon: '⏪', section: 'grammar', name: 'Minulý čas', desc: {
+    it: 'Il passato: byl jsem, byla jsem, byli jsme, e jsem al secondo posto.',
+    cs: 'Minulý čas: byl jsem, byla jsem, byli jsme.',
+    uk: 'Минулий час: byl jsem, byla jsem, byli jsme, і jsem на другому місці.',
+    en: 'The past tense: byl jsem, byla jsem, byli jsme, and jsem in second place.' } },
+  { file: 'vidove-pary.html', icon: '🃏', section: 'grammar', name: 'Vidové páry', desc: {
+    it: 'Abbina imperfettivo e perfettivo.',
+    cs: 'Spoj nedokonavé a dokonavé sloveso.',
+    uk: 'Поєднай дієслова недоконаного й доконаного виду.',
+    en: 'Match the imperfective and the perfective.' } },
+  { file: 'ypsilon.html', icon: '✍️', section: 'grammar', name: 'I, nebo Y?', desc: {
+    it: 'Il dettato ceco: i o y? Consonanti dure e molli, vyjmenovaná slova, desinenze.',
+    cs: 'Diktát: i, nebo y? Tvrdé a měkké souhlásky, vyjmenovaná slova, koncovky.',
+    uk: 'Чеський диктант: i чи y? Тверді й м’які приголосні, vyjmenovaná slova, закінчення.',
+    en: 'Czech spelling: i or y? Hard and soft consonants, vyjmenovaná slova, endings.' } },
+  { file: 'vid.html', icon: '⚖️', section: 'grammar', name: 'Vid ve větě', desc: {
+    it: 'Imperfettivo o perfettivo? Psal o napsal, nella frase giusta.',
+    cs: 'Nedokonavé, nebo dokonavé? Psal, nebo napsal?',
+    uk: 'Недоконаний чи доконаний? Psal чи napsal у реченні.',
+    en: 'Imperfective or perfective? Psal or napsal, in the right sentence.' } },
+  { file: 'slovosled.html', icon: '🔀', section: 'grammar', name: 'Slovosled', desc: {
+    it: 'Rimetti in ordine la frase: se, si, jsem.',
+    cs: 'Seřaď slova ve větě: se, si, jsem.',
+    uk: 'Розстав слова в реченні: se, si, jsem.',
+    en: 'Put the sentence back in order: se, si, jsem.' } },
+  { file: 'hodiny.html', icon: '🕰️', section: 'life', name: 'Kolik je hodin?', desc: {
+    it: 'Leggi l’orologio e di’ l’ora in ceco: půl, čtvrt, za pět minut.',
+    cs: 'Čti z hodin a řekni čas česky: půl, čtvrt, za pět minut.',
+    uk: 'Читай час на годиннику й кажи його чеською: půl, čtvrt, za pět minut.',
+    en: 'Read the clock and say the time in Czech: půl, čtvrt, za pět minut.' } },
+  { file: 'poslech.html', icon: '👂', section: 'life', name: 'Poslech', desc: {
+    it: 'Ascolta parole, numeri e frasi in ceco e scegli quello che hai sentito.',
+    cs: 'Poslouchej česká slova, čísla a věty a vyber, co jsi slyšel.',
+    uk: 'Слухай чеські слова, числа й речення та вибирай почуте.',
+    en: 'Listen to Czech words, numbers and sentences and choose what you heard.' } },
+  { file: 'kviz.html', icon: '🇨🇿', section: 'life', name: 'Kvíz o Česku', desc: {
+    it: 'Geografia, storia, tradizioni e persone famose: risposte in ceco.',
+    cs: 'Zeměpis, dějiny, tradice a slavní lidé.',
+    uk: 'Географія, історія, традиції й відомі люди: відповіді чеською.',
+    en: 'Geography, history, traditions and famous people: answers in Czech.' } },
+  { file: 'prislovi.html', icon: '🦉', section: 'life', name: 'Přísloví', desc: {
+    it: 'Completa i proverbi cechi e scopri che cosa vogliono dire.',
+    cs: 'Doplň česká přísloví.',
+    uk: 'Доповни чеські прислів’я й дізнайся, що вони означають.',
+    en: 'Complete Czech proverbs and find out what they mean.' } },
+  { file: 'cteni.html', icon: '📖', section: 'life', name: 'Čtení', desc: {
+    it: 'Leggi racconti veri dei fratelli Čapek: tocca una frase e la traduci.',
+    cs: 'Čti bratry Čapky s překladem vět.',
+    uk: 'Читай братів Чапеків: торкнися речення й побач переклад.',
+    en: 'Read real stories by the Čapek brothers: tap a sentence to translate it.' } },
+  { file: 'rozumeni.html', icon: '🧠', section: 'life', name: 'Rozumění', desc: {
+    it: 'Leggi un brano a tempo e rispondi a 3 domande.',
+    cs: 'Přečti si text na čas a odpověz na 3 otázky.',
+    uk: 'Прочитай текст на час і дай відповідь на 3 запитання.',
+    en: 'Read a passage against the clock and answer 3 questions.' } },
+  { file: 'rodina.html', icon: '👨‍👩‍👧', section: 'life', name: 'Rodina Novákových', desc: {
+    it: 'Videogioco a pixel: giochi il papà nelle fattorie, la mamma in negozio, la figlia a scuola e la nonna dal dottore e a carte.',
+    cs: 'Pixelová hra: táta na farmách, máma v obchodě, dcera ve škole a babička u doktora a u karet.',
+    uk: 'Піксельна гра: тато на фермах, мама в крамниці, донька в школі, а бабуся в лікаря й за картами.',
+    en: 'Pixel game: dad on the farms, mum in the shop, the daughter at school and grandma at the doctor’s and playing cards.' } },
+  { file: 'den-v-praze.html', icon: '🏰', section: 'life', name: 'Den v Praze', desc: {
+    it: 'Una giornata a Praga, dal livello A1 al C1.',
+    cs: 'Den v Praze, od úrovně A1 do C1.',
+    uk: 'День у Празі, від рівня A1 до C1.',
+    en: 'A day in Prague, from level A1 to C1.' } }
+];
+
+/* Punti nel menu. I numeri e le regole stanno in shared/punti.js. */
+const PUI = {
+  it: { skins: { mare: 'Mare', tramonto: 'Tramonto', oro: 'Oro' }, from: c => `da ${c}`, challenge: 'Sfida del giorno', chHow: 'a Difficile, punti doppi', chDone: 'fatta oggi ✓', chLocked: 'La sfida del giorno si sblocca con il titolo B1.', profile: 'Il tuo profilo', points: 'punti', games: 'partite', perfect: 'perfette', streak: 'giorni di fila', levels: 'Titoli', perGame: 'I giochi', badges: 'Traguardi', notYet: 'non ancora giocato', unlocks: 'Sblocca', open: 'Tocca per il profilo' },
+  cs: { skins: { mare: 'Moře', tramonto: 'Západ slunce', oro: 'Zlato' }, from: c => `od ${c}`, challenge: 'Výzva dne', chHow: 'na Těžké, dvojnásobné body', chDone: 'dnes splněno ✓', chLocked: 'Výzva dne se odemkne s titulem B1.', profile: 'Tvůj profil', points: 'bodů', games: 'her', perfect: 'bez chyby', streak: 'dní v kuse', levels: 'Tituly', perGame: 'Hry', badges: 'Odznaky', notYet: 'zatím nehráno', unlocks: 'Odemkne', open: 'Klepni pro profil' },
+  uk: { skins: { mare: 'Море', tramonto: 'Захід сонця', oro: 'Золото' }, from: c => `від ${c}`, challenge: 'Виклик дня', chHow: 'на «Складно», подвійні бали', chDone: 'сьогодні виконано ✓', chLocked: 'Виклик дня відкриється з титулом B1.', profile: 'Твій профіль', points: 'балів', games: 'ігор', perfect: 'без помилок', streak: 'днів поспіль', levels: 'Титули', perGame: 'Ігри', badges: 'Досягнення', notYet: 'ще не грав', unlocks: 'Відкриває', open: 'Торкнись для профілю' },
+  en: { skins: { mare: 'Sea', tramonto: 'Sunset', oro: 'Gold' }, from: c => `from ${c}`, challenge: 'Daily challenge', chHow: 'on Hard, double points', chDone: 'done today ✓', chLocked: 'The daily challenge unlocks with the B1 title.', profile: 'Your profile', points: 'points', games: 'games', perfect: 'perfect', streak: 'days in a row', levels: 'Titles', perGame: 'Games', badges: 'Badges', notYet: 'not played yet', unlocks: 'Unlocks', open: 'Tap for your profile' }
+};
+const pu = () => PUI[lang] || PUI.it;
+const LV_ICO = ['🧳', '🏨', '🏡', '🚋', '🦁', '👑'];
+const MEDAL = ['', '', '🥉', '🥈', '🥇', '👑'];
+const idOf = g => g.file.replace('.html', '');
+const twoLines = ([cs, tr]) => (tr ? `${cs} · ${tr}` : cs);
+
+function renderRank() {
+  const s = Punti.stato();
+  const k = Punti.livelloDi(s.tot);
+  const bar = $('rankbar');
+  bar.textContent = '';
+  const main = el('span', 'rk-main');
+  const [cs, tr] = Punti.nomeLivello(k);
+  main.append(el('b', '', cs), tr ? el('small', '', ` · ${tr}`) : '', Punti.barra(s.tot, Punti.LIVELLI.map(l => l.at)));
+  bar.append(el('span', 'rk-ico', LV_ICO[k]), main, el('span', 'rk-pts', Punti.fmt(s.tot)));
+  bar.setAttribute('aria-label', `${cs}, ${Punti.testi().pts(s.tot)}. ${pu().open}`);
+
+  const sf = $('sfida');
+  const id = Punti.sfidaDelGiorno();
+  const g = GAMES.find(x => idOf(x) === id && !x.typ);
+  const open = Punti.sbloccato('sfida', s);
+  /* Finché la sfida è chiusa non si mostra niente. */
+  sf.hidden = !g || !open;
+  if (sf.hidden) return;
+  const done = s.sfidaFatta === Punti.oggi();
+  sf.textContent = '';
+  sf.classList.toggle('done', done);
+  sf.href = `${g.file}?lang=${lang}`;
+  const txt = el('span');
+  txt.append(el('b', '', `${pu().challenge}: ${g.icon} ${g.name}`), el('br'), done ? pu().chDone : pu().chHow);
+  sf.append(el('span', 'rk-ico', '⭐'), txt);
+}
+
+function decorateCard(a, g, s) {
+  const st = s.giochi[idOf(g)];
+  if (!st || !st.n) return;
+  const k = Punti.gradoDi(st.p);
+  if (MEDAL[k]) {
+    const m = el('span', 'medal', MEDAL[k]);
+    m.setAttribute('aria-hidden', 'true');
+    a.append(m);
+  }
+  a.append(el('span', 'grank', `${Punti.nomeGrado(idOf(g), k)[0]} · ${Punti.fmt(st.p)}`));
+  const tr = Punti.tratto(st.p, Punti.GRADI);
+  const bar = el('span', 'gbar');
+  const fill = el('i');
+  fill.style.width = tr ? `${Math.max(3, tr[0] / tr[1] * 100)}%` : '100%';
+  bar.append(fill);
+  a.append(bar);
+}
+
+function openProfile() {
+  const s = Punti.stato();
+  const t = pu();
+  const d = $('profil');
+  d.textContent = '';
+  const x = el('button', 'pf-close', '×');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'OK');
+  x.addEventListener('click', () => d.close());
+  const k = Punti.livelloDi(s.tot);
+  const head = el('div', 'pf-head');
+  const hm = el('div');
+  hm.append(el('b', '', twoLines(Punti.nomeLivello(k))), Punti.barra(s.tot, Punti.LIVELLI.map(l => l.at)));
+  hm.style.flex = '1';
+  head.append(el('span', 'rk-ico', LV_ICO[k]), hm);
+  const nums = el('div', 'pf-nums');
+  for (const [v, l] of [[s.tot, t.points], [s.n, t.games], [s.perf, t.perfect], [s.giorni.fila, t.streak]]) {
+    const c = el('div');
+    c.append(el('b', '', Punti.fmt(v)), el('small', '', l));
+    nums.append(c);
+  }
+  d.append(x, head, nums);
+
+  d.append(el('h3', '', t.levels));
+  const steps = el('div', 'pf-steps');
+  Punti.LIVELLI.forEach((l, i) => {
+    const r = el('div', 'pf-step' + (i > k ? ' off' : '') + (i === k ? ' now' : ''));
+    const un = Object.entries(Punti.SBLOCCHI).filter(([, at]) => at === i).map(([c]) => Punti.SBLOCCO_NOMI[c][lang] || Punti.SBLOCCO_NOMI[c].it);
+    r.append(el('span', '', `${LV_ICO[i]} ${twoLines(Punti.nomeLivello(i))}${un.length ? ` — ${t.unlocks}: ${un.join(', ')}` : ''}`), el('b', '', Punti.fmt(l.at)));
+    steps.append(r);
+  });
+  d.append(steps);
+
+  d.append(el('h3', '', t.perGame));
+  const list = GAMES.filter(g => idOf(g) !== 'cteni' && !g.typ)
+    .map(g => [g, s.giochi[idOf(g)] || { p: 0, n: 0 }])
+    .sort((a, b) => b[1].p - a[1].p);
+  for (const [g, st] of list) {
+    const row = el('div', 'pf-game');
+    const kk = Punti.gradoDi(st.p);
+    const name = el('span');
+    name.className = 'pf-name';
+    name.append(el('b', '', g.name), el('small', '', st.n ? twoLines(Punti.nomeGrado(idOf(g), kk)) : t.notYet));
+    const pts = el('span', 'pf-pts');
+    pts.append(el('b', '', Punti.fmt(st.p)), el('small', '', `${st.n} ${t.games}`));
+    row.append(el('span', 'pf-ico', MEDAL[kk] || g.icon), name, pts, Punti.barra(st.p, Punti.GRADI));
+    d.append(row);
+  }
+
+  d.append(el('h3', '', t.badges));
+  const bx = el('div', 'pf-badges');
+  for (const o of Punti.ODZNAKY) {
+    const b = el('div', 'pf-badge' + (s.odznaky[o.id] ? '' : ' off'));
+    b.append(el('span', '', o.ico), el('b', '', o.cs));
+    if (lang !== 'cs') b.append(el('br'), o[lang] || o.it);
+    bx.append(b);
+  }
+  d.append(bx);
+  d.showModal();
+  d.scrollTop = 0;
+}
+$('rankbar').addEventListener('click', openProfile);
+$('profil').addEventListener('click', e => { if (e.target === $('profil')) $('profil').close(); });
+
+/* La prima volta: i punti delle partite di prima. */
+(() => {
+  const s = Punti.stato();
+  if (!s.benvenuto) return;
+  const n = s.benvenuto;
+  s.benvenuto = 0;
+  try { localStorage.setItem('cestina.punti', JSON.stringify(s)); } catch (e) { /* niente */ }
+  setTimeout(() => {
+    const box = el('div', 'pt-toast');
+    box.append(el('div', 'pt-plus', '🎁'), el('div', '', Punti.testi().welcome(n)));
+    box.addEventListener('click', () => box.remove());
+    document.body.append(box);
+    requestAnimationFrame(() => box.classList.add('in'));
+    setTimeout(() => box.remove(), 9000);
+  }, 600);
+})();
+
+function onLang() {
+  const t = UI[lang];
+  renderPrefs();
+  renderBackup();
+  renderRank();
+  document.title = t.title;
+  $('title').textContent = t.title;
+  $('subtitle').textContent = t.subtitle;
+  renderSections();
+}
+
+/* Il menu: quattro quadrati, uno per sezione; toccandone uno si vedono i suoi giochi.
+   La sezione aperta sta nell'indirizzo (#words) e nella sessione, così dal gioco si torna lì. */
+const SEC_ICON = { words: '🔤', grammar: '📚', puzzles: '🧩', life: '🏙️' };
+const openSec = () => {
+  const h = location.hash.slice(1);
+  return h in UI.it.sections ? h : '';
+};
+function rememberSec(key) {
+  try {
+    if (key) sessionStorage.setItem('cestina.sez', key);
+    else sessionStorage.removeItem('cestina.sez');
+  } catch (e) { /* niente */ }
+}
+function renderSections() {
+  const t = UI[lang];
+  const ps = Punti.stato();
+  const box = $('sections');
+  box.textContent = '';
+  const key = openSec();
+  rememberSec(key);
+  /* Il livello e la sfida stanno solo nella pagina dei quadrati. */
+  $('rankbar').hidden = Boolean(key);
+  if (key) $('sfida').hidden = true;
+  else renderRank();
+  if (!key) {
+    const grid = el('div', 'grid secs');
+    for (const [k, label] of Object.entries(t.sections)) {
+      const a = el('a', 'game sec');
+      a.href = `#${k}`;
+      const icon = el('span', 'gicon', SEC_ICON[k]);
+      icon.setAttribute('aria-hidden', 'true');
+      a.append(icon, el('b', '', label), el('span', 'gdesc', t.count(GAMES.filter(x => x.section === k).length)));
+      grid.append(a);
+    }
+    box.append(grid);
+    return;
+  }
+  const back = el('a', 'secback', t.back);
+  back.href = '#';
+  back.addEventListener('click', e => {
+    e.preventDefault();
+    history.pushState(null, '', location.pathname + location.search);
+    renderSections();
+    scrollTo(0, 0);
+  });
+  const h = el('h2', 'sectitle', `${SEC_ICON[key]} ${t.sections[key]}`);
+  box.append(back, h);
+  {
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (const g of GAMES.filter(x => x.section === key)) {
+      const a = document.createElement('a');
+      a.className = 'game';
+      a.href = `${g.file}?${g.typ ? `typ=${g.typ}&` : ''}lang=${lang}`;
+      const icon = el('span', 'gicon', g.icon);
+      icon.setAttribute('aria-hidden', 'true');
+      const p = g.players || '1';
+      a.append(el('span', 'players', `${p === '1' ? '👤' : '👥'} ${t.players(p)}`), icon, el('b', '', g.name), el('span', 'gdesc', g.desc[lang]));
+      if (g.isNew) a.append(el('span', 'newtag', t.isNew));
+      if (!g.typ) decorateCard(a, g, ps);
+      grid.append(a);
+    }
+    box.append(grid);
+  }
+}
+addEventListener('hashchange', () => { renderSections(); scrollTo(0, 0); });
+addEventListener('popstate', () => renderSections());
+
+/* Colori dell'anteprima di ogni tema. */
+const SWATCH = {
+  caramelle: ['#ff4f9a', '#7b4dff', '#ffc62b'],
+  classico: ['#f4efe6', '#23252b', '#b3364a'],
+  verde: ['#d5ecd8', '#2c6a45', '#7fb24a'],
+  pastello: ['#fbd9e6', '#c2a8ee', '#a6e0cf'],
+  ufficiale: ['#ffffff', '#0d3b8c', '#c0152f'],
+  mare: ['#e6f6fb', '#0b84a5', '#ffd23f'],
+  tramonto: ['#fff0e6', '#e2533d', '#a03cc8'],
+  oro: ['#fbf5e4', '#b8860b', '#b3261e']
+};
+const skinLocked = name => name in Punti.SBLOCCHI && !Punti.sbloccato(name);
+function renderPrefs() {
+  const t = UI[lang];
+  $('prefsTitle').textContent = `⚙️ ${t.theme} · ${t.sound}`;
+  $('skins').setAttribute('aria-label', t.theme);
+  for (const b of $('skins').children) {
+    const name = b.dataset.skin;
+    const locked = skinLocked(name);
+    b.setAttribute('aria-pressed', String(name === skin));
+    b.classList.toggle('locked', locked);
+    b.setAttribute('aria-disabled', String(locked));
+    b.lastChild.textContent = t.skins[name] || pu().skins[name];
+    if (locked) b.lastChild.textContent += ` (${pu().from(Punti.LIVELLI[Punti.SBLOCCHI[name]].code)})`;
+  }
+  $('soundToggle').textContent = `${soundOn ? '🔊' : '🔇'} ${t.sound}`;
+  $('soundToggle').setAttribute('aria-pressed', String(soundOn));
+}
+for (const name of SKINS) {
+  const b = el('button', 'skin');
+  b.type = 'button';
+  b.dataset.skin = name;
+  const dots = el('span');
+  for (const c of SWATCH[name]) {
+    const dot = el('i');
+    dot.style.background = c;
+    dots.append(dot);
+  }
+  b.append(dots, el('b'));
+  b.addEventListener('click', () => {
+    if (skinLocked(name)) {
+      sfx.bad();
+      return;
+    }
+    setSkin(name);
+    renderPrefs();
+    b.blur();
+  });
+  $('skins').append(b);
+}
+$('soundToggle').addEventListener('click', () => {
+  setSound(!soundOn);
+  renderPrefs();
+  $('soundToggle').blur();
+  sfx.good();
+});
+
+/* I miei dati: tutti i punti, i record e le impostazioni stanno nel browser.
+   "Salva" li scarica in un file, "Ripristina" li ricarica (anche su un altro telefono o un altro indirizzo). */
+const BK_APP = 'giochi-di-ceco';
+function renderBackup() {
+  const t = UI[lang].bk;
+  $('bkLabel').textContent = t.label;
+  $('bkSave').textContent = t.save;
+  $('bkLoad').textContent = t.load;
+  $('bkYes').textContent = t.yes;
+  $('bkNo').textContent = t.no;
+  $('bkMsg').textContent = '';
+  $('infoBtn').textContent = UI[lang].info.link;
+}
+/* Informazioni e crediti: fonti, licenze, privacy. */
+$('infoBtn').addEventListener('click', () => {
+  const t = UI[lang].info;
+  const d = $('info');
+  d.textContent = '';
+  const x = el('button', 'pf-close', '×');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'OK');
+  x.addEventListener('click', () => d.close());
+  const ul = el('ul');
+  for (const line of t.lines) ul.append(el('li', '', line));
+  const lic = el('li');
+  for (const [i, f] of ['baloo2', 'nunito'].entries()) {
+    const a = el('a', '', `OFL ${f === 'baloo2' ? 'Baloo 2' : 'Nunito'}`);
+    a.href = `shared/fonts/OFL-${f}.txt`;
+    a.target = '_blank';
+    lic.append(i ? ' · ' : '', a);
+  }
+  ul.append(lic);
+  d.append(x, el('h3', '', t.title), ul);
+  d.showModal();
+});
+$('info').addEventListener('click', e => { if (e.target === $('info')) $('info').close(); });
+const bkSay = text => { $('bkMsg').textContent = text; };
+$('bkSave').addEventListener('click', () => {
+  const data = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (BK_KEY.test(k) && k !== 'cestina.bkdone') data[k] = localStorage.getItem(k);
+    }
+  } catch (e) { /* browser senza salvataggi: file vuoto */ }
+  const day = new Date().toISOString().slice(0, 10);
+  const blob = new Blob([JSON.stringify({ app: BK_APP, v: 1, date: day, data })], { type: 'application/json' });
+  const a = el('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${BK_APP}-${day}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  bkSay(UI[lang].bk.saved);
+});
+let bkPending = null;
+
+/* Il file può venire da chiunque: si accetta solo se sembra davvero un nostro salvataggio,
+   altrimenti si rifiuta tutto e non si tocca niente.
+   - chiavi solo del tipo "gioco.nome" (lettere, cifre, . _ -);
+   - lingua, tema e suoni solo fra i valori previsti;
+   - tutto il resto deve essere JSON valido: numeri, testi corti, liste e oggetti poco profondi;
+   - nessun testo con < > o "javascript:", nessuna chiave __proto__/constructor/prototype.
+   I giochi mostrano i dati salvati solo come testo (textContent), mai come HTML: questi controlli sono una sicurezza in più. */
+const BK_MAX_FILE = 2e6;
+const BK_KEY = /^[a-z]{2,20}\.[A-Za-z0-9_.-]{1,60}$/;
+const BK_BAD_TEXT = /[<>]|javascript:/i;
+const BK_BAD_KEY = new Set(['__proto__', 'constructor', 'prototype']);
+const BK_RAW = {
+  'cestina.lang': v => LANGS.some(x => x[0] === v),
+  'cestina.aspetto': v => SKINS.includes(v),
+  'cestina.sound': v => v === 'on' || v === 'off'
+};
+function bkSafe(v, depth) {
+  if (depth > 12) return false;
+  if (v === null || typeof v === 'boolean') return true;
+  if (typeof v === 'number') return Number.isFinite(v);
+  if (typeof v === 'string') return v.length <= 500 && !BK_BAD_TEXT.test(v);
+  if (Array.isArray(v)) return v.length <= 5000 && v.every(x => bkSafe(x, depth + 1));
+  if (typeof v === 'object') {
+    const keys = Object.keys(v);
+    return keys.length <= 5000 && keys.every(k => k.length <= 100 && !BK_BAD_KEY.has(k) && !BK_BAD_TEXT.test(k) && bkSafe(v[k], depth + 1));
+  }
+  return false;
+}
+function bkCheck(o) {
+  if (!o || typeof o !== 'object' || o.app !== BK_APP || o.v !== 1) throw new Error('non è nostro');
+  const d = o.data;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('niente dati');
+  const keys = Object.keys(d);
+  if (keys.length > 2000) throw new Error('troppe chiavi');
+  const out = {};
+  for (const k of keys) {
+    const v = d[k];
+    if (!BK_KEY.test(k) || typeof v !== 'string' || v.length > 200000) throw new Error('chiave: ' + k);
+    if (k in BK_RAW) {
+      if (!BK_RAW[k](v)) throw new Error('valore: ' + k);
+    } else if (!bkSafe(JSON.parse(v), 0)) throw new Error('valore: ' + k);
+    out[k] = v;
+  }
+  return out;
+}
+$('bkLoad').addEventListener('click', () => { $('bkFile').value = ''; $('bkFile').click(); });
+$('bkFile').addEventListener('change', async () => {
+  const f = $('bkFile').files[0];
+  if (!f) return;
+  try {
+    if (f.size > BK_MAX_FILE) throw new Error('troppo grande');
+    bkPending = bkCheck(JSON.parse(await f.text()));
+  } catch (e) {
+    bkSay(UI[lang].bk.bad);
+    sfx.bad();
+    return;
+  }
+  $('bkAskText').textContent = UI[lang].bk.ask;
+  $('bkAsk').showModal();
+});
+$('bkNo').addEventListener('click', () => { bkPending = null; $('bkAsk').close(); });
+$('bkYes').addEventListener('click', () => {
+  $('bkAsk').close();
+  if (!bkPending) return;
+  try {
+    localStorage.clear();
+    for (const [k, v] of Object.entries(bkPending)) localStorage.setItem(k, v);
+    sessionStorage.setItem('cestina.bkdone', '1');
+  } catch (e) { /* niente */ }
+  location.reload();
+});
+buildLangs();
+applyLang();
+try {
+  if (sessionStorage.getItem('cestina.bkdone')) {
+    sessionStorage.removeItem('cestina.bkdone');
+    bkSay(UI[lang].bk.done);
+  }
+} catch (e) { /* niente */ }
+</script>
+</body>
+</html>

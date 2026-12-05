@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="it" data-game="hnizda">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Hnízda</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  /* I colori dei nidi trovati, nell'ordine in cui li trovi. Testo scuro anche nel tema scuro. */
+  --n1: #9fd8cc;
+  --n2: #e6cfa4;
+  --n3: #f2ae96;
+  --n4: #ecaccb;
+  --n5: #b9c7e8;
+  --n-ink: #1f1d24;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --n1: #84c4b7;
+    --n2: #d1b886;
+    --n3: #e0957b;
+    --n4: #d993b6;
+    --n5: #9fb0d8;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 600px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; }
+header { display: flex; align-items: center; gap: 8px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+#playView { justify-content: flex-start; gap: 10px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+.lead { margin: 0; }
+.rules { margin: 0; padding-left: 20px; }
+.rules li + li { margin-top: 4px; }
+.note[hidden], .end[hidden], .bar[hidden], .picname[hidden], .nests[hidden], .intro[hidden], .stage[hidden], .sky[hidden] { display: none; }
+.intro { display: flex; flex-direction: column; gap: 12px; }
+
+/* Vetřelec: il cielo con le astronavi. Il cielo è sempre notte, con qualsiasi tema. */
+.sky {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 26px;
+  padding: 26px 12px 22px; border-radius: 22px; color: #fff;
+  background-color: #0b1240;
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / .95) 1px, transparent 1.6px),
+    radial-gradient(circle, rgb(255 255 255 / .55) 1px, transparent 1.6px),
+    radial-gradient(circle, rgb(255 236 170 / .8) 1.2px, transparent 1.8px),
+    linear-gradient(180deg, #0b1240 0%, #22195a 55%, #4a2a78 100%);
+  background-size: 53px 61px, 97px 83px, 151px 137px, auto;
+  background-position: 0 0, 27px 41px, 70px 15px, 0 0;
+}
+.sky::before {
+  content: ''; position: absolute; width: 96px; height: 96px; right: -26px; top: -26px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe3a3, #f29a4a 55%, #c0552a);
+  box-shadow: 0 0 40px rgb(255 170 90 / .45);
+}
+.sky::after {
+  content: ''; position: absolute; width: 34px; height: 34px; left: 14px; bottom: 16px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d8f3ff, #7fb6e8 60%, #4a6fb3); opacity: .8;
+}
+.ship {
+  --s1: #ff8ac0; --s2: #ff4f9a; --s3: #c21d63;
+  position: relative; z-index: 1; align-self: flex-start; max-width: 94%;
+  animation: bob 3.4s ease-in-out infinite;
+}
+.ship:nth-child(even) { align-self: flex-end; animation-delay: -1.7s; }
+.ship:nth-child(3n) { animation-duration: 4s; }
+.ship.k1 { --s1: #8fd0ff; --s2: #2f9bff; --s3: #1a63c4; }
+.ship.k2 { --s1: #ffe17a; --s2: #ffb51f; --s3: #c9800a; }
+.ship.k3 { --s1: #9df08a; --s2: #3cc251; --s3: #1d7f2e; }
+.ship.k4 { --s1: #d2a8ff; --s2: #8b5cff; --s3: #5a2fc4; }
+.ship .dome {
+  width: 78px; height: 34px; margin: 0 auto -8px; border-radius: 78px 78px 0 0;
+  border: 2px solid rgb(255 255 255 / .7); border-bottom: 0;
+  background: radial-gradient(circle at 35% 45%, rgb(255 255 255 / .95) 0 5px, rgb(170 235 255 / .6) 12px, rgb(80 170 230 / .35));
+}
+.ship .hull {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 14px 18px;
+  border-radius: 44px; background: linear-gradient(180deg, var(--s1), var(--s2));
+  box-shadow: inset 0 -5px 0 rgb(0 0 0 / .16), 0 6px 0 var(--s3), 0 12px 26px rgb(0 0 0 / .4);
+}
+.ship .lights { display: flex; justify-content: center; gap: 16px; margin-top: 10px; }
+.ship .lights i { width: 8px; height: 8px; border-radius: 50%; background: #ffe66b; box-shadow: 0 0 8px #ffe66b; animation: blink 1.1s ease-in-out infinite alternate; }
+.ship .lights i:nth-child(2n) { animation-delay: -.55s; }
+.sw {
+  margin: 0; min-height: 0; padding: 7px 12px; border: 0; border-radius: 999px;
+  background: #fff; color: #2a1b5e; box-shadow: 0 2px 0 rgb(0 0 0 / .22);
+  font: 700 1rem/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer;
+}
+.sw:hover { background: #fff6d6; }
+.sw:disabled { cursor: default; }
+.sw small { display: block; font-weight: 400; font-size: .72em; color: #6b5a8c; }
+.sw.no { background: rgb(255 255 255 / .35); color: rgb(255 255 255 / .85); box-shadow: none; text-decoration: line-through; text-decoration-color: #ff3b5c; text-decoration-thickness: 2px; }
+.sw.no small { color: inherit; }
+.sw.alien { background: #ff8a9a; color: #4a0d17; }
+.sw.alien::before { content: '👽 '; }
+.sw.shake { animation: wob .35s; }
+@keyframes wob { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.ship.done .hull { opacity: .85; }
+.tag {
+  margin: 10px auto 0; max-width: 100%; width: fit-content; padding: 6px 12px; border-radius: 14px; text-align: center;
+  background: rgb(255 255 255 / .94); color: #2a1b5e; animation: rise .35s ease;
+}
+.tag h3 { margin: 0; font: 800 .95rem/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .04em; }
+.tag h3 small { font-weight: 400; letter-spacing: 0; color: #6b5a8c; }
+.tag p { margin: 2px 0 0; font-size: .86rem; }
+.tag p small { color: #6b5a8c; }
+.ship.lost .tag { background: #ffd9de; }
+/* Il vetřelec buttato fuori dall'astronave. */
+.fly { position: fixed; z-index: 50; pointer-events: none; font: 700 1rem system-ui, sans-serif; color: #fff; animation: fly 1s ease-in forwards; }
+@keyframes fly { to { transform: translate(60px, -160px) rotate(40deg) scale(.6); opacity: 0; } }
+@keyframes bob { 50% { transform: translateY(-7px); } }
+@keyframes blink { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .ship, .ship .lights i, .fly, .sw.shake { animation: none; }
+}
+
+/* Le figure scoperte, nella pagina iniziale. */
+.album h3 { margin: 0 0 6px; font-size: .9rem; font-weight: 600; color: var(--muted); }
+.album div { display: flex; flex-wrap: wrap; gap: 6px; }
+.album svg { width: 44px; height: 44px; }
+.album svg.locked { filter: grayscale(1) contrast(0); opacity: .35; }
+
+/* I nidi da trovare: si vede solo quante uova hanno. */
+.nests { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 30px; }
+.nest {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--panel);
+  transition: border-color .15s, box-shadow .15s;
+}
+.nest i { width: 9px; height: 12px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; border: 1.5px solid var(--muted); }
+.nest.can { border-color: var(--btn); box-shadow: 0 0 0 2px color-mix(in srgb, var(--btn) 22%, transparent); }
+.nest.done { border-color: transparent; }
+.nest.done i { background: var(--n-ink); border-color: var(--n-ink); opacity: .5; }
+.nest.late i { border-style: dashed; }
+
+/* La figura: sotto il disegno, sopra le tessere con le parole. */
+.stage { position: relative; width: 100%; max-width: 440px; margin: 0 auto; aspect-ratio: 1; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.stage .pic, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage:not(.ready) .pic { visibility: hidden; }
+.stage canvas { filter: drop-shadow(0 2px 5px rgb(0 0 0 / .14)); }
+.word {
+  position: absolute; transform: translate(-50%, -50%); margin: 0; padding: 2px 3px; min-height: 0;
+  border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--ink);
+  font: 700 var(--fs, 14px)/1.05 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: .01em; white-space: nowrap; cursor: pointer;
+  transition: opacity .35s, color .15s;
+}
+.word:hover { background: none; }
+.word:active:not(:disabled) { transform: translate(-50%, -50%); }
+.word[aria-pressed="true"] { color: var(--btn-ink); }
+.word.cuckoo { color: var(--accent); }
+.word small { display: block; font-weight: 400; font-size: .72em; color: var(--muted); }
+.word.gone { opacity: 0; pointer-events: none; }
+.word.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translate(calc(-50% - 5px), -50%); } 75% { transform: translate(calc(-50% + 5px), -50%); } }
+.picname { margin: 0; text-align: center; font: 700 1.05rem/1.2 var(--serif); }
+.picname small { font: 400 .9rem system-ui, sans-serif; color: var(--muted); }
+
+.lives { display: flex; justify-content: center; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
+.lives i { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+.lives i.gone { background: var(--line); }
+.bar { display: flex; gap: 8px; justify-content: center; }
+.bar button { flex: 1 1 0; min-width: 0; padding: 11px 10px; }
+.note {
+  background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--accent);
+  border-radius: 12px; padding: 8px 12px; text-align: center;
+}
+.note.ok { border-left-color: var(--n1); }
+.end { display: flex; flex-direction: column; gap: 10px; }
+.end p { margin: 0; text-align: center; color: var(--muted); }
+
+/* Nidi trovati. */
+.solved { display: flex; flex-direction: column; gap: 6px; }
+.row { border-radius: 14px; padding: 8px 10px; color: var(--n-ink); text-align: center; animation: rise .35s ease; }
+.row.late { background: var(--panel); color: var(--ink); border: 1px dashed var(--muted); }
+.row.late small, .row.cuckoos small { color: var(--muted); opacity: 1; }
+.row.cuckoos { background: var(--panel); color: var(--ink); border: 1px dashed var(--accent); }
+@keyframes rise { 0% { transform: scale(.94); opacity: .3; } 100% { transform: none; opacity: 1; } }
+.row h3 { margin: 0; font: 700 1rem/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .04em; }
+.row h3 small { display: block; font-weight: 400; font-size: .78rem; letter-spacing: 0; opacity: .8; }
+.row ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; }
+.row li { font-size: .9rem; font-weight: 600; }
+.row li small { font-weight: 400; opacity: .78; margin-left: 3px; }
+.row mark { background: rgb(255 255 255 / .55); color: inherit; border-radius: 4px; padding: 0 1px; }
+.c0 { background: var(--n1); }
+.c1 { background: var(--n2); }
+.c2 { background: var(--n3); }
+.c3 { background: var(--n4); }
+.c4 { background: var(--n5); }
+@media (prefers-reduced-motion: reduce) {
+  .row, .word.shake { animation: none; }
+  .word { transition: none; }
+}
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
+    <h1>Hnízda</h1>
+    <button type="button" class="icon" id="soundBtn" data-ta aria-label="Suoni">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <div class="intro" id="introN">
+      <h2 data-t>Trova i nidi nascosti</h2>
+      <ul class="rules">
+        <li data-t>Le parole formano dei nidi: gruppi di 3, 4 o 5 parole che stanno insieme. Sopra vedi solo quanto è grande ogni nido, non che cos'è.</li>
+        <li data-t>Tocca le parole di un nido e premi <b>Hnízdo!</b> Se è giusto, scopri che nido era, e sotto le parole si scopre un pezzo di figura.</li>
+        <li data-t>Un nido sbagliato costa una vita. Ne hai 3 al livello facile, 4 al medio e 5 al difficile.</li>
+        <li data-t>Attento alle <b>kukačky</b> (cuculi): una o due parole che non sono di nessun nido. Alla fine volano via.</li>
+      </ul>
+    </div>
+    <div class="intro" id="introV" hidden>
+      <h2 data-t>Trova i vetřelci</h2>
+      <ul class="rules">
+        <li data-t>Nel cielo volano delle astronavi. In ognuna ci sono parole che stanno insieme, più una che non c'entra: il <b>vetřelec</b> (l'intruso).</li>
+        <li data-t>Tocca il vetřelec di ogni astronave: viene buttato fuori e scopri che gruppo era.</li>
+        <li data-t>Una parola sbagliata costa una vita. Ne hai 3.</li>
+      </ul>
+    </div>
+    <fieldset>
+      <legend data-t>Gioco</legend>
+      <div class="chips" id="variantChips"></div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips" id="levelChips"></div>
+    </fieldset>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+    <p class="lead" id="startInfo"></p>
+    <div class="album" id="album"></div>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="nests" id="nests" role="group" data-ta aria-label="Nidi"></div>
+    <div class="stage" id="stage">
+      <svg class="pic" id="pic" viewBox="0 0 200 200" aria-hidden="true"></svg>
+      <canvas id="cover" aria-hidden="true"></canvas>
+      <div id="words"></div>
+    </div>
+    <p class="picname" id="picName" hidden></p>
+    <div class="lives" id="lives"></div>
+    <div class="note" id="note" hidden aria-live="polite"></div>
+    <div class="sky" id="sky" role="group" data-ta aria-label="Astronavi" hidden></div>
+    <div class="bar" id="bar">
+      <button type="button" class="secondary" id="clearBtn" data-t>Deseleziona</button>
+      <button type="button" class="primary" id="sendBtn" data-t>Hnízdo!</button>
+    </div>
+    <div class="end" id="end" hidden>
+      <p id="endInfo"></p>
+      <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+    <div class="solved" id="solved"></div>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/hnizda.js"></script>
+<script>
+'use strict';
+
+/* words: parole nella figura. plans: le misure dei nidi (le parole che avanzano sono kukačky).
+   tiers: le difficoltà ammesse per ogni nido. doubles: parole che starebbero bene in due nidi. */
+const LEVELS = {
+  1: { label: 'Facile', words: 12, lives: 3, plans: [[4, 4, 3], [5, 3, 3]], tiers: [[1], [1], [1]], doubles: 0 },
+  2: { label: 'Medio', words: 16, lives: 4, plans: [[5, 4, 3, 3], [4, 4, 3, 3], [4, 4, 4, 3]], tiers: [[1], [1, 2], [2], [1, 2]], doubles: 1 },
+  3: { label: 'Difficile', words: 20, lives: 5, plans: [[5, 4, 3, 3, 3], [5, 5, 4, 4], [4, 4, 4, 3, 3]], tiers: [[2], [3], [3, 4], [2, 3], [2, 4]], doubles: 2 }
+};
+/* Vetřelec: astronavi con un gruppo di parole e un intruso. sizes: quante parole per astronave (intruso compreso).
+   near: quanto spesso l'intruso viene da un gruppo vicino (verdura fra la frutta). */
+const VLEVELS = {
+  1: { label: 'Facile', ships: 3, sizes: [4, 5], lives: 3, tiers: [1], near: 0 },
+  2: { label: 'Medio', ships: 4, sizes: [4, 5, 6], lives: 3, tiers: [1, 2], near: 0.5 },
+  3: { label: 'Difficile', ships: 5, sizes: [3, 4, 5, 6], lives: 3, tiers: [2, 3, 4], near: 1 }
+};
+const VARIANTS = { hnizda: 'Hnízda', vetrelec: 'Vetřelec' };
+/* Le tessere sono più larghe che alte, per far stare le parole: in orizzontale la distanza conta meno. */
+const AX = 0.55;
+
+const store = makeStore('hnizda.');
+
+const words = s => (s || '').split(/\s+/).filter(Boolean);
+const low = s => s.toLocaleLowerCase('cs');
+const rev = s => [...s].reverse().join('');
+const meets = (a, b) => [...a].some(x => b.has(x));
+
+/* I temi delle parole vengono dagli indizi (CLUES). */
+const DOMAINS = {};
+const addDomain = (w, d) => { (DOMAINS[low(w)] = DOMAINS[low(w)] || new Set()).add(d); };
+for (const c of CLUES) for (const w of words(c.w)) for (const d of words(c.d)) addDomain(w, d);
+for (const [w, d] of Object.entries(EXTRA_D)) for (const x of words(d)) addDomain(w, x);
+
+/* I nidi dei due elenchi, nella stessa forma. src: 'g' per GROUPS, 'c' per CLUES. */
+const nestOf = (g, src) => {
+  const list = words(g.w);
+  return {
+    ...g, src, t: src === 'c' ? g.lvl : g.t, list,
+    listSet: new Set(list.map(low)),
+    maySet: new Set([...words(g.may), g.cs].map(low)),
+    tokens: words(g.tok).map(low),
+    doms: src === 'c' ? new Set(words(g.d)) : new Set(list.flatMap(w => [...(DOMAINS[low(w)] || [])])),
+    sibs: words(g.vs)
+  };
+};
+const INFO = [...GROUPS.map(g => nestOf(g, 'g')), ...CLUES.map(c => nestOf(c, 'c'))];
+
+/* Una parola sta di sicuro in un nido se è nel suo elenco o segue la sua regola. */
+function strong(g, w) {
+  const x = low(w);
+  if (g.listSet.has(x)) return true;
+  if (g.rule === 'hide') return g.tokens.some(t => t !== x && x.includes(t));
+  if (g.rule === 'pal') return x.length > 2 && x === rev(x);
+  if (g.rule === 'rev') return x !== rev(x) && g.tokens.includes(rev(x));
+  if (g.rule === 'set') return g.tokens.includes(x);
+  return false;
+}
+/* ...e ci sta almeno un po' se è anche fra le parole "may" o è il nome del nido. */
+const fits = (g, w) => strong(g, w) || g.maySet.has(low(w));
+
+/* Due nidi dello stesso elenco sono già stati controllati insieme. Di due elenchi diversi,
+   solo se hanno temi noti e senza niente in comune: altrimenti potrebbero sovrapporsi di nascosto. */
+const together = (a, b) => low(a.cs) !== low(b.cs)
+  && (a.src === b.src || (a.doms.size > 0 && b.doms.size > 0 && !meets(a.doms, b.doms)));
+
+/* Due parole troppo vicine (pes, pestrý; malina, malinký) non stanno nella stessa figura. */
+function similar(a, b) {
+  const x = low(a);
+  const y = low(b);
+  return x.startsWith(y) || y.startsWith(x) || (x.length > 4 && y.length > 4 && x.slice(0, 5) === y.slice(0, 5));
+}
+const known = w => Boolean(SLOVNIK[w] || MEANING[w]);
+
+/* Quante soluzioni ha la figura (fino a limit): ogni nido prende tante parole quante sono le sue uova,
+   fra quelle che ci stanno di sicuro. Le parole che avanzano sono le kukačky. */
+function countSolutions(cells, groups, limit) {
+  const cand = groups.map(x => cells.map((_, i) => i).filter(i => strong(x.g, cells[i].w)));
+  const order = groups.map((_, i) => i).sort((a, b) => cand[a].length - cand[b].length);
+  const used = new Array(cells.length).fill(false);
+  let found = 0;
+  const step = k => {
+    if (found >= limit) return;
+    if (k === order.length) {
+      found++;
+      return;
+    }
+    const gi = order[k];
+    const avail = cand[gi].filter(i => !used[i]);
+    const pick = (from, left) => {
+      if (found >= limit) return;
+      if (left === 0) return step(k + 1);
+      for (let j = from; j <= avail.length - left; j++) {
+        used[avail[j]] = true;
+        pick(j + 1, left - 1);
+        used[avail[j]] = false;
+      }
+    };
+    pick(0, groups[gi].words.length);
+  };
+  step(0);
+  return found;
+}
+
+/* Sceglie i nidi, le loro parole e le kukačky. Una figura vale solo se ha una soluzione sola. */
+function makeBoard(level) {
+  const cfg = LEVELS[level];
+  const recent = store.get('recent', []);
+  for (let tries = 0; tries < 1500; tries++) {
+    const sizes = shuffle([...any(cfg.plans)]);
+    const chosen = [];
+    for (const [i, size] of sizes.entries()) {
+      let pool = INFO.filter(g => cfg.tiers[i].includes(g.t) && g.list.length > size && chosen.every(o => together(o, g)));
+      const fresh = pool.filter(g => !recent.includes(g.cs));
+      if (tries < 700 && fresh.length) pool = fresh;
+      if (!pool.length) break;
+      chosen.push(any(pool));
+    }
+    if (chosen.length < sizes.length) continue;
+
+    const board = [];
+    const groups = [];
+    let doubles = 0;
+    for (const [i, g] of chosen.entries()) {
+      const picked = [];
+      for (const w of shuffle([...g.list])) {
+        if (picked.length === sizes[i]) break;
+        if (!g.names && !known(w)) continue;
+        if (board.some(b => similar(b, w))) continue;
+        const others = chosen.filter((o, j) => j !== i && fits(o, w));
+        /* Una parola che sta "un po'" in un altro nido confonde e basta: fuori. */
+        if (others.length > 1 || others.some(o => !strong(o, w) || o.rule || o.names || g.rule || g.names)) continue;
+        if (others.length === 1) {
+          if (doubles >= cfg.doubles) continue;
+          doubles++;
+        }
+        picked.push(w);
+        board.push(w);
+      }
+      if (picked.length < sizes[i]) break;
+      groups.push({ g, words: picked });
+    }
+    if (groups.length < chosen.length) continue;
+
+    /* Kukačky: prima dai nidi "fratelli" (verdura vicino alla frutta), poi da nidi lontani. */
+    const need = cfg.words - board.length;
+    const cuckoos = [];
+    const try1 = (w, home) => {
+      if (cuckoos.length >= need || !known(w) || board.some(b => similar(b, w))) return;
+      if (chosen.some(o => fits(o, w))) return;
+      cuckoos.push({ w, home });
+      board.push(w);
+    };
+    const sibs = new Set(chosen.flatMap(g => g.sibs));
+    const near = INFO.filter(h => h.src === 'c' && sibs.has(h.cs) && !chosen.includes(h)
+      && chosen.every(o => o.src === 'c' || !meets(o.doms, h.doms)));
+    for (const x of shuffle(near.flatMap(h => h.list.map(w => [w, h])))) try1(...x);
+    if (cuckoos.length < need && near.length && level > 1 && tries < 1000) continue;
+    /* Altrimenti da nidi lontani. Se nella figura ci sono solo nidi di GROUPS, da altri nidi di GROUPS:
+       sono stati scritti e controllati insieme, così una parola che c'entra sta nelle loro liste. */
+    const doms = new Set(chosen.flatMap(g => [...g.doms]));
+    const onlyGroups = chosen.every(g => g.src === 'g');
+    const far = INFO.filter(h => !chosen.includes(h) && !h.rule && !h.names
+      && (onlyGroups ? h.src === 'g' : h.doms.size && !meets(h.doms, doms)));
+    for (const x of shuffle(far.flatMap(h => h.list.map(w => [w, h])))) try1(...x);
+    if (cuckoos.length < need) continue;
+
+    const cells = shuffle([
+      ...groups.flatMap((x, gi) => x.words.map(w => ({ w, group: gi }))),
+      ...cuckoos.map(c => ({ w: c.w, group: -1, home: c.home }))
+    ]);
+    if (countSolutions(cells, groups, 2) !== 1) continue;
+    store.set('recent', [...chosen.map(g => g.cs), ...recent].slice(0, 20));
+    return { cells, groups };
+  }
+  return null;
+}
+
+/* L'intruso non deve poter sembrare giusto: se sta in un altro gruppo insieme a quasi tutte le altre parole,
+   la parola rimasta fuori potrebbe sembrare lei il vetřelec. */
+/* I gruppi vicini: VNEAR (in data/hnizda.js) e i "fratelli" di CLUES. */
+const nestNamed = cs => INFO.find(h => h.cs === cs && h.src === 'g') || INFO.find(h => h.cs === cs);
+const NEAR = new Map(INFO.map(g => [g, new Set(INFO.filter(h => h.src === 'c' && g.src === 'c' && (g.sibs.includes(h.cs) || h.sibs.includes(g.cs))))]));
+for (const line of VNEAR) {
+  const [a, b] = line.split('|').map(nestNamed);
+  if (a && b) {
+    NEAR.get(a).add(b);
+    NEAR.get(b).add(a);
+  }
+}
+const clash = (g, list, w) => INFO.some(h => h !== g && fits(h, w) && list.filter(x => fits(h, x)).length >= list.length - 1);
+
+function makeShips(level) {
+  const cfg = VLEVELS[level];
+  const recent = store.get('vrecent', []);
+  for (let tries = 0; tries < 2000; tries++) {
+    const ships = [];
+    const board = [];
+    const used = new Set();
+    for (let k = 0; k < cfg.ships; k++) {
+      const size = any(cfg.sizes);
+      let pool = INFO.filter(g => cfg.tiers.includes(g.t) && !used.has(g) && g.list.length >= size + 1);
+      /* Al livello difficile solo gruppi con un vicino, o i giochi di parole (al massimo uno per cielo). */
+      if (level === 3) pool = pool.filter(g => NEAR.get(g).size || (g.rule && !ships.some(x => x.g.rule)));
+      const fresh = pool.filter(g => !recent.includes(g.cs));
+      if (tries < 1000 && fresh.length) pool = fresh;
+      if (!pool.length) break;
+      const g = any(pool);
+      const picked = [];
+      for (const w of shuffle([...g.list])) {
+        if (picked.length === size - 1) break;
+        if (!g.names && !known(w)) continue;
+        if (board.some(b => similar(b, w))) continue;
+        picked.push(w);
+      }
+      if (picked.length < size - 1) continue;
+      /* Da dove viene l'intruso: un gruppo vicino (più difficile) o lontano. */
+      const ok = h => h !== g && !h.rule && !h.names;
+      const near = [...NEAR.get(g)].filter(ok);
+      const far = INFO.filter(h => ok(h) && together(g, h));
+      const from = near.length && Math.random() < cfg.near ? near : far;
+      let intruder = null;
+      for (const [w, h] of shuffle(from.flatMap(grp => grp.list.map(x => [x, grp])))) {
+        if (!known(w) || fits(g, w) || board.some(b => similar(b, w)) || picked.some(b => similar(b, w))) continue;
+        if (clash(g, picked, w)) continue;
+        intruder = { w, h };
+        break;
+      }
+      if (!intruder) continue;
+      used.add(g);
+      board.push(...picked, intruder.w);
+      ships.push({ g, words: picked, intruder: intruder.w, home: intruder.h, order: shuffle([...picked, intruder.w]), done: false, lost: false, no: new Set() });
+    }
+    if (ships.length < cfg.ships) continue;
+    store.set('vrecent', [...ships.map(x => x.g.cs), ...recent].slice(0, 24));
+    return ships;
+  }
+  return null;
+}
+
+let game = null;
+const view = { seeds: null, size: 0, px: 0, map: null, border: null, pix: null, ctx: null, img: null, colors: null, building: 0 };
+
+const pickedLevel = () => Number(document.querySelector('input[name="level"]:checked').value);
+const pickedVariant = () => document.querySelector('input[name="variant"]:checked').value;
+/* Le statistiche del Vetřelec sono a parte. */
+const sk = (vet, k) => (vet ? 'v.' : '') + k;
+const picSvg = p => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${p.svg}</svg>`;
+
+/* La traduzione di una parola, sotto la parola nel nido trovato. */
+function meaning(g, w) {
+  if (lang === 'cs') return '';
+  if (g && g.tr && g.tr[w]) return itUk(g.tr[w][0], g.tr[w][1]);
+  if (g && g.names) return '';
+  const m = MEANING[w] || SLOVNIK[w];
+  return m ? m[lang] || m.it : '';
+}
+
+/* ---------- Pagina iniziale ---------- */
+
+function labelLevels() {
+  const vet = pickedVariant() === 'vetrelec';
+  document.querySelectorAll('#levelChips span').forEach(s => {
+    const l = (vet ? VLEVELS : LEVELS)[s.dataset.l];
+    s.textContent = `${T(l.label)} · ${vet ? T('{n} astronavi', { n: l.ships }) : T('{n} parole', { n: l.words })}`;
+  });
+}
+
+function onLang() {
+  document.querySelectorAll('#variantChips span').forEach(s => { s.textContent = VARIANTS[s.dataset.v]; });
+  labelLevels();
+  renderInfo();
+  if (!game) return;
+  if (game.vet) {
+    renderSky();
+    renderLives();
+    if (game.noteKey) showNote(game.noteKey, game.noteOk, game.noteVars);
+    if (game.over) renderEnd();
+    return;
+  }
+  renderNests();
+  renderSolved();
+  renderLives();
+  renderPicName();
+  if (game.over && view.map) placeWords();
+  if (game.noteKey) showNote(game.noteKey, game.noteOk, game.noteVars);
+  if (game.over) renderEnd();
+}
+
+function buildStart() {
+  buildLangs();
+  setupSound();
+  const savedV = store.get('variant', 'hnizda');
+  for (const v of Object.keys(VARIANTS)) {
+    const label = el('label');
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = 'variant';
+    radio.value = v;
+    radio.checked = v === savedV;
+    radio.addEventListener('change', showIntro);
+    const s = el('span');
+    s.dataset.v = v;
+    label.append(radio, s);
+    $('variantChips').append(label);
+  }
+  const saved = store.get('level', 1);
+  for (const n of Object.keys(LEVELS)) {
+    const label = el('label');
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = 'level';
+    radio.value = n;
+    radio.checked = Number(n) === saved;
+    const s = el('span');
+    s.dataset.l = n;
+    label.append(radio, s);
+    $('levelChips').append(label);
+  }
+}
+
+function showIntro() {
+  const vet = pickedVariant() === 'vetrelec';
+  $('introN').hidden = vet;
+  $('introV').hidden = !vet;
+  labelLevels();
+  renderInfo();
+}
+
+function statsText() {
+  const vet = game ? game.vet : pickedVariant() === 'vetrelec';
+  const n = store.get(sk(vet, 'played'), 0);
+  const w = store.get(sk(vet, 'won'), 0);
+  const p = store.get(sk(vet, 'perfect'), 0);
+  return n ? T('Partite: {n} · vinte: {w} · senza errori: {p}', { n, w, p }) : '';
+}
+
+function renderInfo() {
+  $('startInfo').textContent = statsText();
+  const got = store.get('pics', []);
+  const box = $('album');
+  box.textContent = '';
+  const h = el('h3', '', T('Figure scoperte: {n} di {t}', { n: PICS.filter(p => got.includes(p.id)).length, t: PICS.length }));
+  const list = el('div');
+  for (const p of PICS) {
+    const open = got.includes(p.id);
+    list.insertAdjacentHTML('beforeend', picSvg(p));
+    const svg = list.lastElementChild;
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', open ? p.cs : '?');
+    if (!open) svg.classList.add('locked');
+  }
+  box.append(h, list);
+}
+
+function showView(id) {
+  for (const v of ['startView', 'playView']) $(v).hidden = v !== id;
+  scrollTo(0, 0);
+}
+
+/* ---------- Partita ---------- */
+
+function startGame() {
+  const level = pickedLevel();
+  store.set('level', level);
+  store.set('variant', pickedVariant());
+  if (pickedVariant() === 'vetrelec') return startShips(level);
+  const made = makeBoard(level);
+  if (!made) return;
+  const recentPics = store.get('recentPics', []);
+  const pics = PICS.filter(p => !recentPics.includes(p.id));
+  const pic = any(pics.length ? pics : PICS);
+  store.set('recentPics', [pic.id, ...recentPics].slice(0, 5));
+  game = {
+    id: Date.now(), level, vet: false, max: LEVELS[level].lives, pic, ...made, lives: LEVELS[level].lives, selected: new Set(), tried: new Set(),
+    found: [], over: false, won: false, busy: false, noteKey: null,
+    /* L'ordine dei nidi in alto: dal più grande, poi a caso. */
+    bar: shuffle(made.groups.map((_, i) => i)).sort((a, b) => made.groups[b].words.length - made.groups[a].words.length)
+  };
+  game.cells.forEach(c => { c.done = false; c.alpha = 1; c.flash = false; });
+  Object.assign(view, { seeds: null, map: null, img: null, pix: null, ctx: null });
+  $('words').textContent = '';
+  $('pic').innerHTML = pic.svg;
+  $('stage').classList.remove('ready');
+  $('note').hidden = true;
+  $('end').hidden = true;
+  $('bar').hidden = false;
+  $('picName').hidden = true;
+  playMode(false);
+  showView('playView');
+  renderNests();
+  renderSolved();
+  renderLives();
+  renderButtons();
+  buildStage();
+}
+
+const left = () => game.groups.map((x, i) => i).filter(i => !game.found.includes(i));
+const sizesLeft = () => new Set(left().map(i => game.groups[i].words.length));
+
+function renderNests() {
+  const box = $('nests');
+  box.textContent = '';
+  const n = game.selected.size;
+  const used = new Set();
+  for (const gi of game.bar) {
+    const x = game.groups[gi];
+    const done = game.found.includes(gi);
+    const pill = el('span', 'nest');
+    const late = game.late && game.late.includes(gi);
+    if (late) pill.classList.add('late');
+    else if (done) pill.classList.add('done', `c${game.found.indexOf(gi)}`);
+    /* Si illuminano i nidi della misura scelta, ma uno per misura basta a capire. */
+    else if (n === x.words.length && !used.has(n)) pill.classList.add('can');
+    if (!done && n === x.words.length) used.add(n);
+    pill.setAttribute('role', 'img');
+    pill.setAttribute('aria-label', T('nido da {n}', { n: x.words.length }));
+    for (let k = 0; k < x.words.length; k++) pill.append(el('i'));
+    box.append(pill);
+  }
+}
+
+function renderLives() {
+  const box = $('lives');
+  box.textContent = '';
+  box.append(el('span', '', T('Vite')));
+  for (let i = 0; i < game.max; i++) box.append(el('i', i < game.lives ? '' : 'gone'));
+  box.setAttribute('aria-label', T('Vite: {n}', { n: game.lives }));
+}
+
+function renderButtons() {
+  const n = game.selected.size;
+  $('sendBtn').disabled = game.over || game.busy || !sizesLeft().has(n);
+  $('clearBtn').disabled = game.over || game.busy || !n;
+  for (const b of $('words').children) {
+    const c = game.cells[Number(b.dataset.i)];
+    b.setAttribute('aria-pressed', String(game.selected.has(Number(b.dataset.i))));
+    b.disabled = game.over || c.done;
+  }
+}
+
+/* Nei giochi di parole si vede il pezzo nascosto. */
+function wordLine(g, w) {
+  const li = el('li');
+  const x = low(w);
+  const tok = g && g.rule === 'hide' ? g.tokens.filter(t => t !== x && x.includes(t)).sort((a, b) => b.length - a.length)[0] : null;
+  if (tok) {
+    const at = x.indexOf(tok);
+    li.append(w.slice(0, at), el('mark', '', w.slice(at, at + tok.length)), w.slice(at + tok.length));
+  } else {
+    li.append(w);
+  }
+  const tr = meaning(g, w);
+  if (tr) li.append(el('small', '', `(${tr})`));
+  if (g && g.rule === 'rev') li.append(el('small', '', `↔ ${rev(w)}`));
+  return li;
+}
+
+function renderSolved() {
+  const box = $('solved');
+  box.textContent = '';
+  game.found.forEach((gi, k) => {
+    const x = game.groups[gi];
+    const row = el('div', `row c${k}${game.late && game.late.includes(gi) ? ' late' : ''}`);
+    const h = el('h3', '', x.g.cs);
+    if (lang !== 'cs') h.append(el('small', '', trObj(x.g)));
+    const ul = el('ul');
+    for (const w of x.words) ul.append(wordLine(x.g, w));
+    row.append(h, ul);
+    box.append(row);
+  });
+  if (game.over) {
+    const cuckoos = game.cells.filter(c => c.group < 0);
+    const row = el('div', 'row cuckoos');
+    const h = el('h3', '', 'KUKAČKY');
+    h.append(el('small', '', T('non erano di nessun nido')));
+    const ul = el('ul');
+    for (const c of cuckoos) {
+      const li = wordLine(null, c.w);
+      li.append(el('small', '', `→ ${c.home.cs}`));
+      ul.append(li);
+    }
+    row.append(h, ul);
+    box.append(row);
+  }
+}
+
+function renderPicName() {
+  if (!game.over || !game.won) return;
+  const p = game.pic;
+  const box = $('picName');
+  box.textContent = '';
+  box.append(`${T('La figura:')} ${p.cs.toLocaleUpperCase('cs')}`);
+  if (lang !== 'cs') box.append(' ', el('small', '', `· ${trObj(p)}`));
+  box.hidden = false;
+}
+
+function showNote(key, ok = false, vars = {}) {
+  game.noteKey = key;
+  game.noteOk = ok;
+  game.noteVars = vars;
+  const note = $('note');
+  note.className = 'note' + (ok ? ' ok' : '');
+  note.textContent = T(key, vars);
+  note.hidden = false;
+}
+function hideNote() {
+  game.noteKey = null;
+  $('note').hidden = true;
+}
+
+function toggle(i) {
+  if (!game || game.over || game.busy) return;
+  const c = game.cells[i];
+  if (!c || c.done) return;
+  const max = Math.max(...sizesLeft());
+  if (game.selected.has(i)) game.selected.delete(i);
+  else if (game.selected.size < max) game.selected.add(i);
+  else return;
+  hideNote();
+  paintRegion(i);
+  flush();
+  renderNests();
+  renderButtons();
+}
+
+function clearSelection() {
+  const was = [...game.selected];
+  game.selected.clear();
+  for (const i of was) paintRegion(i);
+  flush();
+  renderNests();
+  renderButtons();
+}
+
+function submit() {
+  if (!game || game.over || game.busy || !sizesLeft().has(game.selected.size)) return;
+  const sel = [...game.selected];
+  const key = sel.map(i => game.cells[i].w).sort().join('|');
+  if (game.tried.has(key)) return showNote('Hai già provato queste parole.');
+  const gi = left().find(g => game.groups[g].words.length === sel.length && sel.every(i => game.cells[i].group === g));
+  if (gi !== undefined) return solve(gi);
+  /* Stanno tutte bene in un nido, ma la soluzione vuole altro: un aiuto, non un errore. */
+  const nearly = left().some(g => game.groups[g].words.length === sel.length && sel.every(i => strong(game.groups[g].g, game.cells[i].w)));
+  game.tried.add(key);
+  sfx.bad();
+  shake(sel);
+  if (nearly) return showNote('Stanno bene insieme, ma una di queste serve a un altro nido.');
+  game.lives--;
+  renderLives();
+  if (game.lives === 0) return lose();
+  if (game.lives === 1) showNote('No, non è un nido. Ti resta una vita sola.');
+  else showNote('No, non è un nido. Ti restano {n} vite.', false, { n: game.lives });
+}
+
+function shake(list) {
+  for (const i of list) {
+    const b = wordButton(i);
+    if (!b) continue;
+    b.classList.remove('shake');
+    void b.offsetWidth;
+    b.classList.add('shake');
+    game.cells[i].flash = true;
+    paintRegion(i);
+  }
+  flush();
+  const id = game.id;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    for (const i of list) {
+      game.cells[i].flash = false;
+      paintRegion(i);
+    }
+    flush();
+  }, 380);
+}
+
+function solve(gi) {
+  game.found.push(gi);
+  const list = [...game.selected];
+  game.selected.clear();
+  for (const i of list) game.cells[i].done = true;
+  sfx.good();
+  hideNote();
+  renderNests();
+  renderSolved();
+  sparkle($('solved').lastChild);
+  fade(list);
+  renderButtons();
+  if (!left().length) win();
+}
+
+function finish(won) {
+  game.over = true;
+  game.won = won;
+  game.selected.clear();
+  const k = x => sk(game.vet, x);
+  const perfect = won && game.lives === game.max;
+  store.set(k('played'), store.get(k('played'), 0) + 1);
+  if (won) store.set(k('won'), store.get(k('won'), 0) + 1);
+  if (perfect) store.set(k('perfect'), store.get(k('perfect'), 0) + 1);
+  if (won && !game.vet) store.set('pics', [...new Set([...store.get('pics', []), game.pic.id])]);
+  const giuste = game.vet ? game.ships.filter(x => x.done).length * 3 : game.cells.filter(c => c.done).length;
+  Punti.partita({ giuste, livello: game.level, perfetta: perfect });
+  $('bar').hidden = true;
+  renderButtons();
+  renderEnd();
+  $('end').hidden = false;
+}
+
+/* Alla fine restano le kukačky: si fanno vedere, poi volano via e la figura è intera. */
+function win() {
+  finish(true);
+  const rest = game.cells.map((c, i) => i).filter(i => !game.cells[i].done);
+  for (const i of rest) {
+    const b = wordButton(i);
+    if (b) b.classList.add('cuckoo');
+  }
+  renderSolved();
+  showNote(game.lives === game.max ? 'Perfetto: nessun errore!' : 'Bravo! Hai trovato tutti i nidi.', true);
+  const id = game.id;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    for (const i of rest) game.cells[i].done = true;
+    fade(rest);
+    renderPicName();
+    celebrate();
+  }, 1100);
+}
+
+/* Vite finite: i nidi mancanti compaiono in grigio e la figura resta coperta. */
+function lose() {
+  game.late = left();
+  game.found.push(...game.late);
+  finish(false);
+  renderNests();
+  renderSolved();
+  showNote('Vite finite. In grigio i nidi che non hai trovato.');
+  for (const [i, c] of game.cells.entries()) {
+    const b = wordButton(i);
+    if (!b) continue;
+    if (c.group < 0) b.classList.add('cuckoo');
+    if (!c.done) addMeaning(b, c);
+  }
+}
+
+/* A partita persa le parole restano sulla figura: sotto ognuna la traduzione. */
+function addMeaning(btn, c) {
+  const tr = meaning(c.group < 0 ? null : game.groups[c.group].g, c.w);
+  if (tr) btn.append(el('small', '', tr));
+}
+
+function renderEnd() {
+  $('endInfo').textContent = statsText();
+}
+
+/* ---------- Vetřelec: le astronavi ---------- */
+
+/* Che cosa si vede: la figura e i nidi, oppure il cielo. */
+function playMode(vet) {
+  $('nests').hidden = vet;
+  $('stage').hidden = vet;
+  $('sky').hidden = !vet;
+  $('bar').hidden = vet;
+  $('picName').hidden = true;
+}
+
+function startShips(level) {
+  const cfg = VLEVELS[level];
+  const ships = makeShips(level);
+  if (!ships) return;
+  game = {
+    id: Date.now(), level, vet: true, max: cfg.lives, lives: cfg.lives, ships,
+    cells: [], groups: [], found: [], selected: new Set(), over: false, won: false, busy: false, noteKey: null
+  };
+  $('note').hidden = true;
+  $('end').hidden = true;
+  $('solved').textContent = '';
+  $('words').textContent = '';
+  playMode(true);
+  showView('playView');
+  renderLives();
+  renderSky();
+}
+
+function renderSky() {
+  const box = $('sky');
+  box.textContent = '';
+  game.ships.forEach((x, k) => {
+    const ship = el('div', `ship k${k % 5}${x.done ? ' done' : ''}${x.lost ? ' lost' : ''}`);
+    const hull = el('div', 'hull');
+    const open = x.done || x.lost;
+    for (const w of x.order) {
+      /* Il vetřelec trovato è già fuori dall'astronave. */
+      if (x.done && w === x.intruder) continue;
+      const b = el('button', 'sw', w);
+      b.type = 'button';
+      b.dataset.k = k;
+      b.dataset.w = w;
+      if (x.no.has(w)) b.classList.add('no');
+      if (x.lost && w === x.intruder) b.classList.add('alien');
+      if (open) {
+        const tr = meaning(w === x.intruder ? x.home : x.g, w);
+        if (tr) b.append(el('small', '', tr));
+      }
+      b.disabled = game.over || open || x.no.has(w);
+      hull.append(b);
+    }
+    const lights = el('div', 'lights');
+    for (let i = 0; i < 5; i++) lights.append(el('i'));
+    ship.append(el('div', 'dome'), hull, lights);
+    if (open) {
+      const tag = el('div', 'tag');
+      const h = el('h3', '', x.g.cs);
+      if (lang !== 'cs') h.append(' ', el('small', '', `· ${trObj(x.g)}`));
+      const p = el('p', '', `👽 ${x.intruder} → ${x.home.cs}`);
+      const tr = meaning(x.home, x.intruder);
+      if (tr) p.append(' ', el('small', '', `(${tr})`));
+      tag.append(h, p);
+      ship.append(tag);
+    }
+    box.append(ship);
+  });
+}
+
+function tapShip(k, w) {
+  if (!game || !game.vet || game.over) return;
+  const x = game.ships[k];
+  if (!x || x.done || x.no.has(w)) return;
+  const b = $('sky').querySelector(`.sw[data-k="${k}"][data-w="${CSS.escape(w)}"]`);
+  hideNote();
+  if (w === x.intruder) {
+    x.done = true;
+    sfx.good();
+    if (b) throwOut(b, w);
+    renderSky();
+    sparkle($('sky').children[k]);
+    if (game.ships.every(s => s.done)) winShips();
+    return;
+  }
+  x.no.add(w);
+  game.lives--;
+  sfx.bad();
+  renderSky();
+  renderLives();
+  const nb = $('sky').querySelector(`.sw[data-k="${k}"][data-w="${CSS.escape(w)}"]`);
+  if (nb) nb.classList.add('shake');
+  if (game.lives === 0) return loseShips();
+  if (game.lives === 1) showNote('No, «{w}» è al suo posto. Ti resta una vita sola.', false, { w });
+  else showNote('No, «{w}» è al suo posto. Ti restano {n} vite.', false, { w, n: game.lives });
+}
+
+/* Il vetřelec vola via dall'astronave. */
+function throwOut(b, w) {
+  const r = b.getBoundingClientRect();
+  const f = el('span', 'fly', `👽 ${w}`);
+  f.style.left = `${r.left}px`;
+  f.style.top = `${r.top}px`;
+  document.body.append(f);
+  setTimeout(() => f.remove(), 1100);
+}
+
+function winShips() {
+  finish(true);
+  renderSky();
+  showNote(game.lives === game.max ? 'Perfetto: nessun errore!' : 'Bravo! Hai trovato tutti i vetřelci.', true);
+  celebrate();
+}
+
+function loseShips() {
+  for (const x of game.ships) if (!x.done) x.lost = true;
+  finish(false);
+  renderSky();
+  showNote('Vite finite. In rosso i vetřelci che non hai trovato.');
+}
+
+$('sky').addEventListener('click', e => {
+  const b = e.target.closest('.sw');
+  if (b) tapShip(Number(b.dataset.k), b.dataset.w);
+});
+
+/* ---------- La figura e le tessere ---------- */
+
+const wordButton = i => $('words').querySelector(`.word[data-i="${i}"]`);
+const near1 = (seeds, x, y) => {
+  let best = 0;
+  let bd = Infinity;
+  for (let r = 0; r < seeds.length; r++) {
+    const dx = (x - seeds[r][0]) * AX;
+    const dy = y - seeds[r][1];
+    const d = dx * dx + dy * dy;
+    if (d < bd) {
+      bd = d;
+      best = r;
+    }
+  }
+  return best;
+};
+
+/* La sagoma del disegno: dove il disegno non è trasparente. */
+async function silhouette(pic, size) {
+  try {
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(picSvg(pic));
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, size, size);
+    const d = x.getImageData(0, 0, size, size).data;
+    const m = new Uint8Array(size * size);
+    for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 8 ? 1 : 0;
+    if (m.some(Boolean)) return m;
+  } catch (e) { /* sotto: un cerchio */ }
+  const m = new Uint8Array(size * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) m[y * size + x] = (x - size / 2) ** 2 + (y - size / 2) ** 2 < (size * 0.46) ** 2 ? 1 : 0;
+  return m;
+}
+
+/* I centri delle tessere: sparsi a caso nella sagoma, poi allargati finché le tessere sono simili. */
+function relax(full, G, n) {
+  /* Solo le parti larghe della sagoma: nelle parti sottili (braccia, gambo) una parola non ci sta. */
+  const thick = (src, rad) => src.map((v, i) => {
+    if (!v) return 0;
+    const x = i % G;
+    const y = Math.floor(i / G);
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= G || yy >= G || !src[yy * G + xx]) return 0;
+      }
+    }
+    return 1;
+  });
+  let mask = thick(full, 5);
+  if (mask.reduce((a, v) => a + v, 0) < n * 30) mask = thick(full, 2);
+  if (mask.reduce((a, v) => a + v, 0) < n * 10) mask = full;
+  const pts = [];
+  for (let i = 0; i < G * G; i++) if (mask[i]) pts.push([(i % G + 0.5) / G, (Math.floor(i / G) + 0.5) / G]);
+  const seeds = shuffle(pts.slice()).slice(0, n).map(p => [...p]);
+  const own = new Array(pts.length);
+  for (let it = 0; it < 24; it++) {
+    const sx = new Array(n).fill(0);
+    const sy = new Array(n).fill(0);
+    const cnt = new Array(n).fill(0);
+    pts.forEach((p, k) => {
+      const r = near1(seeds, p[0], p[1]);
+      own[k] = r;
+      sx[r] += p[0];
+      sy[r] += p[1];
+      cnt[r]++;
+    });
+    for (let r = 0; r < n; r++) seeds[r] = cnt[r] ? [sx[r] / cnt[r], sy[r] / cnt[r]] : [...any(pts)];
+  }
+  /* Un centro finito fuori dalla sagoma (in un buco) torna sul punto più vicino della sua tessera. */
+  for (let r = 0; r < n; r++) {
+    const [x, y] = seeds[r];
+    const k = Math.min(G - 1, Math.floor(y * G)) * G + Math.min(G - 1, Math.floor(x * G));
+    if (mask[k]) continue;
+    let best = null;
+    let bd = Infinity;
+    pts.forEach((p, j) => {
+      if (own[j] !== r) return;
+      const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = p;
+      }
+    });
+    if (best) seeds[r] = [...best];
+  }
+  return seeds;
+}
+
+function readColors() {
+  const c = document.createElement('canvas').getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const rgb = name => {
+    c.fillStyle = '#000';
+    c.fillStyle = css.getPropertyValue(name).trim() || '#000';
+    const v = c.fillStyle;
+    if (v.startsWith('#')) return [1, 3, 5].map(k => parseInt(v.slice(k, k + 2), 16));
+    return v.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+  };
+  const mix = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));
+  const panel = rgb('--panel');
+  const ink = rgb('--ink');
+  const accent = rgb('--accent');
+  return {
+    tiles: [0.03, 0.1, 0.06, 0.13, 0.045, 0.085].map(t => mix(panel, ink, t)),
+    line: mix(panel, ink, 0.3),
+    sel: rgb('--btn'),
+    flash: mix(panel, accent, 0.45)
+  };
+}
+
+/* Disegna le tessere sopra la figura. Si rifà quando cambia la larghezza. */
+async function buildStage() {
+  const token = ++view.building;
+  const stage = $('stage');
+  const size = Math.round(stage.clientWidth);
+  if (!size || !game) return;
+  if (!view.seeds) {
+    const G = 90;
+    const small = await silhouette(game.pic, G);
+    if (token !== view.building) return;
+    view.seeds = relax(small, G, game.cells.length);
+  }
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const P = Math.round(size * dpr);
+  const mask = await silhouette(game.pic, P);
+  if (token !== view.building || !game) return;
+  const seeds = view.seeds;
+  const map = new Int8Array(P * P).fill(-1);
+  for (let y = 0; y < P; y++) {
+    for (let x = 0; x < P; x++) {
+      const k = y * P + x;
+      if (mask[k]) map[k] = near1(seeds, (x + 0.5) / P, (y + 0.5) / P);
+    }
+  }
+  /* Il bordo fra due tessere, e fra una tessera e il vuoto. */
+  const w = Math.max(1, Math.round(dpr));
+  const border = new Uint8Array(P * P);
+  const pix = seeds.map(() => []);
+  for (let y = 0; y < P; y++) {
+    for (let x = 0; x < P; x++) {
+      const k = y * P + x;
+      const r = map[k];
+      if (r < 0) continue;
+      pix[r].push(k);
+      const other = (dx, dy) => {
+        const xx = x + dx;
+        const yy = y + dy;
+        return xx < 0 || yy < 0 || xx >= P || yy >= P || map[yy * P + xx] !== r;
+      };
+      if (other(w, 0) || other(-w, 0) || other(0, w) || other(0, -w)) border[k] = 1;
+    }
+  }
+  const canvas = $('cover');
+  canvas.width = P;
+  canvas.height = P;
+  Object.assign(view, { size, px: P, dpr, map, border, pix, ctx: canvas.getContext('2d'), colors: readColors() });
+  view.img = view.ctx.createImageData(P, P);
+  game.cells.forEach((_, i) => paintRegion(i));
+  flush();
+  placeWords();
+  stage.classList.add('ready');
+}
+
+function paintRegion(i) {
+  if (!view.img || !view.pix[i]) return;
+  const c = game.cells[i];
+  const d = view.img.data;
+  const col = view.colors;
+  const fill = game.selected.has(i) ? col.sel : c.flash ? col.flash : col.tiles[i % col.tiles.length];
+  const a = Math.round(c.alpha * 255);
+  for (const k of view.pix[i]) {
+    const o = k * 4;
+    const v = view.border[k] ? col.line : fill;
+    d[o] = v[0];
+    d[o + 1] = v[1];
+    d[o + 2] = v[2];
+    d[o + 3] = a;
+  }
+}
+const flush = () => { if (view.ctx) view.ctx.putImageData(view.img, 0, 0); };
+
+/* Le parole al centro della loro tessera, grandi quanto la tessera permette. */
+function placeWords() {
+  const box = $('words');
+  box.textContent = '';
+  const { size, px: P, map, dpr } = view;
+  game.cells.forEach((c, i) => {
+    const [sx, sy] = view.seeds[i];
+    const x = Math.min(P - 1, Math.floor(sx * P));
+    const y = Math.min(P - 1, Math.floor(sy * P));
+    let l = x;
+    let r = x;
+    while (l > 0 && map[y * P + l - 1] === i) l--;
+    while (r < P - 1 && map[y * P + r + 1] === i) r++;
+    let t = y;
+    let b = y;
+    while (t > 0 && map[(t - 1) * P + x] === i) t--;
+    while (b < P - 1 && map[(b + 1) * P + x] === i) b++;
+    /* Lo spazio libero intorno al centro, uguale dai due lati. */
+    const width = (2 * Math.min(x - l, r - x)) / dpr;
+    const height = (2 * Math.min(y - t, b - y)) / dpr;
+    const fs = Math.max(8.5, Math.min(16, (width - 6) / ([...c.w].length * 0.6), height * 0.5));
+    const btn = el('button', 'word', c.w);
+    btn.type = 'button';
+    btn.dataset.i = i;
+    btn.style.left = `${(x / P) * size}px`;
+    btn.style.top = `${(y / P) * size}px`;
+    btn.style.setProperty('--fs', `${fs.toFixed(1)}px`);
+    if (c.done) btn.classList.add('gone');
+    if (game.over && c.group < 0) btn.classList.add('cuckoo');
+    if (game.over && !c.done) addMeaning(btn, c);
+    box.append(btn);
+  });
+  renderButtons();
+}
+
+/* Le tessere di un nido trovato svaniscono e lasciano vedere la figura. */
+function fade(list) {
+  for (const i of list) {
+    const b = wordButton(i);
+    if (b) b.classList.add('gone');
+  }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start = performance.now();
+  const id = game.id;
+  const frame = now => {
+    if (!game || game.id !== id) return;
+    const t = still ? 1 : Math.min(1, (now - start) / 550);
+    for (const i of list) {
+      game.cells[i].alpha = 1 - t;
+      paintRegion(i);
+    }
+    flush();
+    if (t < 1) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+function regionAt(e) {
+  if (!view.map) return -1;
+  const r = $('cover').getBoundingClientRect();
+  const x = Math.floor(((e.clientX - r.left) / r.width) * view.px);
+  const y = Math.floor(((e.clientY - r.top) / r.height) * view.px);
+  if (x < 0 || y < 0 || x >= view.px || y >= view.px) return -1;
+  return view.map[y * view.px + x];
+}
+
+$('stage').addEventListener('click', e => {
+  const b = e.target.closest('.word');
+  const i = b ? Number(b.dataset.i) : regionAt(e);
+  if (i >= 0) toggle(i);
+});
+$('startBtn').addEventListener('click', startGame);
+$('sendBtn').addEventListener('click', submit);
+$('clearBtn').addEventListener('click', () => {
+  if (game && !game.busy && !game.over) clearSelection();
+});
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => {
+  game = null;
+  renderInfo();
+  showView('startView');
+});
+let lastWidth = 0;
+window.addEventListener('resize', () => {
+  const w = $('stage').clientWidth;
+  if (game && !game.vet && !$('playView').hidden && w !== lastWidth) {
+    lastWidth = w;
+    buildStage();
+  }
+});
+
+buildStart();
+applyLang();
+showIntro();
+</script>
+</body>
+</html>

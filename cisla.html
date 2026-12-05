@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="it" data-game="cisla">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Čísla na letišti</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/voce.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f9d55;
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
+.app.playing { max-width: 1100px; height: 100dvh; padding-bottom: 10px; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+.lead { margin: 0; }
+.rules { margin: 0; padding-left: 20px; }
+.rules li + li { margin-top: 4px; }
+#voiceInfo { margin: 0; font-size: .85rem; color: var(--muted); }
+#voiceInfo.warn { color: var(--accent); }
+#startStats { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.2em; }
+.note[hidden], .view[hidden] { display: none; }
+
+/* In gioco: l'annuncio in alto, sotto il salone che riempie lo schermo. */
+#playView { justify-content: flex-start; gap: 8px; min-height: 0; }
+.ann {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px;
+  background: #11264f; color: #fff; box-shadow: 0 4px 0 #0a1733, 0 8px 18px rgb(0 0 0 / .2);
+}
+.ann .mic { font-size: 1.6rem; line-height: 1; }
+.ann p { margin: 0; flex: 1; font: 600 1.02rem/1.3 var(--serif); }
+.ann p.ding { animation: ding .6s ease 2; }
+@keyframes ding { 50% { color: #ffd84d; } }
+.ann button {
+  flex: none; min-height: 0; width: 42px; height: 42px; padding: 0; border-radius: 50%;
+  border: 0; background: #ffd84d; color: #11264f; font-size: 1.15rem; box-shadow: 0 3px 0 #b8901a;
+}
+.ann button.speaking { background: #9df08a; }
+.hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .95rem; }
+.hud b { font-variant-numeric: tabular-nums; }
+.hearts { letter-spacing: 1px; white-space: nowrap; }
+.hud > * { white-space: nowrap; }
+#helpBtn { min-height: 0; padding: 6px 10px; font-size: .85rem; }
+.hall {
+  position: relative; flex: 1; min-height: 280px; overflow: hidden; border-radius: 18px;
+  border: 3px solid #11264f; background: #e9e4da; touch-action: none; cursor: grab;
+  user-select: none; -webkit-user-select: none;
+}
+.hall.drag { cursor: grabbing; }
+.hall svg { position: absolute; left: 0; top: 0; display: block; }
+.hall .hint {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%); pointer-events: none;
+  padding: 5px 12px; border-radius: 999px; background: rgb(17 38 79 / .8); color: #fff; font-size: .85rem;
+  transition: opacity .6s; white-space: nowrap;
+}
+.hall .hint.off { opacity: 0; }
+.person { cursor: pointer; }
+.person .ring { fill: none; stroke-width: 4; opacity: 0; }
+.person.found .ring { stroke: var(--ok); opacity: 1; }
+.person.wrong .ring { stroke: #e0263f; opacity: 1; }
+.person.show .ring { stroke: #ffb51f; opacity: 1; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { stroke-width: 8; } }
+.person.gone { transition: opacity .8s; opacity: 0; pointer-events: none; }
+.bib text { font: 800 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #1b1b28; }
+.note {
+  background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--accent);
+  border-radius: 12px; padding: 8px 12px; text-align: center; margin: 0;
+}
+.note.ok { border-left-color: var(--ok); }
+
+/* Fine. */
+.big { font: 700 1.3rem/1.3 var(--serif); margin: 0; }
+.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.list li { padding: 8px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.list li b { font-variant-numeric: tabular-nums; }
+.list li small { display: block; color: var(--muted); }
+.list li.miss { border-color: var(--accent); }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+/* Controllo passaporti: copre il salone finché non rispondi. */
+#playView { position: relative; }
+.pass {
+  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 10px;
+  padding: 12px; border-radius: 18px; overflow: auto;
+  background: linear-gradient(180deg, #11264f, #1d3a73); color: #fff; animation: rise .3s ease;
+}
+.pass[hidden] { display: none; }
+.pass > * { flex-shrink: 0; }
+@keyframes rise { from { transform: translateY(12px); opacity: 0; } }
+.cop { display: flex; align-items: flex-end; gap: 10px; }
+.cop svg { flex: none; width: 86px; height: 110px; }
+.bubble {
+  position: relative; flex: 1; margin-bottom: 30px; padding: 10px 12px; border-radius: 16px;
+  background: #fff; color: #11264f; font: 600 1rem/1.3 var(--serif);
+}
+.bubble::before { content: ''; position: absolute; left: -10px; bottom: 14px; border: 8px solid transparent; border-right-color: #fff; border-left: 0; }
+.passhint { margin: 0; font-size: .88rem; color: #cfe0ff; }
+.booklet {
+  position: relative; align-self: center; width: min(340px, 100%); box-sizing: border-box; padding: 12px 14px;
+  border-radius: 14px; background: #f7f1e3; color: #3a2a1a; box-shadow: 0 6px 0 #7a1f2b, 0 12px 24px rgb(0 0 0 / .35);
+  border-left: 14px solid #7a1f2b;
+}
+.booklet .top { display: flex; justify-content: space-between; font: 800 .78rem/1 system-ui, sans-serif; letter-spacing: .08em; color: #7a1f2b; }
+.booklet .mid { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+.booklet .photo { flex: none; width: 58px; height: 70px; border-radius: 6px; background: #cfe0ff; display: grid; place-items: center; font-size: 2.3rem; }
+.booklet small { display: block; font: 600 .72rem/1.2 system-ui, sans-serif; color: #8a7458; }
+.booklet .num { font: 800 2.1rem/1.1 ui-monospace, Consolas, monospace; letter-spacing: .04em; font-variant-numeric: tabular-nums; color: #1b1b28; }
+.stamp {
+  position: absolute; right: 12px; bottom: 8px; padding: 4px 10px; border: 3px solid; border-radius: 8px;
+  font: 900 1.1rem/1 system-ui, sans-serif; transform: rotate(-12deg); opacity: 0;
+}
+.stamp.ok { color: #1f9d55; opacity: .9; animation: stamp .35s ease; }
+.stamp.no { color: #e0263f; opacity: .9; animation: stamp .35s ease; }
+@keyframes stamp { from { transform: rotate(-12deg) scale(2.2); opacity: 0; } }
+.booklet .num.date { font-size: 1.5rem; }
+#passExpBox { margin-top: 6px; }
+.pass .hostPic { display: none; }
+.pass.host { background: linear-gradient(180deg, #5a2a6e, #8a3f8f); }
+.pass.host .hostPic { display: block; }
+.pass.host .copPic { display: none; }
+.pass.host .bubble { color: #5a2a6e; }
+#passExpBox.new { animation: rise .35s ease; }
+.passopts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.passopts button {
+  min-height: 0; padding: 10px 8px; border: 2px solid transparent; border-radius: 12px;
+  background: #fff; color: #11264f; font: 600 .98rem/1.25 var(--serif); box-shadow: 0 3px 0 #9fb2d6;
+}
+.passopts button.right { background: #d7f5df; border-color: #1f9d55; }
+.passopts button.wrong { background: #ffe0e4; border-color: #e0263f; text-decoration: line-through; }
+.passopts button:disabled { cursor: default; }
+.passrule { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgb(255 255 255 / .12); font-size: .9rem; }
+.passrule[hidden] { display: none; }
+@media (max-width: 420px) { .passopts { grid-template-columns: 1fr; } }
+/* Al bar: il barista dice il prezzo, tu metti monete e banconote sul banco. */
+.pass.bar { background: linear-gradient(180deg, #4a2a16, #7a4a2a); }
+.bar .bubble { color: #4a2a16; }
+.saybtns { display: flex; gap: 6px; align-self: flex-start; margin: 0 0 30px; }
+.saybtns button { flex: none; min-height: 0; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; background: #ffe9c7; font-size: 1.05rem; box-shadow: 0 3px 0 #b88a5a; }
+.counter {
+  position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-radius: 14px;
+  background: #d9b48a; color: #3a2a1a; box-shadow: inset 0 -6px 0 #b88a5a;
+}
+.counter .goods { margin: 0; font-size: 1.7rem; letter-spacing: .1em; text-align: center; }
+.tray { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; min-height: 52px; padding: 6px; border-radius: 12px; background: rgb(255 255 255 / .35); }
+.tray:empty::before { content: attr(data-empty); font: 600 .85rem/1.2 system-ui, sans-serif; color: #7a5a3a; }
+.total { margin: 0; text-align: center; font: 800 1.5rem/1.1 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.wallet { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.money {
+  flex: none; min-height: 0; padding: 0; border: 0; display: grid; place-items: center; cursor: pointer;
+  font: 800 .82rem/1 system-ui, sans-serif; color: #2a2a2a; box-shadow: 0 3px 0 rgb(0 0 0 / .35);
+}
+.money.coin { border-radius: 50%; border: 3px solid rgb(0 0 0 / .18); }
+.money.note { width: 70px; height: 38px; border-radius: 6px; color: #fff; text-shadow: 0 1px 0 rgb(0 0 0 / .4); border: 2px solid rgb(255 255 255 / .5); }
+.money:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(0 0 0 / .35); }
+.money:disabled { cursor: default; opacity: .8; }
+.barbtns { display: flex; gap: 8px; }
+.barbtns button { flex: 1; }
+.barbtns .primary { flex: 2; }
+/* Le uscite: tre voli annunciati, il biglietto in mano, tre corridoi. */
+.pass.gate { background: linear-gradient(180deg, #1d3a73, #2a5298); }
+.flights { margin: 0; padding: 8px 10px 8px 30px; border-radius: 12px; background: #11264f; font: 600 .95rem/1.35 var(--serif); }
+.flights li { margin: 2px 0; }
+.ticket {
+  position: relative; align-self: center; width: min(340px, 100%); box-sizing: border-box; display: flex;
+  border-radius: 12px; background: #fff; color: #11264f; box-shadow: 0 6px 0 #0a1733, 0 12px 24px rgb(0 0 0 / .35); overflow: hidden;
+}
+.ticket .main { flex: 1; padding: 10px 12px; }
+.ticket .stub { flex: none; width: 74px; padding: 10px 8px; border-left: 3px dashed #c9d3e3; background: #ffd84d; text-align: center; }
+.ticket small { display: block; font: 700 .68rem/1.2 system-ui, sans-serif; letter-spacing: .06em; color: #5a6b82; }
+.ticket .top { font: 800 .78rem/1 system-ui, sans-serif; letter-spacing: .08em; color: #2f9bff; margin-bottom: 6px; }
+.ticket .num { font: 800 2rem/1.1 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; color: #1b1b28; }
+.ticket .stub b { display: block; font: 900 1.6rem/1.1 ui-monospace, Consolas, monospace; color: #11264f; }
+.pass.queue { background: linear-gradient(180deg, #5a2a6e, #8a3f8f); }
+.queue .bubble { color: #5a2a6e; }
+.qbar { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.qbar button { flex: none; min-height: 0; padding: 6px 12px; border-radius: 999px; border: 0; background: #ffd84d; color: #3a1a4a; font-weight: 800; box-shadow: 0 3px 0 #b8901a; }
+.qbar button[hidden] { display: none; }
+.qpath { flex: 1; margin: 0; font: 700 .9rem/1.25 ui-monospace, Consolas, monospace; color: #f3dcff; overflow-wrap: anywhere; }
+.qline {
+  display: flex; align-items: flex-end; gap: 2px; padding: 12px 10px 10px; border-radius: 14px; overflow-x: auto; overflow-y: hidden;
+  background: linear-gradient(180deg, #f3eee4 0 78%, #c9c3b6 78%); scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+}
+.qline.zoom { animation: qzoom .35s ease; }
+@keyframes qzoom { from { transform: scale(.6); opacity: 0; } }
+.qp { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 0; padding: 4px 2px 0; border: 3px solid transparent; border-radius: 12px; background: none; box-shadow: none; cursor: pointer; scroll-snap-align: center; }
+.qp .tag { padding: 3px 6px; border-radius: 6px; background: #11264f; color: #ffd84d; font: 800 .82rem/1 ui-monospace, Consolas, monospace; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qp svg { width: 54px; height: 100px; display: block; }
+.qp .bib, .qp .ring { display: none; }
+.qp.group { padding: 4px 4px 0; background: rgb(17 38 79 / .08); }
+.qp:hover { border-color: rgb(17 38 79 / .25); }
+.qp.right { border-color: #1f9d55; background: #d7f5df; }
+.qp.wrong { border-color: #e0263f; background: #ffe0e4; }
+.qp:disabled { cursor: default; }
+.pass.lady { background: linear-gradient(180deg, #2a3550, #3e4a6a); }
+.lady .bubble { color: #2a3550; }
+.departures { margin: 0; border-collapse: collapse; width: 100%; border-radius: 12px; overflow: hidden; background: #0d1424; color: #ffd84d; font: 700 .95rem/1.2 ui-monospace, Consolas, monospace; box-shadow: 0 4px 0 #050a14; }
+.departures caption { padding: 6px 10px; background: #11264f; color: #fff; font: 800 .85rem/1 system-ui, sans-serif; letter-spacing: .1em; text-align: left; }
+.departures th { padding: 6px 10px; color: #9fb2d6; font: 700 .7rem/1 system-ui, sans-serif; letter-spacing: .08em; text-align: left; }
+.departures td { padding: 6px 10px; border-top: 1px solid #1d2a44; white-space: nowrap; }
+.departures td.city { color: #fff; font-family: system-ui, sans-serif; white-space: normal; }
+.departures tr.mine td { background: #1f4d2e; }
+.pass.seat { background: linear-gradient(180deg, #1d3a73, #5a2a6e); }
+.seat .bubble { color: #5a2a6e; }
+.seatask { margin: 0; text-align: center; font: 700 1.02rem/1.3 var(--serif); color: #ffe9c7; }
+.cabin { display: flex; justify-content: center; gap: 4px; padding: 6px; border-radius: 40px 40px 12px 12px; background: #e6edf5; }
+.cabin i { width: 18px; height: 22px; border-radius: 6px 6px 3px 3px; background: #2f9bff; box-shadow: inset 0 -5px 0 #1a63c4; }
+.cabin i:nth-child(4) { margin-right: 14px; }
+.cabin i.me { background: #ffd84d; box-shadow: inset 0 -5px 0 #c9800a; }
+.halls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.halls button {
+  position: relative; min-height: 0; padding: 0; border: 3px solid transparent; border-radius: 12px; overflow: hidden;
+  display: flex; flex-direction: column; background: #9fb2c8; box-shadow: 0 4px 0 #0a1733; cursor: pointer;
+}
+.halls .sign { padding: 6px 2px; background: #ffd84d; color: #11264f; font: 900 1.15rem/1.1 system-ui, sans-serif; white-space: nowrap; }
+.halls .tunnel { position: relative; height: 96px; background: linear-gradient(#e6edf5, #b7c6d8); }
+.halls .tunnel::before { content: ''; position: absolute; inset: 0; background: #2f3d55; clip-path: polygon(38% 18%, 62% 18%, 62% 62%, 38% 62%); }
+.halls .tunnel::after { content: ''; position: absolute; inset: 0; background: #8a96a8; clip-path: polygon(38% 62%, 62% 62%, 100% 100%, 0 100%); }
+.halls button.right { border-color: #1f9d55; }
+.halls button.right .sign { background: #7ee2a0; }
+.halls button.wrong { border-color: #e0263f; }
+.halls button.wrong .sign { background: #ff9aa8; text-decoration: line-through; }
+.halls button:disabled { cursor: default; }
+
+/* Cut-in iniziale: entri in aeroporto, le porte si aprono. */
+.cutin {
+  display: block; width: 100%; padding: 0; border: 0; font: inherit; color: inherit; text-align: center;
+  position: absolute; inset: 0; z-index: 30; overflow: hidden; border-radius: 18px; cursor: pointer;
+  background: #8fd0ff; transition: opacity .45s ease;
+}
+.cutin[hidden] { display: none; }
+.cutin:active:not(:disabled) { transform: none; }
+.cutin.out { opacity: 0; }
+.cutin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cutin .doorL, .cutin .doorR, .cutin .walker, .cutin .jet { transform-box: fill-box; }
+.cutin .doorL { animation: doorL 3.4s ease forwards; }
+.cutin .doorR { animation: doorR 3.4s ease forwards; }
+@keyframes doorL { 0%, 30% { transform: translateX(0); } 55%, 100% { transform: translateX(-38px); } }
+@keyframes doorR { 0%, 30% { transform: translateX(0); } 55%, 100% { transform: translateX(38px); } }
+.cutin .walker { transform-origin: 50% 100%; animation: walkin 3.4s ease-in forwards; }
+@keyframes walkin {
+  0% { transform: translateY(0) scale(1); }
+  85% { transform: translateY(-112px) scale(.42); opacity: 1; }
+  100% { transform: translateY(-120px) scale(.38); opacity: 0; }
+}
+.cutin .step { animation: step .32s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+.cutin .step.b { animation-direction: alternate-reverse; }
+@keyframes step { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+.cutin .jet { animation: jet 3.4s linear forwards; }
+@keyframes jet { from { transform: translate(-120px, 30px); } to { transform: translate(420px, -40px); } }
+.cutsay {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%); margin: 0; padding: 8px 16px; border-radius: 999px;
+  background: #11264f; color: #fff; font: 800 1.15rem/1.2 var(--serif); white-space: nowrap; box-shadow: 0 4px 0 #0a1733;
+}
+.cutskip { position: absolute; right: 12px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: rgb(0 0 0 / .35); color: #fff; font-size: .8rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cutin .doorL, .cutin .doorR, .cutin .walker, .cutin .jet, .cutin .step, .qline.zoom { animation: none; }
+  .ann p.ding, .person.show .ring, .pass, .stamp.ok, .stamp.no { animation: none; }
+}
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
+    <h1>Čísla na letišti</h1>
+    <button type="button" class="icon" id="soundBtn" data-ta aria-label="Suoni">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>All'aeroporto</h2>
+    <ul class="rules">
+      <li data-t>Nel salone dell'aeroporto c'è tantissima gente, e ognuno ha un numero sulla maglietta.</li>
+      <li data-t>Ascolta gli annunci in ceco: chi cercano? Trascina col dito per girare l'aeroporto e tocca la persona giusta.</li>
+      <li data-t>Attento ai numeri simili: čtrnáct e čtyřicet non sono la stessa cosa! Hai 3 errori a disposizione.</li>
+      <li data-t>Poi vai al bar a pagare la somma esatta, passi il controllo passaporti, trovi l'uscita del tuo volo e ti metti al tuo posto nella fila.</li>
+    </ul>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips" id="levelChips"></div>
+    </fieldset>
+    <p id="voiceInfo"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+    <p id="startStats"></p>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="ann">
+      <span class="mic" aria-hidden="true">📢</span>
+      <p id="annText" lang="cs" aria-live="polite"></p>
+      <button type="button" id="sayBtn" data-ta aria-label="Ripeti l'annuncio">🔊</button>
+      <button type="button" id="slowBtn" data-ta aria-label="Più lentamente">🐢</button>
+    </div>
+    <div class="hud">
+      <span id="foundInfo"></span>
+      <span class="hearts" id="hearts"></span>
+      <b id="clock">0:00</b>
+      <button type="button" class="secondary" id="helpBtn" data-t>Non lo trovo</button>
+    </div>
+    <div class="hall" id="hall" role="application" data-ta aria-label="Salone dell'aeroporto: trascina per muoverti">
+      <svg id="world" xmlns="http://www.w3.org/2000/svg"></svg>
+      <span class="hint" id="dragHint" data-t>↔ Trascina per muoverti</span>
+    </div>
+    <p class="note" id="note" hidden aria-live="polite"></p>
+
+    <div class="pass gate" id="gate" role="dialog" aria-modal="true" data-ta aria-label="Alle uscite" hidden>
+      <div class="ann">
+        <span class="mic" aria-hidden="true">📢</span>
+        <p data-t>Annunci dei voli</p>
+        <button type="button" id="gateSay" data-ta aria-label="Ripeti">🔊</button>
+        <button type="button" id="gateSlow" data-ta aria-label="Più lentamente">🐢</button>
+      </div>
+      <ol class="flights" id="flights" lang="cs"></ol>
+      <p class="passhint only-tr" data-t>Guarda il numero del tuo volo sul biglietto, ascolta a quale uscita va e scegli il corridoio giusto.</p>
+      <div class="ticket">
+        <div class="main">
+          <div class="top">PALUBNÍ VSTUPENKA · BOARDING PASS</div>
+          <small>LET / FLIGHT</small>
+          <div class="num" id="ticketNum"></div>
+        </div>
+        <div class="stub"><small>SEDADLO</small><b id="seat"></b></div>
+        <span class="stamp" id="gateStamp"></span>
+      </div>
+      <div class="halls" id="halls"></div>
+      <p class="passrule" id="gateRule" hidden></p>
+    </div>
+
+    <div class="pass queue" id="queue" role="dialog" aria-modal="true" data-ta aria-label="In fila" hidden>
+      <div class="cop">
+        <svg viewBox="0 0 86 110" aria-hidden="true">
+          <rect x="20" y="58" width="46" height="50" rx="12" fill="#11264f"/>
+          <path d="M33 60 L43 72 L53 60 Z" fill="#ffd84d"/>
+          <rect x="37" y="48" width="12" height="12" fill="#f0c19a"/>
+          <circle cx="43" cy="38" r="17" fill="#f0c19a"/>
+          <circle cx="37" cy="38" r="2" fill="#222"/><circle cx="49" cy="38" r="2" fill="#222"/>
+          <path d="M37 46 Q43 51 49 46" stroke="#b3364a" stroke-width="2.5" fill="none"/>
+          <path d="M25 36 Q25 16 43 16 Q61 16 61 36 Q56 24 43 24 Q30 24 25 36 Z" fill="#c8862a"/>
+          <circle cx="43" cy="14" r="8" fill="#c8862a"/>
+          <rect x="30" y="20" width="26" height="6" rx="3" fill="#11264f"/>
+        </svg>
+        <p class="bubble" id="hostSays" lang="cs"></p>
+      </div>
+      <div class="saybtns">
+        <button type="button" id="queueSay" data-ta aria-label="Ripeti">🔊</button>
+        <button type="button" id="queueSlow" data-ta aria-label="Più lentamente">🐢</button>
+      </div>
+      <p class="passhint only-tr" id="queueHint"></p>
+      <div class="qbar">
+        <button type="button" id="queueBack" data-t>Torna indietro</button>
+        <p class="qpath" id="queuePath"></p>
+      </div>
+      <div class="qline" id="queueLine"></div>
+      <p class="passrule" id="queueRule" hidden></p>
+    </div>
+
+    <button type="button" class="cutin" id="intro" data-ta aria-label="Entri in aeroporto" hidden>
+      <svg viewBox="0 0 360 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="360" height="300" fill="#8fd0ff"/>
+        <circle cx="300" cy="50" r="26" fill="#ffe26b"/>
+        <g class="jet">
+          <rect x="0" y="60" width="70" height="12" rx="6" fill="#fff"/>
+          <path d="M28 66 L46 48 L54 48 L44 66 Z" fill="#dfe7f1"/>
+          <path d="M4 63 L0 50 L8 50 L14 63 Z" fill="#e0263f"/>
+        </g>
+        <rect x="20" y="110" width="320" height="200" rx="8" fill="#dfe7f1"/>
+        <rect x="20" y="110" width="320" height="16" fill="#5a6b82"/>
+        <g fill="#7cc4ff" stroke="#5a6b82" stroke-width="3">
+          <rect x="36" y="180" width="80" height="110"/><rect x="244" y="180" width="80" height="110"/>
+        </g>
+        <rect x="95" y="136" width="170" height="36" rx="8" fill="#11264f"/>
+        <text x="180" y="161" text-anchor="middle" fill="#ffd84d" font-size="20" font-weight="800" font-family="system-ui, sans-serif">✈ LETIŠTĚ</text>
+        <rect x="136" y="186" width="88" height="124" fill="#3e4a5c"/>
+        <rect x="142" y="192" width="76" height="118" fill="#ece7dc"/>
+        <rect class="doorL" x="142" y="192" width="38" height="118" fill="#9fd4ff" stroke="#5a6b82" stroke-width="3"/>
+        <rect class="doorR" x="180" y="192" width="38" height="118" fill="#9fd4ff" stroke="#5a6b82" stroke-width="3"/>
+        <rect y="310" width="360" height="110" fill="#c9c3b6"/>
+        <path d="M140 310 L220 310 L262 420 L98 420 Z" fill="#e0263f"/>
+        <g class="walker">
+          <rect class="step" x="168" y="378" width="9" height="30" rx="3" fill="#2a3550"/>
+          <rect class="step b" x="183" y="378" width="9" height="30" rx="3" fill="#2a3550"/>
+          <rect x="164" y="340" width="32" height="42" rx="9" fill="#2f9bff"/>
+          <rect x="196" y="364" width="18" height="26" rx="4" fill="#ffd84d"/>
+          <circle cx="180" cy="326" r="14" fill="#5a3a22"/>
+        </g>
+      </svg>
+      <span class="cutsay" lang="cs">Vítejte na letišti!</span>
+      <span class="cutskip" data-t>Tocca per continuare</span>
+    </button>
+
+    <div class="pass lady" id="lady" role="dialog" aria-modal="true" data-ta aria-label="La signora e il tabellone" hidden>
+      <div class="cop">
+        <svg viewBox="0 0 86 110" aria-hidden="true">
+          <rect x="20" y="58" width="46" height="50" rx="12" fill="#8b5cff"/>
+          <path d="M20 96 L66 96 L70 108 L16 108 Z" fill="#6b3f69"/>
+          <rect x="37" y="48" width="12" height="12" fill="#f1c7a0"/>
+          <circle cx="43" cy="38" r="17" fill="#f1c7a0"/>
+          <circle cx="43" cy="20" r="9" fill="#d9d9d9"/>
+          <path d="M26 36 Q26 18 43 18 Q60 18 60 36 Q55 26 43 26 Q31 26 26 36 Z" fill="#d9d9d9"/>
+          <circle cx="36" cy="38" r="5" fill="none" stroke="#333" stroke-width="1.6"/><circle cx="50" cy="38" r="5" fill="none" stroke="#333" stroke-width="1.6"/>
+          <path d="M41 38 L45 38" stroke="#333" stroke-width="1.6"/>
+          <circle cx="36" cy="38" r="1.6" fill="#222"/><circle cx="50" cy="38" r="1.6" fill="#222"/>
+          <path d="M37 47 Q43 51 49 47" stroke="#a0524a" stroke-width="2" fill="none"/>
+          <rect x="64" y="70" width="14" height="20" rx="4" fill="#b3364a"/>
+        </svg>
+        <p class="bubble" id="ladySays" lang="cs"></p>
+      </div>
+      <div class="saybtns">
+        <button type="button" id="ladySay" data-ta aria-label="Ripeti">🔊</button>
+        <button type="button" id="ladySlow" data-ta aria-label="Più lentamente">🐢</button>
+      </div>
+      <p class="passhint only-tr" data-t>Una signora non vede il tabellone: trova il suo volo e dille in ceco a che ora parte.</p>
+      <table class="departures" lang="cs">
+        <caption>✈ ODLETY · DEPARTURES</caption>
+        <thead><tr><th>ČAS</th><th>LET</th><th>DO</th></tr></thead>
+        <tbody id="depRows"></tbody>
+      </table>
+      <div class="passopts" id="ladyOpts" lang="cs"></div>
+      <p class="passrule" id="ladyRule" hidden></p>
+    </div>
+
+    <div class="pass seat" id="seatView" role="dialog" aria-modal="true" data-ta aria-label="A bordo" hidden>
+      <div class="cop">
+        <svg viewBox="0 0 86 110" aria-hidden="true">
+          <rect x="20" y="58" width="46" height="50" rx="12" fill="#11264f"/>
+          <path d="M33 60 L43 72 L53 60 Z" fill="#ffd84d"/>
+          <rect x="37" y="48" width="12" height="12" fill="#f0c19a"/>
+          <circle cx="43" cy="38" r="17" fill="#f0c19a"/>
+          <circle cx="37" cy="38" r="2" fill="#222"/><circle cx="49" cy="38" r="2" fill="#222"/>
+          <path d="M37 46 Q43 51 49 46" stroke="#b3364a" stroke-width="2.5" fill="none"/>
+          <path d="M25 36 Q25 16 43 16 Q61 16 61 36 Q56 24 43 24 Q30 24 25 36 Z" fill="#c8862a"/>
+          <circle cx="43" cy="14" r="8" fill="#c8862a"/>
+          <rect x="30" y="20" width="26" height="6" rx="3" fill="#11264f"/>
+        </svg>
+        <p class="bubble" id="seatSays" lang="cs"></p>
+      </div>
+      <p class="passhint only-tr" data-t>Sei a bordo: leggi il numero del posto sul biglietto e chiedi alla hostess dov'è. Scegli come si dice.</p>
+      <div class="cabin" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="me"></i><i></i><i></i></div>
+      <div class="ticket">
+        <div class="main">
+          <div class="top">PALUBNÍ VSTUPENKA · BOARDING PASS</div>
+          <small>SEDADLO / SEAT</small>
+          <div class="num" id="seatNum"></div>
+        </div>
+        <span class="stamp" id="seatStamp"></span>
+      </div>
+      <p class="seatask" lang="cs">Promiňte, kde je sedadlo číslo…</p>
+      <div class="passopts" id="seatOpts" lang="cs"></div>
+      <p class="passrule" id="seatRule" hidden></p>
+    </div>
+
+    <div class="pass" id="pass" role="dialog" aria-modal="true" data-ta aria-label="Controllo passaporti" hidden>
+      <div class="cop">
+        <svg class="hostPic" viewBox="0 0 86 110" aria-hidden="true">
+          <rect x="20" y="58" width="46" height="50" rx="12" fill="#11264f"/>
+          <path d="M33 60 L43 72 L53 60 Z" fill="#ffd84d"/>
+          <rect x="37" y="48" width="12" height="12" fill="#f0c19a"/>
+          <circle cx="43" cy="38" r="17" fill="#f0c19a"/>
+          <circle cx="37" cy="38" r="2" fill="#222"/><circle cx="49" cy="38" r="2" fill="#222"/>
+          <path d="M37 46 Q43 51 49 46" stroke="#b3364a" stroke-width="2.5" fill="none"/>
+          <path d="M25 36 Q25 16 43 16 Q61 16 61 36 Q56 24 43 24 Q30 24 25 36 Z" fill="#c8862a"/>
+          <circle cx="43" cy="14" r="8" fill="#c8862a"/>
+          <rect x="30" y="20" width="26" height="6" rx="3" fill="#11264f"/>
+        </svg>
+        <svg class="copPic" viewBox="0 0 86 110" aria-hidden="true">
+          <rect x="20" y="58" width="46" height="50" rx="12" fill="#1f3f8a"/>
+          <rect x="38" y="60" width="10" height="30" fill="#d9e3f5"/>
+          <path d="M43 62 L39 70 L43 86 L47 70 Z" fill="#11264f"/>
+          <circle cx="56" cy="74" r="5" fill="#ffd84d"/>
+          <rect x="37" y="48" width="12" height="12" fill="#e9b48a"/>
+          <circle cx="43" cy="38" r="17" fill="#e9b48a"/>
+          <circle cx="37" cy="38" r="2" fill="#222"/><circle cx="49" cy="38" r="2" fill="#222"/>
+          <path d="M36 47 Q43 51 50 47" stroke="#7a4a2a" stroke-width="2" fill="none"/>
+          <path d="M22 26 Q43 4 64 26 L64 30 L22 30 Z" fill="#11264f"/>
+          <rect x="18" y="28" width="50" height="6" rx="3" fill="#0a1733"/>
+          <circle cx="43" cy="18" r="4" fill="#ffd84d"/>
+        </svg>
+        <p class="bubble" id="copSays" lang="cs"></p>
+      </div>
+      <p class="passhint only-tr" id="passHint"></p>
+      <div class="booklet">
+        <div class="top"><span>ČESKÁ REPUBLIKA</span><span>CESTOVNÍ PAS</span></div>
+        <div class="mid">
+          <div class="photo" aria-hidden="true">🙂</div>
+          <div><small>Číslo pasu / Passport No.</small><div class="num" id="passNum"></div>
+            <div id="passExpBox" hidden><small id="passExpLabel">Platnost do / Date of expiry</small><div class="num date" id="passExp"></div></div></div>
+        </div>
+        <span class="stamp" id="stamp"></span>
+      </div>
+      <div class="passopts" id="passOpts" lang="cs"></div>
+      <p class="passrule" id="passRule" hidden></p>
+    </div>
+
+    <div class="pass bar" id="bar" role="dialog" aria-modal="true" data-ta aria-label="Al bar" hidden>
+      <div class="cop">
+        <svg viewBox="0 0 86 110" aria-hidden="true">
+          <rect x="20" y="58" width="46" height="50" rx="12" fill="#ffffff"/>
+          <rect x="28" y="66" width="30" height="42" rx="4" fill="#2a9d8f"/>
+          <rect x="37" y="48" width="12" height="12" fill="#c98a5a"/>
+          <circle cx="43" cy="38" r="17" fill="#c98a5a"/>
+          <circle cx="37" cy="37" r="2" fill="#222"/><circle cx="49" cy="37" r="2" fill="#222"/>
+          <path d="M35 44 Q43 41 51 44" stroke="#3a2a1a" stroke-width="3" fill="none"/>
+          <path d="M36 47 Q43 52 50 47" stroke="#7a3a2a" stroke-width="2" fill="none"/>
+          <path d="M26 30 Q43 14 60 30 L60 24 Q43 8 26 24 Z" fill="#3a2a1a"/>
+        </svg>
+        <p class="bubble" id="baristaSays" lang="cs"></p>
+      </div>
+      <div class="saybtns">
+        <button type="button" id="barSay" data-ta aria-label="Ripeti">🔊</button>
+        <button type="button" id="barSlow" data-ta aria-label="Più lentamente">🐢</button>
+      </div>
+      <p class="passhint only-tr" data-t>Il barista ti dice quanto pagare: metti sul banco monete e banconote per la somma esatta, poi paga.</p>
+      <div class="counter">
+        <p class="goods" id="goods" aria-hidden="true"></p>
+        <div class="tray" id="tray" aria-live="polite"></div>
+        <p class="total" id="total">0 Kč</p>
+        <span class="stamp" id="barStamp"></span>
+      </div>
+      <div class="wallet" id="wallet"></div>
+      <div class="barbtns">
+        <button type="button" class="secondary" id="clearBtn" data-t>Togli tutto</button>
+        <button type="button" class="primary" id="payBtn" data-t>Paga</button>
+      </div>
+      <p class="passrule" id="barRule" hidden></p>
+    </div>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <p class="big" id="endScore"></p>
+    <p class="lead" id="endBest"></p>
+    <p class="lead" data-t>Chi cercavano:</p>
+    <ul class="list" id="endList"></ul>
+    <div class="row">
+      <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+<script src="data/cisla.js"></script>
+<script>
+'use strict';
+
+/* Čísla na letišti: nel salone dell'aeroporto ognuno ha un numero sulla maglietta.
+   Un annuncio in ceco dice chi si cerca; il giocatore trascina il salone e tocca la persona.
+   I numeri in parole e gli errori tipici (words, confusions, nearNumbers...) stanno in data/cisla.js. */
+
+const store = makeStore('cisla.');
+
+/* w, h: grandezza del salone in pixel. walk: velocità della gente (0 = ferma). decoys: persone con numeri simili. */
+const LEVELS = {
+  1: { label: 'Facile', min: 10, max: 99, people: 14, w: 920, h: 760, walk: 0, decoys: 3 },
+  2: { label: 'Medio', min: 100, max: 9999, people: 22, w: 1200, h: 900, walk: 14, decoys: 6 },
+  3: { label: 'Difficile', min: 10000, max: 999999, people: 32, w: 1480, h: 1040, walk: 22, decoys: 10 }
+};
+const ROUNDS = 3;
+/* Ogni tanto la polizia di frontiera chiede il passaporto: 1 o 2 volte per partita, con 6 risposte. */
+const PASS_OPTIONS = 6;
+/* Poi il poliziotto chiede quando scade il passaporto: la data al genitivo, l'anno coi numeri. */
+const COP_EXP = {
+  ask: ['A do kdy platí váš pas?', 'Dobře. A kdy vám pas vyprší?', 'Ještě datum: do kdy je pas platný?'],
+  num: ['Děkuji, souhlasí.', 'Ano, to sedí.'],
+  no: 'Ne, ne. Platí do {w}.'
+};
+/* Prima di salire sull'aereo la hostess guarda il passaporto e chiede la data di nascita. */
+const HOST_BIRTH = {
+  ask: ['Dobrý den, váš pas, prosím. Jaké je vaše datum narození?', 'Ještě kontrola před nástupem. Řekněte mi prosím datum narození.', 'Pas, prosím. A vaše datum narození?'],
+  ok: ['Děkuji, v pořádku. Vítejte na palubě!', 'Souhlasí. Příjemný let!'],
+  no: 'To nesouhlasí. Datum narození je {w}.'
+};
+/* Prima dei passaporti: una signora anziana non vede il tabellone e chiede a che ora parte il suo volo. */
+const LADY = {
+  ask: ['Promiňte, prosím vás. Letím letem {f}. V kolik odlétá? Já na tu tabuli nevidím.', 'Dobrý den, nezlobte se. Mám let číslo {f}, ale zapomněla jsem brýle. V kolik letí?', 'Prosím vás, pomůžete mi? V kolik hodin odlétá let {f}?'],
+  ok: ['Děkuji vám moc, jste hodný člověk!', 'Výborně, to stihnu. Děkuji!'],
+  no: 'Opravdu? Ne, ne, tady to je: odlétá {t}.'
+};
+const CITIES = ['Řím', 'Paříž', 'Londýn', 'Vídeň', 'Berlín', 'Madrid', 'Varšava', 'Budapešť', 'Atény', 'Lisabon', 'Dublin', 'Oslo', 'Kodaň', 'Amsterdam', 'Barcelona', 'Milán', 'Bratislava', 'Kyjev'];
+/* A bordo: il posto sul biglietto (a Difficile l'aereo è enorme: milioni di posti). */
+const SEAT = { 1: [10, 99], 2: [100, 9999], 3: [1000000, 9999999] };
+const SEAT_SAY = {
+  hi: ['Vítejte na palubě! Můžu vám pomoct?', 'Dobrý den, vítejte! Hledáte své místo?'],
+  ok: ['Ano, tudy, prosím. Vaše sedadlo je tady u okna. Příjemný let!', 'Samozřejmě, pojďte za mnou. Tady je vaše místo. Hezký let!'],
+  no: 'Hm, takové sedadlo tu nemáme. Na lístku máte číslo {w}. Tudy, prosím.'
+};
+const COP = {
+  ask: ['Pasová kontrola! Dobrý den, váš pas, prosím. Přečtěte mi číslo pasu.', 'Moment, prosím. Pasová kontrola. Jaké je číslo vašeho pasu?', 'Dobrý den, kontrola dokladů. Řekněte mi číslo pasu, prosím.'],
+  ok: ['Děkuji, v pořádku. Šťastnou cestu!', 'Ano, souhlasí. Můžete jít.', 'Výborně, děkuji. Na shledanou!'],
+  no: ['To nesouhlasí! Číslo je {w}.', 'Ne, ne. Tady stojí {w}.']
+};
+/* Al bar: prezzi, monete e banconote per livello (max: la banconota più grande nel portafoglio). */
+const BAR = {
+  1: { min: 15, max: 99, top: 100, goods: [1, 2] },
+  2: { min: 100, max: 999, top: 1000, goods: [2, 3] },
+  3: { min: 1000, max: 9999, top: 5000, goods: [3, 5] }
+};
+const MONEY = [
+  { v: 1, coin: 30, bg: '#d5dbe3' }, { v: 2, coin: 33, bg: '#d5dbe3' }, { v: 5, coin: 36, bg: '#d5dbe3' },
+  { v: 10, coin: 38, bg: '#d08a4f' }, { v: 20, coin: 41, bg: '#e6bf4a' }, { v: 50, coin: 44, bg: 'radial-gradient(circle, #e6bf4a 55%, #d5dbe3 57%)' },
+  { v: 100, bg: '#2a9d8f' }, { v: 200, bg: '#e08a2e' }, { v: 500, bg: '#d9576b' },
+  { v: 1000, bg: '#8b5cff' }, { v: 2000, bg: '#a0833a' }, { v: 5000, bg: '#4f8a3c' }
+];
+const GOODS = ['☕', '🥐', '🥪', '🍰', '🧃', '🍺', '🥖', '🍩', '🍵', '🥨', '🍫', '💧'];
+const BARISTA = {
+  ask: ['Dobrý den! To bude {k}, prosím.', 'Tak, to dělá {k}.', 'Prosím, tady to máte. Platíte {k}.'],
+  ok: ['Přesně tak, děkuji. Dobrou chuť!', 'Sedí to, děkuji. Šťastnou cestu!', 'Děkuji, na shledanou!'],
+  no: ['To nesedí. Dělá to {k}.', 'Ne, ne. Platíte {k}.']
+};
+/* Il viaggio: ogni tappa una volta sola, in quest'ordine. */
+const ROUTE = ['find', 'bar', 'kids', 'lady', 'pass', 'animals', 'gate', 'queue', 'board', 'seat'];
+/* In fila all'imbarco: l'hostess dice il posto con un ordinale (třicátý sedmý, čtyřtisící devítistý dvacátý první).
+   Facile: 60 persone in fila. Medio (fino a 999) e Difficile (fino a 9 999): si entra a gruppi fino al numero. */
+const QUEUE = {
+  1: { len: 60 },
+  2: { top: 100 },
+  3: { top: 1000 }
+};
+const HOST = {
+  ord: ['Nástup do letadla! Postavte se do fronty, budete {o} v pořadí.', 'Prosím, zařaďte se do fronty. Jste {o} v pořadí.', 'Dobrý den! Ve frontě budete {o}.'],
+  me: 'Promiňte, tady je moje místo.',
+  ok: ['Výborně, děkuji. Šťastnou cestu!', 'Přesně tak. Hezký let!'],
+  noOrd: 'Ne, ne. Vy jste {o}.'
+};
+/* Alle uscite: numeri dei voli e delle uscite per livello. */
+const GATE = {
+  1: { min: 10, max: 99, gates: 9 },
+  2: { min: 100, max: 999, gates: 20 },
+  3: { min: 1000, max: 9999, gates: 30 }
+};
+const GATE_SAY = {
+  line: 'Let číslo {f} odlétá z východu {g}.',
+  ok: ['Správně, tudy k letadlu. Šťastnou cestu!', 'Výborně, váš let čeká. Hezký let!'],
+  no: 'Pozor! Váš let {f} odlétá z východu {g}.'
+};
+const LIVES = 3;
+const FLOOR = 300;
+
+/* Chi si può cercare. acc: come si dice nell'annuncio (Hledáme koho?). */
+const WHO = [
+  { k: 'chlapec', nom: 'chlapec', acc: 'malého chlapce', kid: true, hair: 'short' },
+  { k: 'holcicka', nom: 'holčička', acc: 'malou holčičku', kid: true, skirt: true, hair: 'tails' },
+  { k: 'pan', nom: 'pán', acc: 'pána', hair: 'short' },
+  { k: 'pani', nom: 'paní', acc: 'paní', skirt: true, hair: 'long' },
+  { k: 'slecna', nom: 'slečna', acc: 'slečnu', hair: 'pony' },
+  { k: 'babicka', nom: 'babička', acc: 'babičku', skirt: true, old: true, hair: 'bun' },
+  { k: 'dedecek', nom: 'dědeček', acc: 'dědečka', old: true, hair: 'bald' }
+];
+/* Le ricerche nel salone: prima tutte nonne, poi tutti bambini, poi gli animali. */
+const GRANNIES = WHO.filter(w => w.k === 'babicka');
+const KIDS = WHO.filter(w => w.kid);
+/* Dopo il bar: nel salone scappano cani, gatti e papere, ognuno col suo numero. */
+const PETS = [
+  { k: 'pes', nom: 'pes', acc: 'psa', pet: 'dog', speed: 1.6 },
+  { k: 'kocka', nom: 'kočka', acc: 'kočku', pet: 'cat', speed: 1.4 },
+  { k: 'kachna', nom: 'kachna', acc: 'kachnu', pet: 'duck', speed: 0.9 }
+];
+const SAY_PETS = [
+  'Pozor, prosím! Hledáme {who} s číslem {n}.',
+  'Vážení cestující, pomozte nám chytit {who} s číslem {n}.',
+  'Prosíme, najděte {who} s číslem {n}. Utíká po hale!'
+];
+const SAY = [
+  'Pozor, prosím! Hledáme {who} s číslem {n}.',
+  'Vážení cestující, hledáme {who} s číslem {n} na tričku.',
+  'Prosíme, pomozte nám najít {who} s číslem {n}.'
+];
+
+const SHIRTS = ['#ff4f9a', '#2f9bff', '#ffb51f', '#3cc251', '#8b5cff', '#ff7a2f', '#14b8a6', '#e11d48', '#f4f4f4', '#facc15'];
+const PANTS = ['#1f2a44', '#3b3b4f', '#5b4636', '#2b4c7e', '#4a4a4a', '#6b3f69'];
+const SKIN = ['#f6d1b1', '#e9b48a', '#c98d5f', '#8d5a3b', '#f1c7a0'];
+const HAIR = ['#2b1d14', '#5a3a22', '#c99a4b', '#1b1b1b', '#8a3b1f'];
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}, text) => {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+/* ---------- Voce ---------- */
+
+/* La voce sta in shared/voce.js. */
+/* Il din-don prima dell'annuncio. */
+function dingDong() {
+  withAudio((c, o, t) => {
+    playNote(c, o, 784, t, 'marimba', VOLUME);
+    playNote(c, o, 622, t + 0.38, 'marimba', VOLUME);
+  });
+}
+
+/* ---------- Il salone ---------- */
+
+function drawHall(cfg) {
+  const { w, h } = cfg;
+  const svg = $('world');
+  svg.textContent = '';
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const defs = svgEl('defs');
+  const pat = svgEl('pattern', { id: 'tiles', width: 80, height: 80, patternUnits: 'userSpaceOnUse' });
+  pat.append(svgEl('rect', { width: 80, height: 80, fill: '#ece7dc' }), svgEl('rect', { width: 40, height: 40, fill: '#e3ddd0' }), svgEl('rect', { x: 40, y: 40, width: 40, height: 40, fill: '#e3ddd0' }));
+  defs.append(pat);
+  svg.append(defs);
+  const bg = svgEl('g', { 'aria-hidden': 'true' });
+  /* Le vetrate con il cielo e gli aerei. */
+  bg.append(svgEl('rect', { width: w, height: FLOOR - 40, fill: '#bfe3ff' }));
+  bg.append(svgEl('rect', { y: FLOOR - 110, width: w, height: 70, fill: '#9aa7b8' }));
+  for (let x = 0; x < w; x += 300) {
+    const plane = svgEl('g', { transform: `translate(${x + 90} ${FLOOR - 120})` });
+    plane.append(svgEl('rect', { x: 0, y: 0, width: 150, height: 22, rx: 11, fill: '#ffffff' }));
+    plane.append(svgEl('path', { d: 'M60 10 L95 -24 L110 -24 L90 10 Z', fill: '#dfe7f1' }));
+    plane.append(svgEl('path', { d: 'M8 4 L0 -22 L14 -22 L26 4 Z', fill: x % 600 ? '#e0263f' : '#2f9bff' }));
+    for (let k = 0; k < 7; k++) plane.append(svgEl('circle', { cx: 40 + k * 13, cy: 9, r: 3, fill: '#7aa2c9' }));
+    bg.append(plane);
+  }
+  for (let x = 0; x <= w; x += 120) bg.append(svgEl('rect', { x: x - 3, width: 6, height: FLOOR - 40, fill: '#5a6b82' }));
+  bg.append(svgEl('rect', { y: FLOOR - 46, width: w, height: 8, fill: '#5a6b82' }));
+  bg.append(svgEl('rect', { y: FLOOR - 40, width: w, height: h - FLOOR + 40, fill: 'url(#tiles)' }));
+
+  /* Il tabellone delle partenze: numeri dappertutto. */
+  const board = svgEl('g', { transform: 'translate(40 26)' });
+  board.append(svgEl('rect', { width: 330, height: 168, rx: 10, fill: '#11264f', stroke: '#0a1733', 'stroke-width': 4 }));
+  board.append(svgEl('text', { x: 14, y: 28, fill: '#ffd84d', 'font-size': 20, 'font-weight': 800, 'font-family': 'system-ui, sans-serif' }, 'ODLETY ✈'));
+  const flights = [['OK 548', 'Řím', '10:45', 'A3'], ['QS 1021', 'Londýn', '11:10', 'B12'], ['OK 760', 'Paříž', '11:35', 'C7'], ['FR 8243', 'Madrid', '12:05', 'A9'], ['LH 1397', 'Berlín', '12:40', 'B4']];
+  flights.forEach((f, i) => {
+    const y = 56 + i * 24;
+    [[14, f[0]], [110, f[1]], [210, f[2]], [282, f[3]]].forEach(([x, t]) => {
+      board.append(svgEl('text', { x, y, fill: '#ffffff', 'font-size': 15, 'font-family': 'ui-monospace, Consolas, monospace' }, t));
+    });
+  });
+  bg.append(board);
+
+  /* Informazioni: da qui parlano gli annunci. */
+  const info = svgEl('g', { transform: `translate(${w / 2 - 110} ${FLOOR - 24})` });
+  info.append(svgEl('rect', { width: 220, height: 60, rx: 12, fill: '#2f9bff' }));
+  info.append(svgEl('rect', { y: 44, width: 220, height: 16, rx: 6, fill: '#1a63c4' }));
+  info.append(svgEl('text', { x: 110, y: 32, fill: '#fff', 'font-size': 20, 'font-weight': 800, 'text-anchor': 'middle', 'font-family': 'system-ui, sans-serif' }, 'ⓘ INFORMACE'));
+  bg.append(info);
+
+  /* Check-in a destra del tabellone. */
+  /* Fra il tabellone e INFORMACE, o fra INFORMACE e la kavárna: dove c'è posto, senza sovrapporsi. */
+  const slots = [];
+  for (let x = 410; x + 96 <= w / 2 - 120; x += 120) slots.push(x);
+  for (let x = w / 2 + 130; x + 96 <= w - 345; x += 120) slots.push(x);
+  slots.forEach((x, i) => {
+    const g = svgEl('g', { transform: `translate(${x} ${FLOOR - 20})` });
+    g.append(svgEl('rect', { width: 96, height: 46, rx: 8, fill: '#8b5cff' }));
+    g.append(svgEl('text', { x: 48, y: 28, fill: '#fff', 'font-size': 14, 'font-weight': 800, 'text-anchor': 'middle', 'font-family': 'system-ui, sans-serif' }, `CHECK-IN ${i + 1}`));
+    bg.append(g);
+  });
+  /* Kavárna a destra. */
+  const cafe = svgEl('g', { transform: `translate(${w - 330} ${FLOOR - 26})` });
+  cafe.append(svgEl('rect', { width: 290, height: 52, rx: 12, fill: '#7a4a2a' }));
+  cafe.append(svgEl('text', { x: 145, y: 34, fill: '#ffe9c7', 'font-size': 20, 'font-weight': 800, 'text-anchor': 'middle', 'font-family': 'system-ui, sans-serif' }, '☕ KAVÁRNA'));
+  bg.append(cafe);
+  for (let k = 0; k < 3; k++) {
+    const cx = w - 290 + k * 100;
+    bg.append(svgEl('circle', { cx, cy: FLOOR + 90, r: 24, fill: '#d9b48a', stroke: '#7a4a2a', 'stroke-width': 3 }));
+  }
+  /* Panchine e piante sparse. */
+  for (let y = FLOOR + 220; y < h - 160; y += 260) {
+    for (let x = 160 + (y % 520 ? 140 : 0); x < w - 200; x += 420) {
+      bg.append(svgEl('rect', { x, y, width: 150, height: 20, rx: 6, fill: '#5a6b82' }));
+      bg.append(svgEl('rect', { x, y: y + 20, width: 150, height: 8, rx: 3, fill: '#3e4a5c' }));
+      const px = x + 230;
+      bg.append(svgEl('rect', { x: px - 14, y: y + 6, width: 28, height: 26, rx: 5, fill: '#b86b3c' }));
+      bg.append(svgEl('circle', { cx: px, cy: y - 6, r: 22, fill: '#3cc251' }));
+      bg.append(svgEl('circle', { cx: px - 10, cy: y + 2, r: 14, fill: '#2ea043' }));
+    }
+  }
+  /* Le uscite in fondo. */
+  const gates = Math.floor(w / 260);
+  for (let i = 0; i < gates; i++) {
+    const g = svgEl('g', { transform: `translate(${60 + i * 260} ${h - 44})` });
+    g.append(svgEl('rect', { width: 120, height: 34, rx: 8, fill: '#ffd84d' }));
+    g.append(svgEl('text', { x: 60, y: 24, fill: '#11264f', 'font-size': 17, 'font-weight': 800, 'text-anchor': 'middle', 'font-family': 'system-ui, sans-serif' }, `GATE ${'ABC'[i % 3]}${i + 1}`));
+    bg.append(g);
+  }
+  svg.append(bg);
+  const people = svgEl('g', { id: 'people' });
+  svg.append(people);
+}
+
+/* Una persona: i piedi stanno nel punto (x, y). La pettorina col numero non si rimpicciolisce nei bambini. */
+/* Cani, gatti e papere visti di lato, col numero sulla pancia. */
+const FUR = { dog: ['#b07a45', '#6b4428', '#e8c79a', '#3b3b3b', '#f4f4f4'], cat: ['#ff9f43', '#7a7a7a', '#2b2b2b', '#f4f4f4', '#c98d5f'], duck: ['#ffd84d', '#f4f4f4', '#8a6a3a'] };
+function drawPet(p) {
+  const kind = p.who.pet;
+  const c = p.fur;
+  const g = svgEl('g', { class: 'person pet' });
+  g.dataset.id = p.id;
+  g.append(svgEl('ellipse', { class: 'ring', cx: 0, cy: -24, rx: 36, ry: 34 }));
+  g.append(svgEl('rect', { x: -30, y: -56, width: 60, height: 60, fill: 'transparent' }));
+  const b = svgEl('g', { transform: p.flip ? 'scale(-1 1)' : '' });
+  p.body = b;
+  b.append(svgEl('ellipse', { cx: 0, cy: 0, rx: 22, ry: 5, fill: 'rgb(0 0 0 / .18)' }));
+  if (kind === 'duck') {
+    b.append(svgEl('rect', { x: -6, y: -8, width: 3, height: 8, fill: '#ff8a1f' }), svgEl('rect', { x: 4, y: -8, width: 3, height: 8, fill: '#ff8a1f' }));
+    b.append(svgEl('path', { d: 'M-22 -22 Q-26 -32 -16 -30 Z', fill: c }));
+    b.append(svgEl('ellipse', { cx: -2, cy: -20, rx: 20, ry: 13, fill: c, stroke: 'rgb(0 0 0 / .12)' }));
+    b.append(svgEl('path', { d: 'M-12 -22 Q-2 -12 8 -22', fill: 'none', stroke: 'rgb(0 0 0 / .15)', 'stroke-width': 2 }));
+    b.append(svgEl('rect', { x: 8, y: -40, width: 9, height: 16, rx: 4, fill: c }));
+    b.append(svgEl('circle', { cx: 14, cy: -42, r: 9, fill: c }));
+    b.append(svgEl('path', { d: 'M21 -44 L31 -41 L21 -38 Z', fill: '#ff8a1f' }));
+    b.append(svgEl('circle', { cx: 16, cy: -44, r: 1.8, fill: '#222' }));
+  } else {
+    const cat = kind === 'cat';
+    const leg = { width: 5, height: cat ? 13 : 15, rx: 2, fill: c };
+    for (const x of [-15, -8, 8, 14]) b.append(svgEl('rect', { ...leg, x, y: cat ? -13 : -15 }));
+    if (cat) b.append(svgEl('path', { d: 'M-18 -20 Q-30 -26 -26 -44', fill: 'none', stroke: c, 'stroke-width': 4, 'stroke-linecap': 'round' }));
+    else b.append(svgEl('path', { d: 'M-19 -24 Q-28 -30 -27 -38', fill: 'none', stroke: c, 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    b.append(svgEl('ellipse', { cx: 0, cy: cat ? -19 : -22, rx: cat ? 19 : 21, ry: cat ? 8 : 10, fill: c, stroke: 'rgb(0 0 0 / .12)' }));
+    const hx = cat ? 17 : 19;
+    const hy = cat ? -31 : -34;
+    if (cat) {
+      b.append(svgEl('path', { d: `M${hx - 8} ${hy - 4} L${hx - 6} ${hy - 15} L${hx - 1} ${hy - 7} Z`, fill: c }));
+      b.append(svgEl('path', { d: `M${hx + 1} ${hy - 7} L${hx + 6} ${hy - 15} L${hx + 8} ${hy - 4} Z`, fill: c }));
+    }
+    b.append(svgEl('circle', { cx: hx, cy: hy, r: cat ? 9 : 10, fill: c, stroke: 'rgb(0 0 0 / .12)' }));
+    if (!cat) {
+      b.append(svgEl('ellipse', { cx: hx + 9, cy: hy + 3, rx: 6, ry: 4.5, fill: c }));
+      b.append(svgEl('circle', { cx: hx + 14, cy: hy + 2, r: 2.2, fill: '#222' }));
+      b.append(svgEl('ellipse', { cx: hx - 6, cy: hy + 1, rx: 4, ry: 8, fill: 'rgb(0 0 0 / .3)' }));
+    } else {
+      b.append(svgEl('circle', { cx: hx + 6, cy: hy + 2, r: 1.4, fill: '#e06a8a' }));
+      b.append(svgEl('path', { d: `M${hx + 6} ${hy + 3} l8 -1 M${hx + 6} ${hy + 4} l8 2`, stroke: '#555', 'stroke-width': 0.8 }));
+    }
+    b.append(svgEl('circle', { cx: hx + 3, cy: hy - 2, r: 1.8, fill: '#222' }));
+  }
+  g.append(b);
+  const bib = svgEl('g', { class: 'bib', transform: `translate(0 ${kind === 'duck' ? -18 : -20})` });
+  p.bibRect = svgEl('rect', { y: -9, height: 18, rx: 4, fill: '#ffffff', stroke: 'rgb(0 0 0 / .25)' });
+  p.bibText = svgEl('text', { y: 4.5, 'text-anchor': 'middle' });
+  bib.append(p.bibRect, p.bibText);
+  g.append(bib);
+  p.el = g;
+  setNumber(p, p.n);
+  place(p);
+  return g;
+}
+
+function drawPerson(p) {
+  if (p.who.pet) return drawPet(p);
+  const who = p.who;
+  const s = who.kid ? 0.72 : who.old ? 0.95 : 1;
+  const g = svgEl('g', { class: 'person' });
+  g.dataset.id = p.id;
+  g.append(svgEl('ellipse', { class: 'ring', cx: 0, cy: -48 * s, rx: 34, ry: 64 * s }));
+  g.append(svgEl('rect', { x: -26, y: -104 * s, width: 52, height: 108 * s, fill: 'transparent' }));
+  const b = svgEl('g', { transform: `scale(${s})` });
+  b.append(svgEl('ellipse', { cx: 0, cy: 0, rx: 17, ry: 5, fill: 'rgb(0 0 0 / .18)' }));
+  if (p.bag) {
+    b.append(svgEl('rect', { x: 18, y: -26, width: 18, height: 24, rx: 4, fill: p.bag }));
+    b.append(svgEl('rect', { x: 23, y: -32, width: 8, height: 7, rx: 2, fill: 'none', stroke: '#333', 'stroke-width': 2 }));
+  }
+  b.append(svgEl('rect', { x: -10, y: -32, width: 8, height: 32, rx: 3, fill: p.pants }));
+  b.append(svgEl('rect', { x: 2, y: -32, width: 8, height: 32, rx: 3, fill: p.pants }));
+  b.append(svgEl('rect', { x: -22, y: -64, width: 8, height: 30, rx: 4, fill: p.shirt }));
+  b.append(svgEl('rect', { x: 14, y: -64, width: 8, height: 30, rx: 4, fill: p.shirt }));
+  b.append(svgEl('circle', { cx: -18, cy: -33, r: 4, fill: p.skin }));
+  b.append(svgEl('circle', { cx: 18, cy: -33, r: 4, fill: p.skin }));
+  b.append(svgEl('rect', { x: -15, y: -68, width: 30, height: 40, rx: 9, fill: p.shirt, stroke: 'rgb(0 0 0 / .12)' }));
+  if (who.skirt) b.append(svgEl('path', { d: 'M-15 -32 L15 -32 L19 -14 L-19 -14 Z', fill: p.shirt, stroke: 'rgb(0 0 0 / .15)' }));
+  const hc = who.old ? '#cfcfcf' : p.hair;
+  if (who.hair === 'long') b.append(svgEl('rect', { x: -14, y: -92, width: 28, height: 30, rx: 11, fill: hc }));
+  b.append(svgEl('rect', { x: -4, y: -72, width: 8, height: 6, fill: p.skin }));
+  b.append(svgEl('circle', { cx: 0, cy: -80, r: 12, fill: p.skin }));
+  if (who.hair === 'bald') {
+    b.append(svgEl('circle', { cx: -11, cy: -80, r: 4, fill: hc }), svgEl('circle', { cx: 11, cy: -80, r: 4, fill: hc }));
+  } else {
+    b.append(svgEl('path', { d: 'M-12.5 -80 A12.5 12.5 0 0 1 12.5 -80 Q0 -86 -12.5 -80 Z', fill: hc }));
+  }
+  if (who.hair === 'tails') b.append(svgEl('circle', { cx: -14, cy: -82, r: 5, fill: hc }), svgEl('circle', { cx: 14, cy: -82, r: 5, fill: hc }));
+  if (who.hair === 'pony') b.append(svgEl('ellipse', { cx: 14, cy: -78, rx: 5, ry: 10, fill: hc }));
+  if (who.hair === 'bun') b.append(svgEl('circle', { cx: 0, cy: -94, r: 6, fill: hc }));
+  if (who.old) {
+    b.append(svgEl('circle', { cx: -5, cy: -80, r: 3.5, fill: 'none', stroke: '#333', 'stroke-width': 1.4 }));
+    b.append(svgEl('circle', { cx: 5, cy: -80, r: 3.5, fill: 'none', stroke: '#333', 'stroke-width': 1.4 }));
+  } else {
+    b.append(svgEl('circle', { cx: -4, cy: -80, r: 1.6, fill: '#222' }), svgEl('circle', { cx: 4, cy: -80, r: 1.6, fill: '#222' }));
+  }
+  g.append(b);
+  const bib = svgEl('g', { class: 'bib', transform: `translate(0 ${-50 * s})` });
+  p.bibRect = svgEl('rect', { y: -9, height: 18, rx: 4, fill: '#ffffff', stroke: 'rgb(0 0 0 / .25)' });
+  p.bibText = svgEl('text', { y: 4.5, 'text-anchor': 'middle' });
+  bib.append(p.bibRect, p.bibText);
+  g.append(bib);
+  p.el = g;
+  setNumber(p, p.n);
+  place(p);
+  return g;
+}
+function setNumber(p, n) {
+  p.n = n;
+  if (!p.bibText) return;
+  const t = digits(n);
+  const wdt = Math.max(24, t.length * 7.4 + 8);
+  p.bibText.textContent = t;
+  p.bibRect.setAttribute('x', -wdt / 2);
+  p.bibRect.setAttribute('width', wdt);
+}
+const place = p => p.el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${(p.y + (p.bob || 0)).toFixed(1)})`);
+
+/* ---------- La gente ---------- */
+
+const inRange = (n, cfg) => n >= cfg.min && n <= cfg.max && clear(n);
+function freshNumber(cfg, used) {
+  for (;;) {
+    const n = cfg.min + rnd(cfg.max - cfg.min + 1);
+    if (inRange(n, cfg) && !used.has(n)) return n;
+  }
+}
+function spot(cfg, taken, minD) {
+  for (let i = 0; i < 400; i++) {
+    const x = 50 + Math.random() * (cfg.w - 100);
+    const y = FLOOR + 130 + Math.random() * (cfg.h - FLOOR - 200);
+    if (taken.every(q => (q.x - x) ** 2 + (q.y - y) ** 2 > minD * minD)) return { x, y };
+  }
+  return null;
+}
+function makeCrowd(cfg, types = WHO) {
+  const crowd = [];
+  const used = new Set();
+  /* Almeno uno per tipo, poi a caso. */
+  const kinds = [...types, ...Array.from({ length: cfg.people - types.length }, () => any(types))];
+  for (const [i, who] of kinds.entries()) {
+    const at = spot(cfg, crowd, 74) || spot(cfg, crowd, 50) || { x: 60 + rnd(cfg.w - 120), y: FLOOR + 140 + rnd(cfg.h - FLOOR - 220) };
+    const n = freshNumber(cfg, used);
+    used.add(n);
+    crowd.push({
+      id: i, who, n, ...at, fur: who.pet ? any(FUR[who.pet]) : null, flip: Math.random() < 0.5, shirt: any(SHIRTS), pants: any(PANTS), skin: any(SKIN), hair: any(HAIR),
+      bag: !who.kid && Math.random() < 0.4 ? any(['#e0263f', '#2f9bff', '#3b3b4f', '#ffb51f']) : null,
+      still: !cfg.walk || Math.random() < 0.3, tx: at.x, ty: at.y, wait: Math.random() * 3, gone: false
+    });
+  }
+  return crowd;
+}
+
+/* Un nuovo annuncio: si sceglie chi cercare (meglio se fuori dallo schermo) e alcune persone
+   ricevono numeri simili, quelli che si confondono a orecchio. */
+function nextTarget() {
+  const cfg = LEVELS[game.level];
+  const alive = game.crowd.filter(p => !p.gone);
+  const off = alive.filter(p => !visible(p));
+  const target = any(off.length ? off : alive);
+  const others = alive.filter(p => p !== target);
+  /* Anche chi è già stato trovato tiene il suo numero: niente doppioni. */
+  const used = new Set(game.crowd.filter(p => p !== target).map(p => p.n));
+  let n = freshNumber(cfg, used);
+  /* Un numero con abbastanza vicini, se possibile. */
+  for (let k = 0; k < 30 && nearNumbers(n).filter(x => inRange(x, cfg)).length < Math.min(3, cfg.decoys); k++) n = freshNumber(cfg, used);
+  setNumber(target, n);
+  const near = shuffle([...new Set(nearNumbers(n))].filter(x => inRange(x, cfg) && x !== n)).slice(0, cfg.decoys);
+  /* Metà dei numeri simili su persone dello stesso tipo: non basta guardare chi è. */
+  const same = shuffle(others.filter(p => p.who === target.who));
+  const rest = shuffle(others.filter(p => p.who !== target.who));
+  near.forEach((x, i) => {
+    const p = (i % 2 === 0 ? same.shift() : rest.shift()) || rest.shift() || same.shift();
+    if (!p) return;
+    const clash = game.crowd.find(q => q !== p && q.n === x);
+    if (clash) setNumber(clash, p.n);
+    setNumber(p, x);
+  });
+  game.target = target;
+  game.text = any(target.who.pet ? SAY_PETS : SAY).replace('{who}', target.who.acc).replace('{n}', words(n));
+  game.asked.push({ n, who: target.who, found: false });
+}
+
+/* ---------- Partita ---------- */
+
+let game = null;
+const view = { x: 0, y: 0, vx: 0, vy: 0, drag: null, raf: 0, last: 0 };
+
+function buildStart() {
+  buildLangs();
+  setupSound();
+  const saved = store.get('level', 1);
+  for (const n of Object.keys(LEVELS)) {
+    const label = el('label');
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = 'level';
+    radio.value = n;
+    radio.checked = Number(n) === saved;
+    const s = el('span');
+    s.dataset.l = n;
+    label.append(radio, s);
+    $('levelChips').append(label);
+  }
+}
+const pickedLevel = () => Number(document.querySelector('input[name="level"]:checked').value);
+
+function onLang() {
+  document.querySelectorAll('#levelChips span').forEach(s => {
+    const l = LEVELS[s.dataset.l];
+    s.textContent = `${T(l.label)} · ${digits(l.min)}–${digits(l.max)}`;
+  });
+  renderVoice();
+  renderStats();
+  if (game) {
+    renderHud();
+    if (game.noteKey) showNote(game.noteKey, game.noteOk, game.noteVars);
+    if (!$('endView').hidden) renderEnd();
+  }
+}
+
+const fmtTime = ms => {
+  const s = Math.round(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+function renderStats() {
+  const l = pickedLevel();
+  const best = store.get(`best${l}`, 0);
+  const n = store.get('played', 0);
+  $('startStats').textContent = n ? `${T('Partite: {n}', { n })}${best ? ` · ${T('Record: {s}', { s: fmtTime(best) })}` : ''}` : '';
+}
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  $('app').classList.toggle('playing', id === 'playView');
+  scrollTo(0, 0);
+}
+
+function startGame() {
+  const level = pickedLevel();
+  store.set('level', level);
+  const cfg = LEVELS[level];
+  game = { id: Date.now(), level, crowd: makeCrowd(cfg, GRANNIES), lives: LIVES, found: 0, asked: [], step: 0, passes: [], start: 0, end: 0, busy: false, over: false, won: false, noteKey: null };
+  for (const id of SCENE_IDS) $(id).hidden = true;
+  drawHall(cfg);
+  const box = $('people');
+  for (const p of game.crowd) box.append(drawPerson(p));
+  sortPeople();
+  $('note').hidden = true;
+
+  showView('playView');
+  /* Si parte dal centro del salone. */
+  const hall = $('hall');
+  view.x = (cfg.w - hall.clientWidth) / 2;
+  view.y = (cfg.h - hall.clientHeight) / 2;
+  view.vx = view.vy = 0;
+  applyView();
+  renderHud();
+  cancelAnimationFrame(view.raf);
+  view.last = performance.now();
+  view.raf = requestAnimationFrame(frame);
+  /* Prima il cut-in: entri in aeroporto. Poi il primo annuncio. */
+  game.busy = true;
+  const intro = $('intro');
+  intro.classList.remove('out');
+  intro.hidden = false;
+  const id = game.id;
+  speak('Vítejte na letišti!');
+  game.introTimer = setTimeout(() => endIntro(id), 3600);
+}
+
+function endIntro(id) {
+  if (!game || game.id !== id || !game.busy || $('intro').hidden) return;
+  clearTimeout(game.introTimer);
+  const intro = $('intro');
+  intro.classList.add('out');
+  setTimeout(() => { intro.hidden = true; }, 450);
+  game.busy = false;
+  game.start = performance.now();
+  $('dragHint').classList.remove('off');
+  setTimeout(() => $('dragHint').classList.add('off'), 4000);
+  announce();
+}
+
+function announce() {
+  nextTarget();
+  const p = $('annText');
+  p.textContent = game.text;
+  p.classList.remove('ding');
+  void p.offsetWidth;
+  p.classList.add('ding');
+  dingDong();
+  const id = game.id;
+  setTimeout(() => { if (game && game.id === id && !game.over) speak(game.text); }, soundOn ? 900 : 0);
+  renderHud();
+}
+
+function renderHud() {
+  const n = Math.min(game.step + 1, ROUTE.length);
+  $('foundInfo').textContent = `✈ ${n}/${ROUTE.length}`;
+  $('foundInfo').setAttribute('aria-label', T('Tappa {n} di {t}', { n, t: ROUTE.length }));
+  const h = $('hearts');
+  h.textContent = '❤️'.repeat(game.lives) + '🤍'.repeat(LIVES - game.lives);
+  h.setAttribute('aria-label', T('Errori rimasti: {n}', { n: game.lives }));
+}
+
+function showNote(key, ok = false, vars = {}) {
+  Object.assign(game, { noteKey: key, noteOk: ok, noteVars: vars });
+  const n = $('note');
+  n.className = 'note' + (ok ? ' ok' : '');
+  n.textContent = T(key, vars);
+  n.hidden = false;
+}
+
+function tap(p) {
+  if (!game || game.over || game.busy || p.gone) return;
+  const d = digits(p.n);
+  const w = words(p.n);
+  if (p === game.target) {
+    game.found++;
+    game.asked[game.asked.length - 1].found = true;
+    game.busy = true;
+    p.el.classList.remove('show');
+    p.el.classList.add('found');
+    sfx.good();
+    sparkleAt(p);
+    showNote('Giusto! {d} = {w}', true, { d, w });
+    renderHud();
+    const id = game.id;
+    setTimeout(() => {
+      if (!game || game.id !== id) return;
+      p.gone = true;
+      p.el.classList.add('gone');
+      game.busy = false;
+      nextStop();
+    }, 1500);
+    return;
+  }
+  game.lives--;
+  sfx.bad();
+  p.el.classList.add('wrong');
+  setTimeout(() => p.el.classList.remove('wrong'), 900);
+  renderHud();
+  if (game.lives > 0) return showNote('No, questa persona ha il {d}: {w}.', false, { d, w });
+  /* Errori finiti: si mostra dov'era. */
+  game.busy = true;
+  const t = game.target;
+  t.el.classList.add('show');
+  centerOn(t);
+  showNote('Tentativi finiti. Eccolo: {d} = {w}.', false, { d: digits(t.n), w: words(t.n) });
+  const id = game.id;
+  setTimeout(() => { if (game && game.id === id) finish(false); }, 2800);
+}
+
+/* ---------- Controllo passaporti ---------- */
+
+function passNumber() {
+  const cfg = LEVELS[game.level];
+  for (let k = 0; k < 200; k++) {
+    const v = cfg.min + rnd(cfg.max - cfg.min + 1);
+    if (!inRange(v, cfg) || game.passes.some(x => x.n === v)) continue;
+    const opts = sayOptions(v, PASS_OPTIONS);
+    if (opts) return { n: v, opts };
+  }
+  return null;
+}
+
+function passport() {
+  const q = passNumber();
+  if (!q) return nextStop();
+  game.busy = true;
+  game.pass = { ...q, kind: 'pass', ok: null, right: words(q.n) };
+  game.passes.push(game.pass);
+  const say = any(COP.ask);
+  $('copSays').textContent = say;
+  game.passNo = q.n;
+  $('pass').classList.remove('host');
+  $('passNum').textContent = digits(q.n);
+  $('passExpBox').hidden = true;
+  $('passHint').textContent = T('Il poliziotto vuole il tuo passaporto: come si legge il numero? Scegli la scritta giusta.');
+  passButtons(q.opts);
+  $('note').hidden = true;
+  $('pass').hidden = false;
+  dingDong();
+  speak(say);
+}
+
+function passButtons(opts) {
+  $('stamp').className = 'stamp';
+  $('stamp').textContent = '';
+  $('passRule').hidden = true;
+  const box = $('passOpts');
+  box.textContent = '';
+  for (const o of opts) {
+    const b = el('button', '', o);
+    b.type = 'button';
+    b.addEventListener('click', () => answerPass(b, o));
+    box.append(b);
+  }
+}
+
+/* Una data da leggere: scadenza (fra 1 e 10 anni) o nascita (1950-2008). Giorno fino al 28, così ogni mese va bene. */
+function expiryQuestion(level, kind = 'exp') {
+  const d = 1 + rnd(28);
+  const m = 1 + rnd(12);
+  const y = kind === 'birth' ? 1950 + rnd(59) : 2027 + rnd(10);
+  const right = `${sayDate(d, m)} ${words(y)}`;
+  const wrong = dateWrong(d, m).map(x => `${x} ${words(y)}`);
+  /* Da Medio in su sbaglia anche l'anno: třicet / třináct, dvacet devět / devadesát dva... */
+  if (level > 1) {
+    const ys = shuffle([...new Set(nearNumbers(y))].filter(x => x >= 1900 && x < 2100 && x !== y));
+    for (const x of ys.slice(0, 3)) wrong.push(`${sayDate(d, m)} ${words(x)}`);
+  }
+  const opts = [right, ...shuffle([...new Set(wrong)].filter(x => x !== right)).slice(0, PASS_OPTIONS - 1)];
+  return { n: y, d, m, kind, ok: null, right, opts: shuffle(opts), date: `${d}. ${m}. ${y}` };
+}
+
+function askBirth() {
+  const q = expiryQuestion(game.level, 'birth');
+  game.busy = true;
+  game.pass = q;
+  game.passes.push(q);
+  const say = any(HOST_BIRTH.ask);
+  $('pass').classList.add('host');
+  $('copSays').textContent = say;
+  $('passNum').textContent = digits(game.passNo || 100000 + rnd(900000));
+  $('passExpLabel').textContent = 'Datum narození / Date of birth';
+  $('passExp').textContent = q.date;
+  $('passExpBox').hidden = false;
+  $('passHint').textContent = T('La hostess controlla il passaporto e chiede la tua data di nascita: come si legge?');
+  passButtons(q.opts);
+  $('note').hidden = true;
+  $('pass').hidden = false;
+  dingDong();
+  speak(say);
+}
+
+function askExpiry() {
+  const q = expiryQuestion(game.level);
+  game.pass = q;
+  game.passes.push(q);
+  const say = any(COP_EXP.ask);
+  $('copSays').textContent = say;
+  $('passExp').textContent = q.date;
+  $('passExpLabel').textContent = 'Platnost do / Date of expiry';
+  const box = $('passExpBox');
+  box.hidden = false;
+  box.classList.remove('new');
+  void box.offsetWidth;
+  box.classList.add('new');
+  $('passHint').textContent = T('Ora il poliziotto chiede fino a quando vale il passaporto: come si legge la data?');
+  passButtons(q.opts);
+  speak(say);
+}
+
+function answerPass(btn, o) {
+  const q = game.pass;
+  if (!q || q.ok !== null) return;
+  const right = q.right;
+  const exp = q.kind === 'exp' || q.kind === 'birth';
+  const birth = q.kind === 'birth';
+  q.ok = o === right;
+  for (const b of $('passOpts').children) {
+    b.disabled = true;
+    if (b.textContent === right) b.classList.add('right');
+  }
+  const stamp = $('stamp');
+  let wait = 1600;
+  if (q.ok) {
+    sfx.good();
+    stamp.className = 'stamp ok';
+    stamp.textContent = 'OK ✓';
+    const say = any(birth ? HOST_BIRTH.ok : exp ? COP.ok : COP_EXP.num);
+    $('copSays').textContent = say;
+    speak(say);
+  } else {
+    sfx.bad();
+    btn.classList.add('wrong');
+    stamp.className = 'stamp no';
+    stamp.textContent = '✗';
+    const say = birth ? HOST_BIRTH.no.replace('{w}', right) : exp ? COP_EXP.no.replace('{w}', right) : any(COP.no).replace('{w}', right);
+    $('copSays').textContent = say;
+    speak(say);
+    const rule = exp ? DATE_RULE : RULES[ruleFor(q.n)];
+    $('passRule').textContent = `${exp ? `${q.date} = ${right}. ` : ''}${lang === 'cs' ? rule.cs : trObj(rule)}`;
+    $('passRule').hidden = false;
+    game.lives--;
+    renderHud();
+    wait = 4200;
+  }
+  const id = game.id;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    if (game.lives <= 0) return finish(false);
+    /* Dopo il numero, la data di scadenza. */
+    if (!exp) return askExpiry();
+    $('pass').hidden = true;
+    game.pass = null;
+    game.busy = false;
+    nextStop();
+  }, wait);
+}
+
+/* ---------- Al bar ---------- */
+
+function barPrice() {
+  const b = BAR[game.level];
+  for (let k = 0; k < 200; k++) {
+    const v = b.min + rnd(b.max - b.min + 1);
+    if (priceOk(v) && clear(v) && !game.passes.some(x => x.n === v)) return v;
+  }
+  return null;
+}
+
+function moneyButton(m) {
+  const btn = el('button', `money ${m.coin ? 'coin' : 'note'}`, `${digits(m.v)}`);
+  btn.type = 'button';
+  btn.style.background = m.bg;
+  if (m.coin) Object.assign(btn.style, { width: `${m.coin + 8}px`, height: `${m.coin + 8}px` });
+  btn.setAttribute('aria-label', `${digits(m.v)} Kč`);
+  return btn;
+}
+
+function bar() {
+  const v = barPrice();
+  if (!v) return nextStop();
+  const b = BAR[game.level];
+  game.busy = true;
+  game.pass = { n: v, kind: 'bar', ok: null, paid: [] };
+  game.passes.push(game.pass);
+  game.barText = any(BARISTA.ask).replace('{k}', crowns(v));
+  $('baristaSays').textContent = game.barText;
+  $('goods').textContent = Array.from({ length: b.goods[0] + rnd(b.goods[1] - b.goods[0] + 1) }, () => any(GOODS)).join(' ');
+  $('barStamp').className = 'stamp';
+  $('barStamp').textContent = '';
+  $('barRule').hidden = true;
+  $('payBtn').disabled = $('clearBtn').disabled = false;
+  const wallet = $('wallet');
+  wallet.textContent = '';
+  for (const m of MONEY.filter(x => x.v <= b.top)) {
+    const btn = moneyButton(m);
+    btn.addEventListener('click', () => addMoney(m));
+    wallet.append(btn);
+  }
+  renderTray();
+  $('note').hidden = true;
+  $('bar').hidden = false;
+  sfx.tap?.();
+  speak(game.barText);
+}
+
+function addMoney(m) {
+  const q = game && game.pass;
+  if (!q || q.kind !== 'bar' || q.ok !== null || q.paid.length >= 20) return;
+  q.paid.push(m);
+  q.paid.sort((a, b) => b.v - a.v);
+  sfx.tap?.();
+  renderTray();
+}
+
+function renderTray() {
+  const q = game.pass;
+  const tray = $('tray');
+  tray.textContent = '';
+  tray.dataset.empty = T('Tocca le monete qui sotto');
+  q.paid.forEach((m, i) => {
+    const btn = moneyButton(m);
+    btn.setAttribute('aria-label', `${digits(m.v)} Kč ✕`);
+    btn.addEventListener('click', () => {
+      if (q.ok !== null) return;
+      q.paid.splice(i, 1);
+      renderTray();
+    });
+    btn.disabled = q.ok !== null;
+    tray.append(btn);
+  });
+  $('total').textContent = `${digits(q.paid.reduce((t, m) => t + m.v, 0))} Kč`;
+}
+
+function pay() {
+  const q = game && game.pass;
+  if (!q || q.kind !== 'bar' || q.ok !== null || !q.paid.length) return;
+  q.sum = q.paid.reduce((t, m) => t + m.v, 0);
+  q.ok = q.sum === q.n;
+  $('payBtn').disabled = $('clearBtn').disabled = true;
+  for (const b of $('wallet').children) b.disabled = true;
+  renderTray();
+  const stamp = $('barStamp');
+  let wait = 1800;
+  if (q.ok) {
+    sfx.good();
+    stamp.className = 'stamp ok';
+    stamp.textContent = '✓';
+    const say = any(BARISTA.ok);
+    $('baristaSays').textContent = say;
+    speak(say);
+  } else {
+    sfx.bad();
+    stamp.className = 'stamp no';
+    stamp.textContent = `${digits(q.n)} Kč`;
+    const say = any(BARISTA.no).replace('{k}', crowns(q.n));
+    $('baristaSays').textContent = say;
+    speak(say);
+    const rule = RULES[ruleFor(q.n)];
+    $('barRule').textContent = `${digits(q.n)} = ${crowns(q.n)}. ${lang === 'cs' ? rule.cs : trObj(rule)}`;
+    $('barRule').hidden = false;
+    game.lives--;
+    renderHud();
+    wait = 4500;
+  }
+  const id = game.id;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    $('bar').hidden = true;
+    game.pass = null;
+    game.busy = false;
+    if (game.lives <= 0) finish(false);
+    else nextStop();
+  }, wait);
+}
+
+/* ---------- Alle uscite ---------- */
+
+/* Tre voli con numeri simili, tre uscite con numeri diversi. Il primo è il tuo. */
+function makeFlights(level) {
+  const g = GATE[level];
+  const ok = v => v >= g.min && v <= g.max && clear(v);
+  for (let k = 0; k < 200; k++) {
+    const v = g.min + rnd(g.max - g.min + 1);
+    if (!ok(v)) continue;
+    const near = shuffle([...new Set(nearNumbers(v))].filter(x => ok(x) && x !== v));
+    while (near.length < 2) {
+      const x = g.min + rnd(g.max - g.min + 1);
+      if (ok(x) && x !== v && !near.includes(x)) near.push(x);
+    }
+    const letter = any(['A', 'B', 'C', 'D']);
+    const gates = shuffle(Array.from({ length: g.gates }, (_, i) => i + 1)).slice(0, 3);
+    return [v, near[0], near[1]].map((f, i) => ({ f, gate: `${letter}${gates[i]}`, say: `${letter} ${words(gates[i])}` }));
+  }
+  return null;
+}
+
+const gateLine = x => GATE_SAY.line.replace('{f}', words(x.f)).replace('{g}', x.say);
+
+function gateScene() {
+  const list = makeFlights(game.level);
+  if (!list) return nextStop();
+  const mine = list[0];
+  game.busy = true;
+  game.pass = { n: mine.f, kind: 'gate', gate: mine.gate, ok: null };
+  game.passes.push(game.pass);
+  const order = shuffle(list);
+  game.gateText = order.map(gateLine).join(' ');
+  const box = $('flights');
+  box.textContent = '';
+  for (const x of order) box.append(el('li', '', gateLine(x)));
+  $('ticketNum').textContent = digits(mine.f);
+  $('seat').textContent = `${1 + rnd(30)}${any(['A', 'B', 'C', 'D', 'E', 'F'])}`;
+  $('gateStamp').className = 'stamp';
+  $('gateStamp').textContent = '';
+  $('gateRule').hidden = true;
+  const halls = $('halls');
+  halls.textContent = '';
+  const arrows = ['←', '↑', '→'];
+  shuffle(list).forEach((x, i) => {
+    const b = el('button');
+    b.type = 'button';
+    b.dataset.gate = x.gate;
+    b.append(el('span', 'sign', `${arrows[i]} ${x.gate}`), el('span', 'tunnel'));
+    b.setAttribute('aria-label', x.gate);
+    b.addEventListener('click', () => pickGate(b, x));
+    halls.append(b);
+  });
+  $('note').hidden = true;
+  $('gate').hidden = false;
+  dingDong();
+  const id = game.id;
+  setTimeout(() => { if (game && game.id === id && game.pass && game.pass.kind === 'gate') speak(game.gateText); }, soundOn ? 900 : 0);
+}
+
+function pickGate(btn, x) {
+  const q = game && game.pass;
+  if (!q || q.kind !== 'gate' || q.ok !== null) return;
+  q.ok = x.gate === q.gate;
+  q.picked = x.gate;
+  for (const b of $('halls').children) {
+    b.disabled = true;
+    if (b.dataset.gate === q.gate) b.classList.add('right');
+  }
+  const stamp = $('gateStamp');
+  let wait = 1800;
+  if (q.ok) {
+    sfx.good();
+    stamp.className = 'stamp ok';
+    stamp.textContent = `${q.gate} ✓`;
+    speak(any(GATE_SAY.ok));
+  } else {
+    sfx.bad();
+    btn.classList.add('wrong');
+    stamp.className = 'stamp no';
+    stamp.textContent = q.gate;
+    const mine = [...$('flights').children].map(li => li.textContent).find(t => t.includes(words(q.n)));
+    speak(GATE_SAY.no.replace('{f}', words(q.n)).replace('{g}', q.gate));
+    const rule = RULES[ruleFor(q.n)];
+    $('gateRule').textContent = `${digits(q.n)} = ${words(q.n)} → ${q.gate}. ${lang === 'cs' ? rule.cs : trObj(rule)}`;
+    $('gateRule').hidden = false;
+    for (const li of $('flights').children) if (li.textContent === mine) li.style.color = '#7ee2a0';
+    game.lives--;
+    renderHud();
+    wait = 4500;
+  }
+  const id = game.id;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    $('gate').hidden = true;
+    game.pass = null;
+    game.busy = false;
+    if (game.lives <= 0) finish(false);
+    else nextStop();
+  }, wait);
+}
+
+/* ---------- Il viaggio ---------- */
+
+const SCENE_IDS = ['pass', 'bar', 'gate', 'queue', 'lady', 'seatView'];
+
+/* La tappa dopo: bar, passaporti, uscita, fila. Dopo la fila si parte. */
+function nextStop() {
+  game.step++;
+  renderHud();
+  const stop = ROUTE[game.step];
+  if (!stop) return finish(true);
+  if (stop === 'bar') bar();
+  else if (stop === 'pass') passport();
+  else if (stop === 'gate') gateScene();
+  else if (stop === 'queue') queueScene();
+  else if (stop === 'animals') crowdArrive(PETS);
+  else if (stop === 'kids') crowdArrive(KIDS);
+  else if (stop === 'board') askBirth();
+  else if (stop === 'lady') ladyScene();
+  else if (stop === 'seat') seatScene();
+  else announce();
+}
+
+/* Nuova ricerca: chi c'era se ne va e nel salone arriva un'altra folla (bambini, poi animali scappati). */
+function crowdArrive(types) {
+  const cfg = LEVELS[game.level];
+  game.crowd = makeCrowd(cfg, types);
+  const box = $('people');
+  box.textContent = '';
+  for (const p of game.crowd) box.append(drawPerson(p));
+  sortPeople();
+  $('note').hidden = true;
+  announce();
+}
+
+/* ---------- La signora e il tabellone ---------- */
+
+/* L'ora come la dice l'aeroporto: ve čtrnáct třicet pět. "ve" davanti a dv-, tř-, čt-. */
+const atHour = h => (/^(dv|tř|čt)/.test(words(h)) ? 've' : 'v');
+const sayTime = (h, mi) => `${atHour(h)} ${words(h)} ${words(mi)}`;
+const clock = (h, mi) => `${h}:${String(mi).padStart(2, '0')}`;
+
+function ladyScene() {
+  const g = GATE[game.level];
+  const ok = v => v >= g.min && v <= g.max && clear(v);
+  let f = 0;
+  for (let k = 0; k < 200 && !f; k++) {
+    const v = g.min + rnd(g.max - g.min + 1);
+    if (ok(v) && nearNumbers(v).filter(ok).length >= 2) f = v;
+  }
+  if (!f) return nextStop();
+  /* Sul tabellone: il suo volo, due o tre voli dal numero simile, e qualche altro. */
+  const nums = [f, ...shuffle([...new Set(nearNumbers(f))].filter(x => ok(x) && x !== f)).slice(0, game.level === 1 ? 2 : 3)];
+  while (nums.length < 6) {
+    const x = g.min + rnd(g.max - g.min + 1);
+    if (ok(x) && !nums.includes(x)) nums.push(x);
+  }
+  const times = new Set();
+  const flights = nums.map(n => {
+    let h, mi;
+    do { h = 6 + rnd(18); mi = 10 + 5 * rnd(10); } while (times.has(`${h}:${mi}`));
+    times.add(`${h}:${mi}`);
+    return { n, h, mi, city: '' };
+  });
+  shuffle(CITIES).slice(0, flights.length).forEach((c, i) => { flights[i].city = c; });
+  flights.sort((a, b) => a.h * 60 + a.mi - (b.h * 60 + b.mi));
+  const mine = flights.find(x => x.n === f);
+  const right = sayTime(mine.h, mine.mi);
+  /* Le risposte sbagliate: l'ora dei voli dal numero simile, v/ve sbagliato, un'ora in più o in meno, minuti confusi. */
+  const wrong = flights.filter(x => x !== mine && nums.indexOf(x.n) <= 3).map(x => sayTime(x.h, x.mi));
+  wrong.push(`${atHour(mine.h) === 've' ? 'v' : 've'} ${words(mine.h)} ${words(mine.mi)}`);
+  if (mine.h < 23) wrong.push(sayTime(mine.h + 1, mine.mi));
+  if (mine.h > 6) wrong.push(sayTime(mine.h - 1, mine.mi));
+  if (mine.mi % 10 === 0) for (const w of confusions(words(mine.mi))) wrong.push(`${atHour(mine.h)} ${words(mine.h)} ${w}`);
+  wrong.push(sayTime(mine.h, mine.mi >= 50 ? mine.mi - 10 : mine.mi + 10));
+  const opts = shuffle([right, ...shuffle([...new Set(wrong)].filter(x => x !== right)).slice(0, PASS_OPTIONS - 1)]);
+  const text = any(LADY.ask).replace('{f}', words(f));
+  game.busy = true;
+  game.pass = { n: f, kind: 'lady', ok: null, right, time: clock(mine.h, mine.mi), text };
+  game.passes.push(game.pass);
+  $('ladySays').textContent = text;
+  const rows = $('depRows');
+  rows.textContent = '';
+  for (const x of flights) {
+    const tr = el('tr');
+    tr.dataset.n = x.n;
+    tr.append(el('td', '', clock(x.h, x.mi)), el('td', '', `OK ${digits(x.n)}`), el('td', 'city', x.city));
+    rows.append(tr);
+  }
+  $('ladyRule').hidden = true;
+  const box = $('ladyOpts');
+  box.textContent = '';
+  for (const o of opts) {
+    const b = el('button', '', o);
+    b.type = 'button';
+    b.addEventListener('click', () => answerLady(b, o));
+    box.append(b);
+  }
+  $('note').hidden = true;
+  $('lady').hidden = false;
+  dingDong();
+  const id = game.id;
+  setTimeout(() => { if (game && game.id === id && game.pass && game.pass.kind === 'lady') speak(text); }, soundOn ? 900 : 0);
+}
+
+function answerLady(btn, o) {
+  const q = game && game.pass;
+  if (!q || q.kind !== 'lady' || q.ok !== null) return;
+  q.ok = o === q.right;
+  for (const b of $('ladyOpts').children) {
+    b.disabled = true;
+    if (b.textContent === q.right) b.classList.add('right');
+  }
+  for (const tr of $('depRows').children) if (Number(tr.dataset.n) === q.n) tr.classList.add('mine');
+  let wait = 2000;
+  if (q.ok) {
+    sfx.good();
+    const say = any(LADY.ok);
+    $('ladySays').textContent = say;
+    speak(say);
+  } else {
+    sfx.bad();
+    btn.classList.add('wrong');
+    const say = LADY.no.replace('{t}', q.right);
+    $('ladySays').textContent = say;
+    speak(say);
+    $('ladyRule').textContent = `${words(q.n)} = ${digits(q.n)} → ${q.time} = ${q.right}. ${T("L'ora si dice coi numeri: ve čtrnáct třicet pět. «Ve» davanti a dv-, tř-, čt-: ve dvě, ve tři, ve čtrnáct.")}`;
+    $('ladyRule').hidden = false;
+    game.lives--;
+    renderHud();
+    wait = 5000;
+  }
+  const id = game.id;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    $('lady').hidden = true;
+    game.pass = null;
+    game.busy = false;
+    if (game.lives <= 0) finish(false);
+    else nextStop();
+  }, wait);
+}
+
+/* ---------- A bordo: il posto ---------- */
+
+function seatScene() {
+  const [lo, hi] = SEAT[game.level];
+  let q = null;
+  for (let k = 0; k < 200 && !q; k++) {
+    const v = lo + rnd(hi - lo + 1);
+    if (!clear(v)) continue;
+    const opts = sayOptions(v, PASS_OPTIONS);
+    if (opts) q = { n: v, opts };
+  }
+  if (!q) return nextStop();
+  game.busy = true;
+  game.pass = { n: q.n, kind: 'seat', ok: null, right: words(q.n) };
+  game.passes.push(game.pass);
+  const say = any(SEAT_SAY.hi);
+  $('seatSays').textContent = say;
+  $('seatNum').textContent = digits(q.n);
+  $('seatStamp').className = 'stamp';
+  $('seatStamp').textContent = '';
+  $('seatRule').hidden = true;
+  const box = $('seatOpts');
+  box.textContent = '';
+  for (const o of q.opts) {
+    const b = el('button', '', o);
+    b.type = 'button';
+    b.addEventListener('click', () => answerSeat(b, o));
+    box.append(b);
+  }
+  $('note').hidden = true;
+  $('seatView').hidden = false;
+  dingDong();
+  speak(say);
+}
+
+function answerSeat(btn, o) {
+  const q = game && game.pass;
+  if (!q || q.kind !== 'seat' || q.ok !== null) return;
+  q.ok = o === q.right;
+  for (const b of $('seatOpts').children) {
+    b.disabled = true;
+    if (b.textContent === q.right) b.classList.add('right');
+  }
+  /* Tu chiedi, lei risponde. */
+  speak(`Promiňte, kde je sedadlo číslo ${o}?`);
+  const stamp = $('seatStamp');
+  let say;
+  let wait = 3600;
+  if (q.ok) {
+    sfx.good();
+    stamp.className = 'stamp ok';
+    stamp.textContent = '✓';
+    say = any(SEAT_SAY.ok);
+  } else {
+    sfx.bad();
+    btn.classList.add('wrong');
+    stamp.className = 'stamp no';
+    stamp.textContent = '✗';
+    say = SEAT_SAY.no.replace('{w}', q.right);
+    const rule = RULES[ruleFor(q.n)];
+    $('seatRule').textContent = `${digits(q.n)} = ${q.right}. ${lang === 'cs' ? rule.cs : trObj(rule)}`;
+    $('seatRule').hidden = false;
+    game.lives--;
+    renderHud();
+    wait = 5500;
+  }
+  $('seatSays').textContent = say;
+  const id = game.id;
+  setTimeout(() => { if (game && game.id === id) speak(say); }, 1800);
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    $('seatView').hidden = true;
+    game.pass = null;
+    game.busy = false;
+    if (game.lives <= 0) finish(false);
+    else nextStop();
+  }, wait + 1800);
+}
+
+/* ---------- In fila all'imbarco ---------- */
+
+function queueNumber(level) {
+  const q = QUEUE[level];
+  if (q.len) return 2 + rnd(q.len - 3);
+  for (;;) {
+    const n = q.top + rnd(q.top * 9);
+    if (n % 10) return n;
+  }
+}
+
+/* Una persona della fila, col suo numero sopra la testa. */
+function queuePerson(n, group) {
+  const p = { id: 0, who: any(WHO), n, x: 0, y: 0, shirt: any(SHIRTS), pants: any(PANTS), skin: any(SKIN), hair: any(HAIR), bag: Math.random() < 0.3 ? any(['#e0263f', '#2f9bff', '#3b3b4f', '#ffb51f']) : null };
+  const b = el('button', group ? 'qp group' : 'qp');
+  b.type = 'button';
+  b.dataset.n = n;
+  b.setAttribute('aria-label', digits(n));
+  const svg = svgEl('svg', { viewBox: '-36 -112 72 120' });
+  svg.append(drawPerson(p));
+  b.append(el('span', 'tag', digits(n)), svg);
+  return b;
+}
+
+function queueScene() {
+  const level = game.level;
+  const n = queueNumber(level);
+  const ord = !!QUEUE[level].len;
+  const say = ordinal(n);
+  const text = any(HOST.ord).replace('{o}', say);
+  game.busy = true;
+  game.pass = { n, kind: 'queue', ok: null, ord, say, text, lo: 0, step: ord ? 1 : QUEUE[level].top, path: [] };
+  game.passes.push(game.pass);
+  $('hostSays').textContent = text;
+  $('queueHint').textContent = T(ord ? "L'hostess ti dice il tuo posto nella fila: scorri col dito e tocca la persona con quel numero." : "L'hostess ti dice il tuo numero nella fila: tocca un gruppo per entrarci, poi scendi fino al numero giusto e toccalo.");
+  $('queueRule').hidden = true;
+  drawQueue();
+  $('note').hidden = true;
+  $('queue').hidden = false;
+  dingDong();
+  const id = game.id;
+  setTimeout(() => { if (game && game.id === id && game.pass && game.pass.kind === 'queue') speak(text); }, soundOn ? 900 : 0);
+}
+
+/* Facile: tutta la fila da 1 a 60. Medio e Difficile: dieci persone alla volta;
+   ognuna è l'inizio di un gruppo, e toccarla ci porta dentro (il passo si divide per 10). */
+function drawQueue() {
+  const q = game.pass;
+  const box = $('queueLine');
+  box.textContent = '';
+  let list;
+  if (q.ord) list = Array.from({ length: QUEUE[game.level].len }, (_, i) => i + 1);
+  else if (!q.lo) list = Array.from({ length: 9 }, (_, i) => (i + 1) * q.step);
+  else list = Array.from({ length: 10 }, (_, i) => q.lo + i * q.step);
+  const group = q.step > 1;
+  for (const v of list) {
+    const b = queuePerson(v, group);
+    b.addEventListener('click', () => pickQueue(b, v));
+    box.append(b);
+  }
+  box.classList.remove('zoom');
+  void box.offsetWidth;
+  if (q.path.length) box.classList.add('zoom');
+  box.scrollLeft = 0;
+  $('queueBack').hidden = !q.path.length;
+  /* Dove sei nella fila: da quale numero a quale. */
+  const shown = [...box.children].map(x => Number(x.dataset.n));
+  const end = q.step > 1 ? shown[shown.length - 1] + q.step - 1 : shown[shown.length - 1];
+  $('queuePath').textContent = `${T('Fila')}: ${digits(shown[0])} – ${digits(end)}`;
+}
+
+function queueBack() {
+  const q = game && game.pass;
+  if (!q || q.kind !== 'queue' || q.ok !== null || !q.path.length) return;
+  const prev = q.path.pop();
+  q.lo = prev.lo;
+  q.step = prev.step;
+  drawQueue();
+}
+
+function pickQueue(btn, v) {
+  const q = game && game.pass;
+  if (!q || q.kind !== 'queue' || q.ok !== null) return;
+  /* Un gruppo: ci si entra. */
+  if (q.step > 1) {
+    q.path.push({ v, lo: q.lo, step: q.step });
+    q.lo = v;
+    q.step /= 10;
+    drawQueue();
+    return;
+  }
+  q.ok = v === q.n;
+  q.picked = v;
+  for (const b of $('queueLine').children) {
+    b.disabled = true;
+    if (Number(b.dataset.n) === q.n) b.classList.add('right');
+  }
+  let wait = 2800;
+  if (q.ok) {
+    sfx.good();
+    const say = any(HOST.ok);
+    $('hostSays').textContent = `${HOST.me} — ${say}`;
+    speak(`${HOST.me} ${say}`);
+  } else {
+    sfx.bad();
+    btn.classList.add('wrong');
+    const say = HOST.noOrd.replace('{o}', q.say);
+    $('hostSays').textContent = say;
+    speak(say);
+    $('queueRule').textContent = `${digits(q.n)} = ${q.say}`;
+    $('queueRule').hidden = false;
+    const right = [...$('queueLine').children].find(b => Number(b.dataset.n) === q.n);
+    right?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    game.lives--;
+    renderHud();
+    wait = 4500;
+  }
+  const id = game.id;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    $('queue').hidden = true;
+    game.pass = null;
+    game.busy = false;
+    if (game.lives <= 0) finish(false);
+    else nextStop();
+  }, wait);
+}
+
+/* Non lo trovo: costa un errore, e il salone va dalla persona cercata. */
+function giveHint() {
+  if (!game || game.over || game.busy) return;
+  const t = game.target;
+  game.lives--;
+  renderHud();
+  centerOn(t);
+  t.el.classList.add('show');
+  if (game.lives === 0) {
+    game.busy = true;
+    showNote('Tentativi finiti. Eccolo: {d} = {w}.', false, { d: digits(t.n), w: words(t.n) });
+    const id = game.id;
+    setTimeout(() => { if (game && game.id === id) finish(false); }, 2800);
+    return;
+  }
+  showNote('Eccolo: {d} = {w}. Toccalo!', false, { d: digits(t.n), w: words(t.n) });
+}
+
+function sparkleAt(p) {
+  const r = p.el.getBoundingClientRect();
+  if (typeof fly === 'function') fly(r.left + r.width / 2, r.top + r.height / 3, 14, 70);
+}
+
+function finish(won) {
+  game.over = true;
+  game.won = won;
+  for (const id of SCENE_IDS) $(id).hidden = true;
+  $('intro').hidden = true;
+  game.end = performance.now();
+  cancelAnimationFrame(view.raf);
+  if (canSpeak) speechSynthesis.cancel();
+  const time = game.end - game.start;
+  store.set('played', store.get('played', 0) + 1);
+  if (won) {
+    const key = `best${game.level}`;
+    const best = store.get(key, 0);
+    game.record = !best || time < best;
+    if (game.record) store.set(key, time);
+    celebrate();
+  }
+  const passOk = game.passes.filter(x => x.ok).length;
+  Punti.partita({ giuste: game.found + passOk, totale: ROUNDS + game.passes.length, livello: game.level, perfetta: won && game.lives === LIVES });
+  showView('endView');
+  renderEnd();
+}
+
+function renderEnd() {
+  const won = game.won;
+  $('endTitle').textContent = T(won ? 'Buon viaggio!' : 'Fine della partita');
+  $('endScore').textContent = T('Trovati {n} su {t} · tempo {s}', { n: game.found, t: ROUNDS, s: fmtTime(game.end - game.start) });
+  const best = store.get(`best${game.level}`, 0);
+  $('endBest').textContent = best ? T('Record: {s}', { s: fmtTime(best) }) : '';
+  const list = $('endList');
+  list.textContent = '';
+  for (const a of game.asked) {
+    const li = el('li', a.found ? '' : 'miss');
+    li.append(el('b', '', `${a.found ? '✓' : '✗'} ${digits(a.n)}`), ` · ${a.who.nom}`, el('small', '', words(a.n)));
+    list.append(li);
+  }
+  for (const x of game.passes) {
+    if (x.ok === null) continue;
+    const li = el('li', x.ok ? '' : 'miss');
+    if (x.kind === 'queue') li.append(el('b', '', `${x.ok ? '✓' : '✗'} 🧍 ${digits(x.n)}`), ` · ${T('In fila')}`, el('small', '', x.say));
+    else if (x.kind === 'gate') li.append(el('b', '', `${x.ok ? '✓' : '✗'} 🛫 ${digits(x.n)} → ${x.gate}`), ` · ${T('Alle uscite')}`, el('small', '', words(x.n)));
+    else if (x.kind === 'seat') li.append(el('b', '', `${x.ok ? '✓' : '✗'} 💺 ${digits(x.n)}`), ` · ${T('A bordo')}`, el('small', '', x.right));
+    else if (x.kind === 'lady') li.append(el('b', '', `${x.ok ? '✓' : '✗'} 🕒 ${digits(x.n)} → ${x.time}`), ` · ${T('Il tabellone')}`, el('small', '', x.right));
+    else if (x.kind === 'birth') li.append(el('b', '', `${x.ok ? '✓' : '✗'} 🎂 ${x.date}`), ` · ${T('Data di nascita')}`, el('small', '', x.right));
+    else if (x.kind === 'exp') li.append(el('b', '', `${x.ok ? '✓' : '✗'} 🛂 ${x.date}`), ` · ${T('Controllo passaporti')}`, el('small', '', x.right));
+    else if (x.kind === 'bar') li.append(el('b', '', `${x.ok ? '✓' : '✗'} ☕ ${digits(x.n)} Kč`), ` · ${T('Al bar')}`, el('small', '', crowns(x.n)));
+    else li.append(el('b', '', `${x.ok ? '✓' : '✗'} 🛂 ${digits(x.n)}`), ` · ${T('Controllo passaporti')}`, el('small', '', words(x.n)));
+    list.append(li);
+  }
+}
+
+/* ---------- Muoversi nel salone ---------- */
+
+function clampView() {
+  const cfg = LEVELS[game.level];
+  const hall = $('hall');
+  const mx = cfg.w - hall.clientWidth;
+  const my = cfg.h - hall.clientHeight;
+  view.x = mx > 0 ? Math.min(mx, Math.max(0, view.x)) : mx / 2;
+  view.y = my > 0 ? Math.min(my, Math.max(0, view.y)) : my / 2;
+}
+function applyView() {
+  clampView();
+  $('world').style.transform = `translate(${-view.x}px, ${-view.y}px)`;
+}
+function visible(p) {
+  const hall = $('hall');
+  return p.x > view.x && p.x < view.x + hall.clientWidth && p.y - 60 > view.y && p.y < view.y + hall.clientHeight;
+}
+function centerOn(p) {
+  const hall = $('hall');
+  view.vx = view.vy = 0;
+  view.x = p.x - hall.clientWidth / 2;
+  view.y = p.y - 50 - hall.clientHeight / 2;
+  applyView();
+}
+
+/* Ordine di disegno: chi sta più in basso sta davanti. */
+function sortPeople() {
+  const box = $('people');
+  const list = [...game.crowd].sort((a, b) => a.y - b.y);
+  if (list.some((p, i) => box.children[i] !== p.el)) for (const p of list) box.append(p.el);
+}
+
+/* Velocità degli animali per livello (pixel al secondo). */
+const PET_SPEED = { 1: 45, 2: 62, 3: 80 };
+const CHASE = { cat: 'duck', dog: 'cat' };
+/* Gli animali girano da soli per tutto il salone. Ogni tanto un gatto rincorre una papera
+   (o un cane un gatto) per pochi secondi: la preda scappa, poi ognuno torna per conto suo.
+   Una preda alla volta per inseguitore, e mai due inseguitori sulla stessa preda: niente mucchi. */
+function petWander(p, cfg) {
+  p.tx = 60 + Math.random() * (cfg.w - 120);
+  p.ty = FLOOR + 140 + Math.random() * (cfg.h - FLOOR - 220);
+}
+function petsMove(dt, now, cfg) {
+  const base = PET_SPEED[game.level];
+  const minY = FLOOR + 130;
+  const maxY = cfg.h - 70;
+  for (const p of game.crowd) {
+    if (p.gone || p === game.target && game.busy) continue;
+    if (p.tx === undefined || p.wanderSet !== true) { petWander(p, cfg); p.wanderSet = true; }
+    p.cool = (p.cool ?? 3 + Math.random() * 8) - dt;
+    /* Comincia un inseguimento? */
+    if (!p.prey && p.cool <= 0 && CHASE[p.who.pet]) {
+      const free = game.crowd.filter(q => !q.gone && q.who.pet === CHASE[p.who.pet] && !q.chaser && !q.prey && Math.hypot(q.x - p.x, q.y - p.y) < 350 && !(q === game.target && game.busy));
+      const q = free.length ? any(free) : null;
+      if (q) { p.prey = q; q.chaser = p; p.chaseT = 2 + Math.random() * 1.5; }
+      else p.cool = 2 + Math.random() * 4;
+    }
+    let tx = p.tx;
+    let ty = p.ty;
+    let v = base * 0.75;
+    if (p.prey) {
+      p.chaseT -= dt;
+      const q = p.prey;
+      if (p.chaseT <= 0 || q.gone || Math.hypot(q.x - p.x, q.y - p.y) < 40) {
+        /* Finito: tutti e due se ne vanno da parti diverse. */
+        q.chaser = null;
+        p.prey = null;
+        p.cool = 6 + Math.random() * 8;
+        petWander(p, cfg);
+        petWander(q, cfg);
+      } else {
+        tx = q.x;
+        ty = q.y;
+        v = base * 1.2;
+      }
+    } else if (p.chaser) {
+      const c = p.chaser;
+      const a = Math.atan2(p.y - c.y, p.x - c.x) + Math.sin(now / 400 + p.id) * 0.5;
+      tx = p.x + Math.cos(a) * 120;
+      ty = p.y + Math.sin(a) * 120;
+      v = base * 1.3;
+    } else if (Math.hypot(tx - p.x, ty - p.y) < 8) {
+      p.wait = (p.wait || 0) + dt;
+      p.bob = 0;
+      if (p.wait < 0.6) continue;
+      p.wait = 0;
+      petWander(p, cfg);
+      continue;
+    }
+    /* Non uno sopra l'altro. */
+    for (const q of game.crowd) {
+      if (q === p || q.gone || q === p.prey || q === p.chaser) continue;
+      const ox = p.x - q.x;
+      const oy = p.y - q.y;
+      const od = Math.hypot(ox, oy);
+      if (od > 0 && od < 60) {
+        tx += (ox / od) * (60 - od) * 3;
+        ty += (oy / od) * (60 - od) * 3;
+      }
+    }
+    const dx = tx - p.x;
+    const dy = ty - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 1) continue;
+    const step = Math.min(d, v * dt);
+    const ox = p.x;
+    p.x = Math.min(cfg.w - 40, Math.max(40, p.x + (dx / d) * step));
+    p.y = Math.min(maxY, Math.max(minY, p.y + (dy / d) * step));
+    /* Contro il muro: si cambia strada. */
+    if (p.x <= 40 || p.x >= cfg.w - 40 || p.y <= minY || p.y >= maxY) petWander(p, cfg);
+    /* Da che parte guarda: dalla velocità media, e non si rigira prima di mezzo secondo. */
+    p.svx = (p.svx || 0) * 0.92 + ((p.x - ox) / dt) * 0.08;
+    if (Math.abs(p.svx) > 12 && (p.svx < 0) !== Boolean(p.flip) && now - (p.flipAt || 0) > 500) {
+      p.flip = p.svx < 0;
+      p.flipAt = now;
+      p.body.setAttribute('transform', p.flip ? 'scale(-1 1)' : '');
+    }
+    p.bob = -Math.abs(Math.sin(now / 70 + p.id)) * 3;
+    place(p);
+  }
+  if (now - (view.sorted || 0) > 300) {
+    view.sorted = now;
+    sortPeople();
+  }
+}
+
+function frame(now) {
+  if (!game || game.over) return;
+  const dt = Math.min(0.05, (now - view.last) / 1000);
+  view.last = now;
+  const cfg = LEVELS[game.level];
+  /* L'inerzia dopo lo scorrimento. */
+  if (!view.drag && (Math.abs(view.vx) > 5 || Math.abs(view.vy) > 5)) {
+    view.x += view.vx * dt;
+    view.y += view.vy * dt;
+    view.vx *= 0.92;
+    view.vy *= 0.92;
+    applyView();
+  }
+  /* Gli animali: le papere scappano, i gatti le inseguono, i cani inseguono i gatti. */
+  if (game.crowd[0] && game.crowd[0].who.pet) petsMove(dt, now, cfg);
+  /* La gente che cammina. */
+  else if (cfg.walk) {
+    let moved = false;
+    for (const p of game.crowd) {
+      if (p.still || p.gone || p === game.target && game.busy) continue;
+      if (p.wait > 0) {
+        p.wait -= dt;
+        p.bob = 0;
+        continue;
+      }
+      const dx = p.tx - p.x;
+      const dy = p.ty - p.y;
+      const d = Math.hypot(dx, dy);
+      const v = cfg.walk * (p.who.speed || (p.who.kid ? 1.3 : p.who.old ? 0.6 : 1));
+      if (d < 2) {
+        p.wait = 1 + Math.random() * 4;
+        const at = { x: Math.min(cfg.w - 50, Math.max(50, p.x + (Math.random() - 0.5) * 360)), y: Math.min(cfg.h - 70, Math.max(FLOOR + 130, p.y + (Math.random() - 0.5) * 220)) };
+        p.tx = at.x;
+        p.ty = at.y;
+        continue;
+      }
+      p.x += (dx / d) * v * dt;
+      p.y += (dy / d) * v * dt;
+      p.bob = Math.sin(now / 90 + p.id) * 1.5;
+      place(p);
+      moved = true;
+    }
+    if (moved && now - (view.sorted || 0) > 400) {
+      view.sorted = now;
+      sortPeople();
+    }
+  }
+  if (game.start) $('clock').textContent = fmtTime(now - game.start);
+  view.raf = requestAnimationFrame(frame);
+}
+
+const hall = $('hall');
+hall.addEventListener('pointerdown', e => {
+  if (!game || game.over) return;
+  view.drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false, t: performance.now(), lx: e.clientX, ly: e.clientY };
+  view.vx = view.vy = 0;
+  hall.setPointerCapture(e.pointerId);
+});
+hall.addEventListener('pointermove', e => {
+  const d = view.drag;
+  if (!d) return;
+  const dx = e.clientX - d.x;
+  const dy = e.clientY - d.y;
+  if (!d.moved && Math.hypot(dx, dy) > 8) {
+    d.moved = true;
+    hall.classList.add('drag');
+    $('dragHint').classList.add('off');
+  }
+  if (!d.moved) return;
+  const now = performance.now();
+  const dt = Math.max(1, now - d.t) / 1000;
+  view.vx = -(e.clientX - d.lx) / dt;
+  view.vy = -(e.clientY - d.ly) / dt;
+  Object.assign(d, { t: now, lx: e.clientX, ly: e.clientY });
+  view.x = d.vx - dx;
+  view.y = d.vy - dy;
+  applyView();
+});
+function endDrag(e) {
+  const d = view.drag;
+  if (!d) return;
+  view.drag = null;
+  hall.classList.remove('drag');
+  if (performance.now() - d.t > 120) view.vx = view.vy = 0;
+  if (d.moved || e.type === 'pointercancel') return;
+  /* Un tocco senza trascinare: chi c'è sotto il dito? */
+  const hit = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest && x.closest('.person')).find(Boolean);
+  if (hit) tap(game.crowd[Number(hit.dataset.id)]);
+}
+hall.addEventListener('pointerup', endDrag);
+hall.addEventListener('pointercancel', endDrag);
+hall.addEventListener('wheel', e => {
+  if (!game || game.over) return;
+  e.preventDefault();
+  view.x += e.shiftKey ? e.deltaY : e.deltaX;
+  view.y += e.shiftKey ? 0 : e.deltaY;
+  applyView();
+  $('dragHint').classList.add('off');
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  if (!game || game.over || $('playView').hidden || SCENE_IDS.some(id => !$(id).hidden)) return;
+  const step = { ArrowLeft: [-80, 0], ArrowRight: [80, 0], ArrowUp: [0, -80], ArrowDown: [0, 80] }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  view.x += step[0];
+  view.y += step[1];
+  applyView();
+});
+window.addEventListener('resize', () => { if (game && !$('playView').hidden) applyView(); });
+
+$('helpBtn').addEventListener('click', giveHint);
+$('sayBtn').addEventListener('click', () => { if (game && !game.over) speak(game.text); });
+$('slowBtn').addEventListener('click', () => { if (game && !game.over) speak(game.text, true); });
+$('barSay').addEventListener('click', () => { if (game && game.barText) speak(game.barText); });
+$('barSlow').addEventListener('click', () => { if (game && game.barText) speak(game.barText, true); });
+$('payBtn').addEventListener('click', pay);
+$('gateSay').addEventListener('click', () => { if (game && game.pass && game.pass.kind === 'gate') speak(game.gateText); });
+$('gateSlow').addEventListener('click', () => { if (game && game.pass && game.pass.kind === 'gate') speak(game.gateText, true); });
+$('queueSay').addEventListener('click', () => { if (game && game.pass && game.pass.kind === 'queue') speak(game.pass.text); });
+$('queueSlow').addEventListener('click', () => { if (game && game.pass && game.pass.kind === 'queue') speak(game.pass.text, true); });
+$('queueBack').addEventListener('click', queueBack);
+$('ladySay').addEventListener('click', () => { if (game && game.pass && game.pass.kind === 'lady') speak(game.pass.text); });
+$('ladySlow').addEventListener('click', () => { if (game && game.pass && game.pass.kind === 'lady') speak(game.pass.text, true); });
+$('clearBtn').addEventListener('click', () => {
+  const q = game && game.pass;
+  if (!q || q.kind !== 'bar' || q.ok !== null) return;
+  q.paid = [];
+  renderTray();
+});
+$('intro').addEventListener('click', () => game && endIntro(game.id));
+$('intro').addEventListener('keydown', e => { if (game && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); endIntro(game.id); } });
+$('startBtn').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => {
+  game = null;
+  renderStats();
+  showView('startView');
+});
+document.addEventListener('change', e => { if (e.target.name === 'level') renderStats(); });
+
+buildStart();
+applyLang();
+startVoice();
+</script>
+</body>
+</html>

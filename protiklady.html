@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="it" data-game="protiklady">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Protiklady</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #dcefe6;
+  --bad-soft: #f8e1e2;
+  --sel: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #21392f;
+    --bad-soft: #43282d;
+    --sel: #8fb8ee;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 680px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startStats { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.2em; }
+.hud { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
+.hud b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* In due: un riquadro per giocatore, quello di turno acceso. */
+.who { --me: var(--fx3); display: flex; align-items: center; gap: 6px; padding: 4px 10px; white-space: nowrap; font-size: .85rem; border: 2px solid var(--line); border-radius: 999px; background: var(--panel); transition: opacity .2s, border-color .2s, background-color .2s; }
+.who[data-p="1"] { --me: var(--fx4); }
+.who .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--me); }
+.who b { color: var(--ink); }
+.who.turn { border-color: var(--me); background: color-mix(in srgb, var(--me) 25%, var(--panel)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--me) 30%, transparent); }
+.who.wait { opacity: .55; }
+
+/* Il tavolo: le parole sparse a caso, un po' storte. */
+#playView { justify-content: flex-start; }
+.board {
+  --me: var(--sel);
+  position: relative; flex: 1; min-height: 360px; overflow: hidden; border-radius: 22px;
+  border: 2px solid var(--line); background: color-mix(in srgb, var(--fx2) 10%, var(--panel));
+  transition: border-color .3s, box-shadow .3s;
+}
+.board[data-p="0"] { --me: var(--fx3); }
+.board[data-p="1"] { --me: var(--fx4); }
+.board.duo { border-color: var(--me); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--me) 40%, transparent); }
+.w {
+  --r: 0deg; --tint: var(--fx1);
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  padding: 7px 12px; border: 2px solid color-mix(in srgb, var(--tint) 45%, var(--line)); border-radius: 14px;
+  background: color-mix(in srgb, var(--tint) 18%, var(--panel)); color: var(--ink);
+  font: 600 1.08rem/1.15 var(--serif); cursor: pointer; touch-action: manipulation; box-shadow: var(--soft-shadow);
+  transform: rotate(var(--r));
+  transition: transform .2s ease, opacity .35s ease, background-color .2s ease, border-color .2s ease;
+}
+.board.tight .w { font-size: .94rem; padding: 5px 9px; }
+.w:hover:not(:disabled) { border-color: var(--ink); }
+.w.sel { border-color: var(--me); box-shadow: 0 0 0 3px var(--me); transform: rotate(var(--r)) scale(1.08); z-index: 2; }
+.w.bad { border-color: var(--accent); background: var(--bad-soft); animation: shake .3s; }
+.w.done { border-color: var(--me); background: color-mix(in srgb, var(--me) 45%, var(--panel)); cursor: default; box-shadow: none; transform: rotate(0deg) scale(1.1); z-index: 3; }
+.w.gone { opacity: 0; transform: rotate(var(--r)) scale(.4); pointer-events: none; }
+@keyframes shake { 25% { transform: rotate(var(--r)) translateX(-5px); } 75% { transform: rotate(var(--r)) translateX(5px); } }
+#screenNo2 { font-weight: 700; font-variant-numeric: tabular-nums; }
+#note { margin: 0; min-height: 2.6em; text-align: center; font-size: .95rem; color: var(--muted); }
+#note b { color: var(--ink); font: 700 1.05rem var(--serif); }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+.big { font: 700 2.4rem/1 var(--serif); text-align: center; margin: 0; }
+#mistakes { margin: 0; padding: 0; list-style: none; }
+#mistakes small { display: block; color: var(--muted); }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Protiklady</h1>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Protiklady</h2>
+    <p class="lead" data-t>Trova le coppie di contrari: tocca una parola e poi il suo contrario. Attenzione alle esche: alcune parole non hanno il contrario sul tavolo.</p>
+    <p class="lead" data-t>In due: si gioca a turno, una coppia a testa; chi la trova fa un punto.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile: aggettivi di tutti i giorni</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio: verbi, avverbi e nomi</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: parole rare e prefissi</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Avversario</legend>
+      <div class="chips">
+        <label><input type="radio" name="mode" value="solo" checked><span data-t>Da solo</span></label>
+        <label><input type="radio" name="mode" value="duo"><span data-t>In due, stesso schermo</span></label>
+      </div>
+    </fieldset>
+    <p id="startStats"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="hud" id="hudSolo">
+      <span id="screenNo"></span>
+      <span><span data-t>Errori</span>: <b id="errors">0</b></span>
+      <span><span data-t>Tempo</span>: <b id="time">0</b></span>
+    </div>
+    <div class="hud" id="hudDuo" hidden>
+      <span class="who" data-p="0"><span class="dot"></span><span class="name"></span> <b class="pts">0</b></span>
+      <span id="screenNo2"></span>
+      <span class="who" data-p="1"><span class="dot"></span><span class="name"></span> <b class="pts">0</b></span>
+    </div>
+    <div class="board" id="board"></div>
+    <p id="note" aria-live="polite"></p>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle" data-t>Risultato</h2>
+    <p class="big" id="endScore"></p>
+    <p class="lead" id="endText"></p>
+    <ul id="mistakes"></ul>
+    <div class="row">
+      <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+<script src="data/protiklady.js"></script>
+<script>
+'use strict';
+
+const store = makeStore('protiklady.');
+const SCREENS = 3;
+const PER_SCREEN = 7;
+const DECOYS = { 1: 3, 2: 4, 3: 5 };
+const PENALTY = 3;
+const GAP = 6;
+const TINTS = ['--fx1', '--fx2', '--fx3', '--fx4'];
+
+/* Tutti i contrari di una parola, in tutti i livelli (starý va con nový e con mladý). */
+const OPP = new Map();
+for (const p of Object.values(PAIRS).flat()) {
+  for (const [a, b] of [[p[0], p[1]], [p[1], p[0]]]) {
+    if (!OPP.has(a)) OPP.set(a, new Set());
+    OPP.get(a).add(b);
+  }
+}
+const clashWith = w => CLASH.filter(g => g.includes(w)).flat().filter(x => x !== w);
+/* Una parola può stare sul tavolo se non forma un'altra coppia con le parole che ci sono già. */
+const fits = (w, words, partner) => !words.has(w)
+  && ![...(OPP.get(w) || [])].some(x => x !== partner && words.has(x))
+  && !clashWith(w).some(x => words.has(x));
+
+/* Una schermata: coppie senza parole in comune e senza coppie che si incrociano. */
+function makeScreen(level, used) {
+  const out = [];
+  const words = new Set();
+  for (const p of shuffle(PAIRS[level].filter(x => !used.has(x[0] + x[1])))) {
+    if (out.length >= PER_SCREEN) break;
+    if (p[0] === p[1] || !fits(p[0], words, p[1]) || !fits(p[1], words, p[0])) continue;
+    out.push(p);
+    words.add(p[0]);
+    words.add(p[1]);
+  }
+  for (const p of out) used.add(p[0] + p[1]);
+  return out;
+}
+
+/* Le esche: parole di altre coppie il cui contrario non è sul tavolo. */
+function makeDecoys(level, pairs) {
+  const words = new Set(pairs.flatMap(p => [p[0], p[1]]));
+  const out = [];
+  const pool = [PAIRS[level], Object.values(PAIRS).flat()].map(list => shuffle([...new Set(list.flatMap(p => [p[0], p[1]]))]));
+  for (const list of pool) {
+    for (const w of list) {
+      if (out.length >= DECOYS[level]) return out;
+      if (!fits(w, words)) continue;
+      out.push(w);
+      words.add(w);
+    }
+  }
+  return out;
+}
+
+let game = null;
+let ticker = null;
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  scrollTo(0, 0);
+}
+const picked = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const levelNow = () => Number(picked('level'));
+const versus = () => game && game.mode !== 'solo';
+const nameOf = i => T(['Giocatore 1', 'Giocatore 2'][i]);
+
+function startGame() {
+  const level = levelNow();
+  const mode = picked('mode') === 'duo' ? 'duo' : 'solo';
+  store.set('level', level);
+  store.set('mode', mode);
+  const used = new Set();
+  const screens = [...Array(SCREENS)].map(() => {
+    const pairs = makeScreen(level, used);
+    return { pairs, decoys: makeDecoys(level, pairs) };
+  });
+  const turn = rnd(2);
+  game = { id: Math.random(), level, mode, screens, s: 0, errors: 0, start: performance.now(), sel: null, done: 0, wrong: [], score: [0, 0], turn, busy: false };
+  showView('playView');
+  $('hudSolo').hidden = mode !== 'solo';
+  $('hudDuo').hidden = mode === 'solo';
+  $('board').classList.toggle('duo', mode !== 'solo');
+  clearInterval(ticker);
+  if (mode === 'solo') ticker = setInterval(renderTime, 250);
+  showScreen();
+}
+
+const seconds = () => Math.round((performance.now() - game.start) / 1000) + game.errors * PENALTY;
+function renderTime() {
+  if (game && !$('playView').hidden && game.mode === 'solo') $('time').textContent = seconds();
+}
+
+function showScreen() {
+  const { pairs, decoys } = game.screens[game.s];
+  game.sel = null;
+  game.done = 0;
+  const box = $('board');
+  box.textContent = '';
+  const items = [...pairs.flatMap(p => [[p[0], p], [p[1], p]]), ...decoys.map(w => [w, null])];
+  for (const [word, pair] of shuffle(items)) {
+    const b = el('button', 'w', word);
+    b.type = 'button';
+    b.pair = pair;
+    b.word = word;
+    b.style.setProperty('--tint', `var(${any(TINTS)})`);
+    b.addEventListener('click', () => tap(b));
+    box.append(b);
+  }
+  layout();
+  $('note').textContent = '';
+  renderHud();
+  sayTurn();
+}
+
+/* Mette le parole a caso sul tavolo, storte, senza che si tocchino. */
+function layout() {
+  const box = $('board');
+  const list = [...box.querySelectorAll('.w:not(.gone)')];
+  const W = box.clientWidth;
+  const H = box.clientHeight;
+  box.lastSize = `${W}x${H}`;
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const maxR = attempt < 30 ? 28 : attempt < 60 ? 14 : 4;
+    box.classList.toggle('tight', attempt >= 45);
+    const boxes = [];
+    const spots = [];
+    let ok = true;
+    for (const b of list) {
+      const ow = b.offsetWidth;
+      const oh = b.offsetHeight;
+      const r = (Math.random() * 2 - 1) * maxR;
+      const a = Math.abs(r * Math.PI / 180);
+      const bw = ow * Math.cos(a) + oh * Math.sin(a);
+      const bh = ow * Math.sin(a) + oh * Math.cos(a);
+      const freeW = W - bw - 2 * GAP;
+      const freeH = H - bh - 2 * GAP;
+      let spot = null;
+      for (let t = 0; t < 200 && !spot && freeW >= 0 && freeH >= 0; t++) {
+        const x = GAP + Math.random() * freeW;
+        const y = GAP + Math.random() * freeH;
+        if (boxes.every(q => x + bw + GAP < q.x || q.x + q.w + GAP < x || y + bh + GAP < q.y || q.y + q.h + GAP < y)) spot = { x, y, w: bw, h: bh };
+      }
+      if (!spot) { ok = false; break; }
+      boxes.push(spot);
+      spots.push([b, spot.x + bw / 2 - ow / 2, spot.y + bh / 2 - oh / 2, r]);
+    }
+    if (!ok) continue;
+    for (const [b, x, y, r] of spots) {
+      b.style.left = `${x}px`;
+      b.style.top = `${y}px`;
+      b.style.setProperty('--r', `${r.toFixed(1)}deg`);
+    }
+    return;
+  }
+  /* Tavolo troppo piccolo: righe dritte. */
+  let x = GAP;
+  let y = GAP;
+  for (const b of list) {
+    if (x + b.offsetWidth > W - GAP) { x = GAP; y += b.offsetHeight + GAP; }
+    b.style.left = `${x}px`;
+    b.style.top = `${y}px`;
+    b.style.setProperty('--r', '0deg');
+    x += b.offsetWidth + GAP;
+  }
+}
+
+new ResizeObserver(() => {
+  const box = $('board');
+  if (!game || $('playView').hidden || box.lastSize === `${box.clientWidth}x${box.clientHeight}`) return;
+  layout();
+}).observe($('board'));
+
+function renderHud() {
+  const txt = T('Schermata {a} di {b}', { a: game.s + 1, b: SCREENS });
+  $('screenNo').textContent = txt;
+  $('screenNo2').textContent = `${game.s + 1}/${SCREENS}`;
+  $('errors').textContent = game.errors;
+  renderTime();
+  $('board').dataset.p = versus() ? game.turn : '';
+  document.querySelectorAll('#hudDuo .who').forEach(w => {
+    const i = Number(w.dataset.p);
+    w.querySelector('.name').textContent = nameOf(i);
+    w.querySelector('.pts').textContent = game.score[i];
+    w.classList.toggle('turn', i === game.turn);
+    w.classList.toggle('wait', i !== game.turn);
+  });
+}
+
+function sayTurn() {
+  if (!versus()) return;
+  $('note').textContent = T('Tocca a {n}', { n: nameOf(game.turn) });
+}
+
+function tap(b) {
+  if (!game || b.classList.contains('done') || b.classList.contains('gone')) return;
+  if (game.busy) return;
+  const prev = game.sel;
+  if (!prev || prev === b) {
+    if (prev) prev.classList.remove('sel');
+    game.sel = prev === b ? null : b;
+    if (game.sel) b.classList.add('sel');
+    return;
+  }
+  prev.classList.remove('sel');
+  game.sel = null;
+  if (prev.pair && prev.pair === b.pair) good(prev, b);
+  else bad(prev, b);
+}
+
+function good(a, b) {
+  const id = game.id;
+  for (const x of [a, b]) {
+    x.classList.add('done');
+    x.disabled = true;
+  }
+  const p = a.pair;
+  const note = $('note');
+  note.textContent = '';
+  note.append(el('b', '', `${p[0]} ↔ ${p[1]}`));
+  if (lang !== 'cs') note.append(' · ', itUk(p[2], p[3]));
+  game.lastPair = p;
+  sparkle(b);
+  sfx.good();
+  game.done++;
+  if (versus()) game.score[game.turn]++;
+  renderHud();
+  game.busy = true;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    a.classList.add('gone');
+    b.classList.add('gone');
+    game.busy = false;
+    if (versus()) {
+      game.turn = 1 - game.turn;
+      renderHud();
+    }
+    if (game.done === game.screens[game.s].pairs.length) {
+      game.busy = true;
+      document.querySelectorAll('#board .w').forEach(x => x.classList.add('gone'));
+      setTimeout(() => { if (game && game.id === id) { game.busy = false; nextScreen(); } }, 700);
+    }
+  }, 650);
+}
+
+function bad(a, b) {
+  const id = game.id;
+  game.errors++;
+  for (const x of [a, b]) if (x.pair) game.wrong.push(x.pair);
+  for (const x of [a, b]) {
+    x.classList.remove('bad');
+    void x.offsetWidth;
+    x.classList.add('bad');
+    setTimeout(() => x.classList.remove('bad'), 500);
+  }
+  sfx.bad();
+  renderHud();
+  if (!versus()) return;
+  game.busy = true;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    game.busy = false;
+    game.turn = 1 - game.turn;
+    renderHud();
+    sayTurn();
+  }, 700);
+}
+
+function nextScreen() {
+  game.s++;
+  if (game.s < SCREENS) return showScreen();
+  clearInterval(ticker);
+  if (versus()) return endVersus();
+  game.total = seconds();
+  const best = store.get('best', {});
+  const games = store.get('games', {});
+  games[game.level] = (games[game.level] || 0) + 1;
+  game.record = !best[game.level] || game.total < best[game.level];
+  if (game.record) best[game.level] = game.total;
+  store.set('best', best);
+  store.set('games', games);
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: game.done, livello: game.level, perfetta: game.errors === 0 });
+  if (game.errors <= 1) celebrate();
+  else sfx.level();
+}
+
+function endVersus() {
+  const [a, b] = game.score;
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: a + b, livello: game.level, perfetta: false });
+  if (a !== b) celebrate();
+  else sfx.level();
+}
+
+function renderEnd() {
+  if (!game || $('endView').hidden) return;
+  if (versus()) {
+    const [a, b] = game.score;
+    $('endTitle').textContent = a === b ? T('Pareggio') : T('Ha vinto {n}', { n: nameOf(a > b ? 0 : 1) });
+    $('endScore').textContent = `${a} : ${b}`;
+    $('endText').textContent = `${nameOf(0)} ${a} · ${nameOf(1)} ${b}`;
+  } else {
+    $('endTitle').textContent = T('Risultato');
+    const pairs = game.screens.reduce((n, x) => n + x.pairs.length, 0);
+    $('endScore').textContent = `${game.total} s`;
+    const best = store.get('best', {})[game.level];
+    $('endText').textContent = `${T('{p} coppie in {s} secondi, {e} errori.', { p: pairs, s: game.total, e: game.errors })} ${T('Record di questo livello: {s} secondi.', { s: best })}`;
+  }
+  const ul = $('mistakes');
+  ul.textContent = '';
+  const wrong = [...new Set(game.wrong)];
+  if (wrong.length) {
+    ul.append(el('li', '', T('Coppie sbagliate:')));
+    for (const p of wrong) {
+      const li = el('li');
+      li.append(el('b', '', `${p[0]} ↔ ${p[1]}`));
+      if (lang !== 'cs') li.append(el('small', '', itUk(p[2], p[3])));
+      ul.append(li);
+    }
+  }
+}
+
+function renderStartStats() {
+  const l = levelNow();
+  if (picked('mode') === 'duo') { $('startStats').textContent = ''; return; }
+  const g = store.get('games', {})[l];
+  const s = store.get('best', {})[l];
+  $('startStats').textContent = g ? T('Finora: {g} partite, record {s} secondi.', { g, s }) : '';
+}
+
+function onLang() {
+  renderStartStats();
+  renderEnd();
+  if (game && !$('playView').hidden) {
+    renderHud();
+    const p = game.lastPair;
+    if (p && $('note').querySelector('b')) {
+      const note = $('note');
+      note.textContent = '';
+      note.append(el('b', '', `${p[0]} ↔ ${p[1]}`));
+      if (lang !== 'cs') note.append(' · ', itUk(p[2], p[3]));
+    } else sayTurn();
+  }
+}
+
+function stopGame() {
+  clearInterval(ticker);
+  game = null;
+}
+
+for (const [name, def] of [['level', 1], ['mode', 'solo']]) {
+  const saved = document.querySelector(`input[name="${name}"][value="${store.get(name, def)}"]`);
+  if (saved) saved.checked = true;
+  document.querySelectorAll(`input[name="${name}"]`).forEach(i => i.addEventListener('change', renderStartStats));
+}
+$('startBtn').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => { stopGame(); renderStartStats(); showView('startView'); });
+
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

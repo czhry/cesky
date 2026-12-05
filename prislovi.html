@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="it" data-game="prislovi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Přísloví</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #dcefe6;
+  --bad-soft: #f8e1e2;
+  --focus: #2b5fab;
+  --face: #fffdf8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #21392f;
+    --bad-soft: #43282d;
+    --focus: #8fb8ee;
+    --face: #2a2e37;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startStats { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.2em; }
+.hud { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; }
+.hud b { color: var(--ink); }
+.q { margin: 0; text-align: center; }
+.q b { display: block; font: 700 1.3rem/1.3 var(--serif); }
+.q span { display: block; color: var(--muted); font-size: .9rem; margin-bottom: 6px; }
+.q b { font-size: 1.45rem; }
+.gapw { border-bottom: 3px solid currentColor; padding: 0 1.2em; }
+.explain p { margin: 4px 0 0; color: var(--muted); }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt {
+  padding: 12px 8px; border: 2px solid var(--line); background: var(--panel); color: var(--ink);
+  cursor: pointer; font: 600 1.05rem/1.25 var(--serif); touch-action: manipulation;
+}
+.opt:hover:not(:disabled) { border-color: var(--ink); }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.wrong { border-color: var(--accent); background: var(--bad-soft); }
+.opt:disabled { cursor: default; }
+.explain { background: var(--panel); border: 1px solid var(--line); border-left-width: 5px; padding: 8px 12px; }
+.explain.good { border-left-color: var(--ok); }
+.explain.bad { border-left-color: var(--accent); }
+.explain[hidden], #nextBtn[hidden] { display: none; }
+.explain p { margin: 4px 0 0; color: var(--muted); font-size: .92rem; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+.big { font: 700 2.4rem/1 var(--serif); text-align: center; margin: 0; }
+@media (max-width: 400px) {
+  .options { grid-template-columns: 1fr; }
+}
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <h1>Přísloví</h1>
+    <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Přísloví</h2>
+    <p class="lead" data-t>Completa i proverbi cechi. Dopo ogni risposta vedi che cosa vogliono dire.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips">
+        <label><input type="radio" name="level" value="1" checked><span data-t>Facile: la parola mancante, i più noti</span></label>
+        <label><input type="radio" name="level" value="2"><span data-t>Medio: la parola mancante, tutti</span></label>
+        <label><input type="radio" name="level" value="3"><span data-t>Difficile: trova la seconda metà</span></label>
+      </div>
+    </fieldset>
+    <p id="startStats"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="hud"><span id="qCount"></span><span><span data-t>Punti</span>: <b id="score">0</b></span></div>
+    <p class="q"><span id="qTr"></span><b id="qCz"></b></p>
+    <div class="options" id="options"></div>
+    <div class="explain" id="result" hidden aria-live="polite"></div>
+    <button type="button" class="primary" id="nextBtn" hidden data-t>Avanti</button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 data-t>Risultato</h2>
+    <p class="big" id="endScore"></p>
+    <p class="lead" id="endText"></p>
+    <div class="row">
+      <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
+      <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+    </div>
+  </section>
+</div>
+
+
+
+<script src="data/prislovi.js"></script>
+<script>
+'use strict';
+
+const store = makeStore('prislovi.');
+const ROUND = 10;
+
+/* Un proverbio smontato: testo intero, parola nascosta, prima e seconda metà. */
+function parse(x) {
+  const plain = x.p.replace(/[[\]]/g, '').replace(' | ', ' ');
+  const word = /\[([^\]]+)\]/.exec(x.p)[1];
+  const [a, b] = x.p.split(' | ').map(s => s.replace(/[[\]]/g, ''));
+  const flat = x.p.replace(' | ', ' ');
+  const pre = flat.slice(0, flat.indexOf('['));
+  const post = flat.slice(flat.indexOf(']') + 1);
+  return { ...x, plain, word, first: a, second: b, pre, post };
+}
+const ALL = PROVERBS.map(parse);
+
+function makeRound(level) {
+  const pool = shuffle(ALL.filter(x => level !== 1 || x.f)).slice(0, ROUND);
+  return pool.map(x => {
+    if (level === 3) {
+      const others = shuffle(ALL.filter(y => y !== x)).slice(0, 3).map(y => y.second);
+      return { x, kind: 'half', answer: x.second, options: shuffle([x.second, ...others]) };
+    }
+    const n = level === 1 ? 3 : 4;
+    return { x, kind: 'word', answer: x.word, options: shuffle([x.word, ...x.w].slice(0, n)) };
+  });
+}
+
+let game = null;
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+}
+const levelNow = () => Number(document.querySelector('input[name="level"]:checked').value);
+
+function startGame() {
+  const level = levelNow();
+  store.set('level', level);
+  game = { level, qs: makeRound(level), i: 0, score: 0, answered: false };
+  showView('playView');
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = game.qs[game.i];
+  game.answered = false;
+  $('result').hidden = true;
+  $('nextBtn').hidden = true;
+  const box = $('options');
+  box.textContent = '';
+  box.style.gridTemplateColumns = q.kind === 'half' ? '1fr' : '';
+  for (const o of q.options) {
+    const b = el('button', 'opt', o);
+    b.type = 'button';
+    b.dataset.v = o;
+    b.addEventListener('click', () => answer(b));
+    box.append(b);
+  }
+  renderTexts();
+}
+
+function renderProverb(q) {
+  const box = $('qCz');
+  box.textContent = '';
+  if (game.answered) {
+    box.textContent = q.x.plain;
+    return;
+  }
+  if (q.kind === 'half') {
+    box.textContent = `${q.x.first} …`;
+    return;
+  }
+  box.append(q.x.pre, el('span', 'gapw', ' '), q.x.post);
+}
+
+function answer(btn) {
+  if (game.answered) return;
+  game.answered = true;
+  const q = game.qs[game.i];
+  q.ok = btn.dataset.v === q.answer;
+  for (const b of $('options').children) {
+    b.disabled = true;
+    if (b.dataset.v === q.answer) b.classList.add('right');
+  }
+  if (q.ok) {
+    game.score++;
+    sparkle(btn);
+    sfx.good();
+  } else {
+    btn.classList.add('wrong');
+    sfx.bad();
+  }
+  $('result').hidden = false;
+  $('nextBtn').hidden = false;
+  renderTexts();
+  $('nextBtn').focus();
+}
+
+function renderTexts() {
+  if (!game || $('playView').hidden) return;
+  const q = game.qs[game.i];
+  $('qCount').textContent = T('Proverbio {a} di {b}', { a: game.i + 1, b: game.qs.length });
+  $('score').textContent = game.score;
+  $('qTr').textContent = T(q.kind === 'half' ? 'Come finisce?' : 'Quale parola manca?');
+  renderProverb(q);
+  if (!game.answered) return;
+  const res = $('result');
+  res.className = 'explain ' + (q.ok ? 'good' : 'bad');
+  res.textContent = '';
+  res.append(el('b', '', q.ok ? T('Giusto!') : T('No!')), ' ', el('b', '', q.x.plain));
+  if (lang !== 'cs') res.append(el('p', '', trObj(q.x)));
+}
+
+function nextQuestion() {
+  game.i++;
+  if (game.i < game.qs.length) return showQuestion();
+  const best = store.get('best', {});
+  const games = store.get('games', {});
+  games[game.level] = (games[game.level] || 0) + 1;
+  best[game.level] = Math.max(best[game.level] || 0, game.score);
+  store.set('best', best);
+  store.set('games', games);
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: game.score, totale: ROUND, livello: game.level });
+  if (game.score >= ROUND - 1) celebrate();
+  else sfx.level();
+}
+
+function renderEnd() {
+  if (!game || $('endView').hidden) return;
+  $('endScore').textContent = `${game.score} / ${game.qs.length}`;
+  const best = store.get('best', {})[game.level] || 0;
+  $('endText').textContent = `${T('{a} risposte giuste su {b}.', { a: game.score, b: game.qs.length })} ${T('Record di questo livello: {n} su {b}.', { n: best, b: ROUND })}`;
+}
+
+function renderStartStats() {
+  const l = levelNow();
+  const g = store.get('games', {})[l];
+  const n = store.get('best', {})[l] || 0;
+  $('startStats').textContent = g ? T('Finora: {g} partite, record {n} su {b}.', { g, n, b: ROUND }) : '';
+}
+
+function onLang() {
+  renderStartStats();
+  renderTexts();
+  renderEnd();
+}
+
+const saved = document.querySelector(`input[name="level"][value="${store.get('level', 1)}"]`);
+if (saved) saved.checked = true;
+document.querySelectorAll('input[name="level"]').forEach(i => i.addEventListener('change', renderStartStats));
+$('startBtn').addEventListener('click', startGame);
+$('nextBtn').addEventListener('click', nextQuestion);
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => { game = null; renderStartStats(); showView('startView'); });
+
+setupSound();
+buildLangs();
+applyLang();
+</script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+/* Stile comune a tutti i giochi. Ogni gioco aggiunge o corregge nel suo <style>. */
+:root {
+  --bg: #f4efe6;
+  --panel: #fffdf8;
+  --ink: #23252b;
+  --muted: #666a73;
+  --line: #d9d1c3;
+  --btn: var(--ink);
+  --btn-ink: var(--bg);
+  --fx1: #1f7a58;
+  --fx2: #c98a12;
+  --fx3: #2b5fab;
+  --fx4: #b3364a;
+  --serif: Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17191f;
+    --panel: #22252d;
+    --ink: #eeeae2;
+    --muted: #a3a7b0;
+    --line: #3a3e49;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+button {
+  font-family: inherit;
+  color: inherit;
+}
+.hud[hidden] {
+  display: none;
+}
+.hud small {
+  color: var(--muted);
+}
+.icon {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 8px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  cursor: pointer;
+  font-size: .95rem;
+}
+/* Menu delle lingue: un pulsante "Language" e la tendina. */
+.langs {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.lang-btn {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  height: 36px;
+  padding: 0 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lang-now {
+  margin-left: 2px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.lang-arrow {
+  margin-left: 6px;
+  font-size: .75rem;
+  color: var(--muted);
+}
+.lang-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 170px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / .14);
+}
+.lang-menu[hidden] {
+  display: none;
+}
+.lang-menu button {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: .95rem;
+}
+.lang-menu button:hover {
+  background: var(--line);
+}
+.lang-menu button[aria-checked="true"] {
+  background: var(--btn);
+  color: var(--btn-ink);
+  font-weight: 600;
+}
+.view[hidden] {
+  display: none;
+}
+.lead {
+  margin: 0;
+  color: var(--muted);
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+legend {
+  padding: 0;
+  margin-bottom: 5px;
+  font-size: .85rem;
+  color: var(--muted);
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chips label {
+  flex: 1 1 auto;
+  cursor: pointer;
+}
+.chips input {
+  position: absolute;
+  opacity: 0;
+}
+.chips span {
+  display: block;
+  text-align: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: .92rem;
+}
+.chips input:checked + span {
+  background: var(--btn);
+  color: var(--btn-ink);
+  border-color: var(--btn);
+}
+.chips input:focus-visible + span {
+  outline: 2px solid var(--bar);
+  outline-offset: 2px;
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: .92rem;
+  cursor: pointer;
+}
+.primary, .secondary {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.primary {
+  background: var(--btn);
+  color: var(--btn-ink);
+  border: 1px solid var(--btn);
+}
+.secondary {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.stats div {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 4px;
+}
+.stats b {
+  display: block;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.stats small {
+  color: var(--muted);
+}
+#mistakes li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+#mistakes small {
+  display: block;
+  color: var(--muted);
+}
+.only-tr[hidden] {
+  display: none;
+}
+
+/* Effetti: vedi fly() in core.js. */
+#fx { position: fixed; inset: 0; z-index: 50; overflow: hidden; pointer-events: none; }
+#fx i {
+  position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 2px;
+  animation: fx-fly .85s ease-out forwards;
+}
+@keyframes fx-fly {
+  to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; }
+}

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="it" data-game="casovani">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Časování</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --bar: #2b5fab;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --bar: #8fb8ee;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app {
+  min-height: 100dvh;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 10px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+header { display: flex; align-items: center; gap: 8px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+.hud { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.hud b { font-size: 1.05rem; }
+.icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  border-radius: 8px; height: 34px; min-width: 34px; padding: 0 8px;
+  cursor: pointer; font-size: .9rem; text-decoration: none;
+}
+.langs { display: flex; gap: 2px; }
+.timer { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.timer[hidden] { display: none; }
+#timerFill { height: 100%; width: 100%; background: var(--bar); transform-origin: left; }
+#timerFill.low { background: var(--accent); }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+#startMsg { margin: 0; min-height: 1.3em; color: var(--accent); font-size: .9rem; }
+.primary[hidden] { display: none; }
+
+.question {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 18px 14px; text-align: center;
+}
+#cue { font: 700 1.9rem/1.2 var(--serif); margin: 0; }
+#cue span { color: var(--bar); }
+#gloss { margin: 4px 0 0; min-height: 1.3em; color: var(--muted); font-size: .92rem; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.answer {
+  position: relative;
+  min-height: 50px; padding: 8px 18px;
+  border: 2px solid var(--line); border-radius: 10px; background: var(--panel);
+  cursor: pointer; touch-action: manipulation;
+  font: 600 1.2rem/1.2 var(--serif);
+}
+.answer kbd { position: absolute; left: 7px; top: 5px; font: 600 .68rem system-ui, sans-serif; color: var(--muted); }
+.answer:hover:not(:disabled) { border-color: var(--muted); }
+.answer:disabled { cursor: default; opacity: .55; }
+.answer.right { border-color: var(--ok); color: var(--ok); opacity: 1; }
+.answer.wrong { border-color: var(--accent); color: var(--accent); opacity: 1; }
+.note {
+  background: var(--panel); border: 1px solid var(--line); border-left-width: 5px;
+  border-radius: 8px; padding: 8px 12px; min-height: 4.4em; font-size: .95rem;
+}
+.note.good { border-left-color: var(--ok); }
+.note.bad { border-left-color: var(--accent); }
+.note small { display: block; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+#mistakes { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow-y: auto; font-size: .93rem; }
+#mistakes[hidden] { display: none; }
+#mistakes b { font-family: var(--serif); }
+@media (max-height: 600px) {
+  .answer { min-height: 42px; padding: 5px 18px; }
+  .question { padding: 10px 14px; }
+}
+@media (max-width: 420px) {
+  h1 { display: none; }
+  header > .hud, header > .langs { margin-right: auto; }
+  /* A 360px il pulsante del suono usciva di 3px: spazi un po' più stretti. */
+  header { gap: 5px; }
+  .hud { gap: 8px; }
+  #cue { font-size: 1.55rem; }
+}
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Časování</h1>
+    <div class="hud" id="hud" hidden>
+      <span><small data-k="streak"></small> <b id="streak">0</b></span>
+      <span><small data-k="points"></small> <b id="score">0</b></span>
+    </div>
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <a class="icon" id="menuLink" href="index.html" data-k="menu">Menu</a>
+    <button type="button" class="icon" id="soundBtn" aria-label="Audio">🔊</button>
+  </header>
+  <div class="timer" id="timer" hidden><div id="timerFill"></div></div>
+
+  <section class="view" id="startView">
+    <h2 data-k="heading"></h2>
+    <p class="lead" data-k="lead"></p>
+    <fieldset>
+      <legend data-k="levelLegend"></legend>
+      <div class="chips" id="levelChips"></div>
+    </fieldset>
+    <fieldset>
+      <legend data-k="groupsLegend"></legend>
+      <div class="chips" id="groupChips"></div>
+    </fieldset>
+    <p id="startMsg" role="alert"></p>
+    <button type="button" class="primary" id="startBtn" data-k="play">Gioca</button>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="question">
+      <p id="cue"></p>
+      <p id="gloss"></p>
+    </div>
+    <div class="answers" id="answers"></div>
+    <div class="note" id="note" aria-live="polite"></div>
+    <button type="button" class="primary" id="nextBtn" data-k="next" hidden>Avanti</button>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <p class="lead" id="endBest"></p>
+    <div class="stats">
+      <div><b id="endScore">0</b><small data-k="points"></small></div>
+      <div><b id="endRight">0</b><small data-k="correct"></small></div>
+      <div><b id="endStreak">0</b><small data-k="bestStreak"></small></div>
+    </div>
+    <ul id="mistakes"></ul>
+    <button type="button" class="primary" id="againBtn" data-k="again">Gioca ancora</button>
+    <button type="button" class="secondary" id="settingsBtn" data-k="settings">Cambia impostazioni</button>
+  </section>
+</div>
+
+<script src="data/casovani.js"></script>
+<script>
+'use strict';
+
+const PRONOUNS = ['já', 'ty', 'on', 'my', 'vy', 'oni'];
+const SUBJECTS = [['já'], ['ty'], ['on', 'ona'], ['my'], ['vy'], ['oni']];
+
+const ALL = Object.entries(VERBS).flatMap(([group, text]) =>
+  text.split('\n').map(line => {
+    const [inf, it, uk, forms, en] = line.split('|');
+    return { inf, it, uk, en, group, forms: forms.split(' ').map(f => f.split('/')) };
+  })
+);
+
+const START_TIME = 45;
+const WRONG_TIME = 3;
+/* Risposte per livello: i tipi delle sbagliate. I secondi regalati calano col numero di pulsanti. */
+const LEVELS = {
+  1: { bonus: 1.5, wrong: ['person', 'person', 'tense'] },
+  2: { bonus: 2, wrong: ['person', 'tense', 'vowel', 'vowel', 'class'] },
+  3: { bonus: 2.5, wrong: ['vowel', 'vowel', 'vowel', 'spell', 'spell', 'class', 'person'] }
+};
+const ENDINGS = {
+  am: ['ám', 'áš', 'á', 'áme', 'áte', 'ají'],
+  im: ['ím', 'íš', 'í', 'íme', 'íte', 'í'],
+  u: ['u', 'eš', 'e', 'eme', 'ete', 'ou']
+};
+const PAST = { péct: 'pekl', téct: 'tekl', růst: 'rostl', mít: 'měl', psát: 'psal', číst: 'četl', pít: 'pil', jít: 'šel', být: 'byl', chtít: 'chtěl', moct: 'mohl', jíst: 'jedl', znát: 'znal', spát: 'spal', brát: 'bral', prát: 'pral', nést: 'nesl', vézt: 'vezl', žít: 'žil', mýt: 'myl', šít: 'šil', lhát: 'lhal', zvát: 'zval' };
+const FUTURE = {
+  být: 'budu budeš bude budeme budete budou',
+  jít: 'půjdu půjdeš půjde půjdeme půjdete půjdou',
+  jet: 'pojedu pojedeš pojede pojedeme pojedete pojedou',
+  nést: 'ponesu poneseš ponese poneseme ponesete ponesou',
+  vézt: 'povezu povezeš poveze povezeme povezete povezou',
+  běžet: 'poběžím poběžíš poběží poběžíme poběžíte poběží',
+  letět: 'poletím poletíš poletí poletíme poletíte poletí'
+};
+/* Verbi che si confondono: la stessa persona di un altro verbo. */
+const LOOKALIKE = { jíst: 'jet', jet: 'jíst', jít: 'jet', vědět: 'vidět', vidět: 'vědět', znát: 'vědět', nést: 'nosit', nosit: 'nést', vézt: 'vozit', vozit: 'vézt', běžet: 'běhat', běhat: 'běžet', chodit: 'jít', jezdit: 'jet' };
+/* Forme inventate dei verbi irregolari, per persona. */
+const INVENTED = {
+  být: ['jsu jsim', 'jseš jsíš', 'jse', 'jsmy jseme', 'jsete jsti', 'jsů'],
+  chtít: ['chcu chtím', 'chtíš chcíš', 'chcí', 'chtíme chcíme', 'chtíte chcíte', 'chcejí chcí'],
+  moct: ['můžím možu', 'můžíš možeš', 'můží može', 'můžíme možeme', 'můžíte možete', 'můžejí možou'],
+  jíst: ['jedím jídu', 'jedíš jídeš', 'jíde', 'jedíme jídeme', 'jedíte jídete', 'jídou'],
+  vědět: ['vědím vědu', 'vědíš vědeš', 'vědě', 'vědíme', 'vědíte', 'vídí vějí']
+};
+/* Forme del parlato. */
+const TALK = { chtít: { 5: 'chtěj chcou' }, moct: { 3: 'můžem' } };
+const DROP_J = { jsem: 'sem', jsi: 'si', jsme: 'sme', jste: 'ste', jsou: 'sou' };
+const SWAPS = [
+  ['vowel', 'length', 'áa'], ['vowel', 'length', 'íi'], ['vowel', 'length', 'úu'], ['vowel', 'length', 'ůu'], ['vowel', 'length', 'ée'], ['vowel', 'length', 'ýy'],
+  ['vowel', 'length', 'aá'], ['vowel', 'length', 'ií'], ['vowel', 'length', 'eé'], ['vowel', 'length', 'uů'], ['vowel', 'length', 'oó'],
+  ['spell', 'e', 'ěe'], ['spell', 'e', 'eě'], ['spell', 'iy', 'íý'], ['spell', 'iy', 'iy'], ['spell', 'iy', 'ýí'], ['spell', 'iy', 'yi'],
+  ['spell', 'ring', 'ůú'],
+  ['spell', 'hacek', 'šs'], ['spell', 'hacek', 'čc'], ['spell', 'hacek', 'žz'], ['spell', 'hacek', 'řr'],
+  ['spell', 'hacek', 'sš'], ['spell', 'hacek', 'cč'], ['spell', 'hacek', 'zž'], ['spell', 'hacek', 'rř']
+];
+
+const MAX_TIME = 60;
+
+const store = makeStore('casovani.');
+
+const note = $('note');
+
+const L = () => TEXT[lang];
+
+function onLang() {
+  document.querySelectorAll('[data-k]').forEach(e => { e.textContent = L()[e.dataset.k]; });
+  document.querySelectorAll('#groupChips span').forEach(s => { s.textContent = L().groups[s.dataset.g]; });
+  document.querySelectorAll('#levelChips span').forEach(s => { s.textContent = L().levels[s.dataset.l]; });
+  if (game && game.item) renderGloss();
+}
+
+function buildGroups() {
+  const saved = store.get('settings', null);
+  for (const g of Object.keys(VERBS)) {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = g;
+    box.checked = saved ? saved.groups.includes(g) : true;
+    const s = document.createElement('span');
+    s.dataset.g = g;
+    label.append(box, s);
+    $('groupChips').append(label);
+  }
+  for (const n of Object.keys(LEVELS)) {
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'level';
+    radio.value = n;
+    radio.checked = Number(n) === (saved && saved.level ? saved.level : 1);
+    const s = document.createElement('span');
+    s.dataset.l = n;
+    label.append(radio, s);
+    $('levelChips').append(label);
+  }
+}
+
+/* Tutte le forme sbagliate possibili per un verbo e una persona, con il motivo. */
+function candidates(verb, person) {
+  const accepted = new Set(verb.forms[person]);
+  const out = [];
+  const seen = new Set();
+  const add = (form, kind, why, vars = {}) => {
+    if (!form || accepted.has(form) || seen.has(form)) return;
+    seen.add(form);
+    out.push({ form, kind, why, vars });
+  };
+
+  verb.forms.forEach((forms, i) => {
+    if (i !== person) forms.forEach(f => add(f, 'person', 'person', { p: PRONOUNS[i] }));
+  });
+
+  const past = PAST[verb.inf] || verb.inf.slice(0, -1) + 'l';
+  add(past, 'tense', 'past');
+  add((past === 'šel' ? 'šl' : past) + (person > 2 ? 'i' : 'a'), 'tense', 'past');
+  add(verb.inf, 'tense', 'inf');
+  if (FUTURE[verb.inf]) add(FUTURE[verb.inf].split(' ')[person], 'tense', 'future');
+
+  const base = verb.forms[person][0];
+  for (const [kind, why, pair] of SWAPS) {
+    const [from, to] = [...pair];
+    [...base].forEach((c, i) => {
+      if (c !== from || (c === 'c' && base[i + 1] === 'h')) return;
+      const next = [...base];
+      next[i] = to;
+      add(next.join(''), kind, why);
+    });
+  }
+  if (DROP_J[base]) add(DROP_J[base], 'spell', 'j');
+  if (verb.inf === 'být' && person === 1) add('seš', 'class', 'talk');
+
+  const own = ENDINGS[verb.group];
+  if (own && base.endsWith(own[person])) {
+    const stem = base.slice(0, base.length - own[person].length);
+    for (const [g, ends] of Object.entries(ENDINGS)) {
+      if (g !== verb.group) add(stem + ends[person], 'class', 'ending');
+    }
+    if (verb.group === 'am' && person === 5) add(stem + 'aj', 'class', 'talk');
+  }
+  if (base.endsWith('eme')) add(base.slice(0, -1), 'class', 'talk');
+  if (INVENTED[verb.inf]) INVENTED[verb.inf][person].split(' ').forEach(f => add(f, 'class', 'invented'));
+  const talk = TALK[verb.inf] && TALK[verb.inf][person];
+  if (talk) talk.split(' ').forEach(f => add(f, 'class', 'talk'));
+  const twin = LOOKALIKE[verb.inf] && ALL.find(v => v.inf === LOOKALIKE[verb.inf]);
+  if (twin) add(twin.forms[person][0], 'class', 'other', { v: twin.inf });
+  return out;
+}
+
+/* Sceglie le sbagliate del livello; se un tipo manca, si riempie con gli altri. */
+function pickWrong(verb, person, level) {
+  const all = shuffle(candidates(verb, person));
+  const chosen = [];
+  for (const kind of LEVELS[level].wrong) {
+    const c = all.find(x => x.kind === kind && !chosen.includes(x));
+    if (c) chosen.push(c);
+  }
+  for (const c of all) {
+    if (chosen.length >= LEVELS[level].wrong.length) break;
+    if (!chosen.includes(c)) chosen.push(c);
+  }
+  return chosen;
+}
+
+/* Partita */
+let game = null;
+let raf = 0;
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  const playing = id === 'playView';
+  $('hud').hidden = !playing;
+  $('timer').hidden = !playing;
+}
+
+function makeBag(pool) {
+  const out = [];
+  for (const verb of pool) verb.forms.forEach((_, person) => out.push({ verb, person }));
+  return shuffle(out);
+}
+
+function startGame() {
+  const groups = [...document.querySelectorAll('#groupChips input:checked')].map(i => i.value);
+  if (!groups.length) {
+    $('startMsg').textContent = L().pickGroup;
+    return;
+  }
+  $('startMsg').textContent = '';
+  const level = Number(document.querySelector('input[name="level"]:checked').value);
+  store.set('settings', { groups, level });
+  const pool = ALL.filter(v => groups.includes(v.group));
+  game = {
+    groups, level, pool, bag: makeBag(pool), item: null, hold: false,
+    time: START_TIME, score: 0, streak: 0, bestStreak: 0, right: 0, errors: new Map(), lastT: performance.now()
+  };
+  showView('playView');
+  renderHud();
+  nextQuestion();
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(tick);
+}
+
+function renderHud() {
+  $('score').textContent = game.score;
+  $('streak').textContent = game.streak;
+}
+
+function renderGloss() {
+  const v = game.item.verb;
+  $('gloss').textContent = lang === 'cs' ? '' : v[lang];
+}
+
+function nextQuestion() {
+  if (!game) return;
+  if (!game.bag.length) game.bag = makeBag(game.pool);
+  game.item = game.bag.pop();
+  const subjects = SUBJECTS[game.item.person];
+  const who = any(subjects);
+  game.item.who = who;
+  const cue = $('cue');
+  cue.textContent = '';
+  const s = document.createElement('span');
+  s.textContent = who;
+  cue.append(s, ` + ${game.item.verb.inf}`);
+  renderGloss();
+  renderAnswers();
+  note.className = 'note';
+  note.textContent = L().skipHint;
+  $('nextBtn').hidden = true;
+  game.hold = false;
+  game.lastT = performance.now();
+}
+
+function renderAnswers() {
+  const { verb, person } = game.item;
+  const accepted = verb.forms[person];
+  const right = { form: any(accepted), right: true };
+  game.item.right = right.form;
+  const box = $('answers');
+  box.textContent = '';
+  shuffle([right, ...pickWrong(verb, person, game.level)]).forEach((choice, i) => {
+    const b = document.createElement('button');
+    b.className = 'answer';
+    b.dataset.form = choice.form;
+    const k = document.createElement('kbd');
+    k.textContent = i + 1;
+    b.append(k, choice.form);
+    b.addEventListener('click', () => {
+      b.blur();
+      answer(choice, b);
+    });
+    box.append(b);
+  });
+}
+
+function tick(now) {
+  if (!game) return;
+  const dt = Math.min(0.25, (now - game.lastT) / 1000);
+  game.lastT = now;
+  if (!game.hold) {
+    game.time -= dt;
+    const left = Math.max(0, game.time / MAX_TIME);
+    const bar = $('timerFill');
+    bar.style.transform = `scaleX(${left})`;
+    bar.classList.toggle('low', game.time < 10);
+    if (game.time <= 0) return endGame();
+  }
+  raf = requestAnimationFrame(tick);
+}
+
+function setNote(kind, title, sub) {
+  note.className = 'note ' + kind;
+  note.textContent = '';
+  const b = document.createElement('b');
+  b.textContent = title;
+  note.append(b);
+  if (sub) {
+    const s = document.createElement('small');
+    s.textContent = sub;
+    note.append(s);
+  }
+}
+
+function fill(s, vars) {
+  return Object.entries(vars).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, v), s);
+}
+
+function answer(choice, btn) {
+  if (!game || game.hold) return;
+  const { verb, person, who, right } = game.item;
+  const shown = `${who} ${right}`;
+
+  if (!choice.right) {
+    game.hold = true;
+    game.streak = 0;
+    game.time = Math.max(0.5, game.time - WRONG_TIME);
+    game.errors.set(verb.inf, verb);
+    const at = Math.max(0, game.bag.length - 3 - rnd(5));
+    game.bag.splice(at, 0, { verb, person });
+    for (const b of $('answers').children) {
+      b.disabled = true;
+      if (b.dataset.form === right) b.classList.add('right');
+    }
+    btn.classList.add('wrong');
+    setNote('bad', `${L().wrong} ${shown}`, `${fill(L().why[choice.why], { x: choice.form, ...choice.vars })} ${L().rules[verb.group]}`);
+    sfx.bad();
+    $('nextBtn').hidden = false;
+    renderHud();
+    return;
+  }
+
+  game.right++;
+  game.streak++;
+  game.bestStreak = Math.max(game.bestStreak, game.streak);
+  game.score += (10 + Math.min(game.streak, 10) * 2) * game.level;
+  game.time = Math.min(MAX_TIME, game.time + LEVELS[game.level].bonus);
+  sfx.good();
+  sparkle($('cue'));
+  renderHud();
+  nextQuestion();
+  setNote('good', `${L().right}: ${shown}`);
+}
+
+function endGame() {
+  const g = game;
+  game = null;
+  cancelAnimationFrame(raf);
+  const key = `best.${g.level}.${[...g.groups].sort().join('')}`;
+  const best = store.get(key, 0);
+  const record = g.score > best;
+  if (record) store.set(key, g.score);
+  $('endTitle').textContent = record ? L().record : L().over;
+  $('endBest').textContent = `${L().best} ${Math.max(best, g.score)}`;
+  $('endScore').textContent = g.score;
+  $('endRight').textContent = g.right;
+  $('endStreak').textContent = g.bestStreak;
+  const list = $('mistakes');
+  list.textContent = '';
+  for (const v of g.errors.values()) {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = v.inf;
+    const s = document.createElement('small');
+    s.textContent = v.forms.map((f, i) => `${PRONOUNS[i]} ${f[0]}`).join(', ');
+    li.append(b, lang === 'cs' ? '' : ` = ${v[lang]}`, s);
+    list.append(li);
+  }
+  list.hidden = g.errors.size === 0;
+  showView('endView');
+  Punti.partita({ giuste: g.right, livello: g.level, perfetta: false });
+  if (record) celebrate();
+}
+
+/* Eventi */
+$('startBtn').addEventListener('click', startGame);
+$('againBtn').addEventListener('click', startGame);
+$('settingsBtn').addEventListener('click', () => showView('startView'));
+$('nextBtn').addEventListener('click', nextQuestion);
+document.addEventListener('keydown', e => {
+  if (!game || e.repeat) return;
+  if (game.hold) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      nextQuestion();
+    }
+    return;
+  }
+  const b = $('answers').children[Number(e.key) - 1];
+  if (b) {
+    e.preventDefault();
+    b.click();
+  }
+});
+
+buildLangs();
+buildGroups();
+applyLang();
+setupSound();
+</script>
+</body>
+</html>

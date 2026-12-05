@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="it" data-game="osmismerka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Osmisměrka</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<style>
+:root {
+  --hit: #1f7a58;
+  --sel: #c98a12;
+  --accent: #b3364a;
+  --on-color: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sel: #b57c0f;
+    --accent: #c9495f;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 1000px; margin: 0 auto; padding: 10px 16px 20px; }
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; }
+.seg { display: flex; flex: none; }
+.seg button {
+  border: 1px solid var(--line); background: var(--panel);
+  height: 34px; min-width: 40px; margin-left: -1px; padding: 0 8px;
+  cursor: pointer; font-size: .85rem; font-weight: 600;
+}
+.seg button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 8px 8px 0; }
+.seg button[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.intro { margin: 0 0 8px; font-size: .92rem; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+.gridbox {
+  position: sticky; top: 0; z-index: 1;
+  padding: 4px 0 6px;
+  background: var(--bg);
+}
+.grid {
+  --n: 7;
+  --g: 4px;
+  --side: min(100vw - 32px, 560px, 100dvh - 190px);
+  --t: min(56px, calc((var(--side) - (var(--n) - 1) * var(--g)) / var(--n)));
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--t));
+  gap: var(--g);
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cell {
+  width: var(--t); height: var(--t);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--t) * .15);
+  background: var(--panel);
+  cursor: pointer;
+  font: 700 calc(var(--t) * .56)/1 var(--serif);
+  text-transform: uppercase;
+  touch-action: none;
+}
+.cell.two { font-size: calc(var(--t) * .42); letter-spacing: -1px; }
+.cell.found { background: var(--hit); color: var(--on-color); border-color: transparent; }
+.cell.sel { background: var(--sel); color: var(--on-color); border-color: transparent; }
+.cell.secret { background: var(--accent); color: var(--on-color); border-color: transparent; }
+.cell.shake { animation: shake .3s ease; }
+@keyframes shake {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.status { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.message { margin: 0; font-size: .92rem; }
+.link {
+  flex: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+  height: 30px; padding: 0 8px; cursor: pointer; font-size: .82rem;
+}
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; align-content: start; }
+.pic {
+  min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 2px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: center;
+}
+.pic .img { font: 2rem/1.15 "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.pic small { color: var(--muted); font-size: .74rem; line-height: 1.15; overflow-wrap: anywhere; }
+.pic b { font-size: .74rem; letter-spacing: .03em; white-space: nowrap; }
+.pic b.blank { letter-spacing: .14em; }
+.pic b.long { font-size: .6rem; letter-spacing: 0; }
+.pic b.long.blank { letter-spacing: .1em; }
+.pic.done { border-color: var(--hit); }
+.pic.done b { color: var(--hit); }
+#endPanel {
+  margin-top: 12px; padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+#endPanel[hidden] { display: none; }
+#endPanel h2 { font: 700 1.2rem/1.2 var(--serif); margin: 0 0 6px; }
+#endPanel p { margin: 0 0 2px; }
+#secretWords { font: 700 1.2rem/1.3 var(--serif); color: var(--accent); }
+#secretMeaning { color: var(--muted); }
+#secretMeaning[hidden] { display: none; }
+.primary {
+  width: 100%; margin-top: 10px; padding: 11px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--btn); color: var(--btn-ink); font-size: 1rem; font-weight: 700;
+}
+@media (min-width: 760px) {
+  .board { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+  .grid { --side: min(100vw - 300px, 620px, 100dvh - 60px); }
+}
+@media (max-width: 400px) {
+  #menuLink { font-size: 0; text-decoration: none; }
+  #menuLink::before { content: "←"; font-size: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell.shake { animation: none; }
+}
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
+    <h1>Osmisměrka</h1>
+    <div class="seg" id="langs" role="group" aria-label="Language"></div>
+  </header>
+  <p class="intro" data-t>Trova nella griglia il nome ceco di ogni figura. Le parole vanno in tutte le 8 direzioni: anche all’indietro, in su e in diagonale. Trascina il dito sulla parola, oppure tocca la prima e l'ultima lettera. Alla fine, fra le lettere rimaste, compare una frase nascosta.</p>
+
+  <div class="controls">
+    <div class="seg" id="levels" role="group" aria-label="Parole" data-ta></div>
+    <div class="seg" id="sizes" role="group" aria-label="Lato della griglia" data-ta></div>
+  </div>
+
+  <div class="board">
+    <div class="gridbox">
+      <div class="grid" id="grid" role="group" aria-label="Griglia" data-ta></div>
+      <div class="status">
+        <p class="message" id="message" aria-live="polite"></p>
+        <button type="button" class="link" id="newBtn" data-t>Nuova griglia</button>
+      </div>
+    </div>
+    <div class="pics" id="pics"></div>
+  </div>
+
+  <section id="endPanel" hidden>
+    <h2 data-t>Bravo, le hai trovate tutte!</h2>
+    <p><span data-t>Frase nascosta</span>:</p>
+    <p id="secretWords"></p>
+    <p id="secretMeaning"></p>
+    <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/osmismerka.js"></script>
+<script>
+'use strict';
+
+/* Parole con figura, per livello. Facile: vita di tutti i giorni. Difficile: parole rare o lunghe. */
+const BANK = { easy: [], medium: [], hard: [] };
+for (const [word, w] of Object.entries(SLOVNIK)) {
+  if (w.lvl) BANK[['easy', 'medium', 'hard'][w.lvl - 1]].push({ word, img: w.img, it: w.it, uk: w.uk, en: w.en });
+}
+
+const LEVELS = [['easy', 'Facile'], ['medium', 'Medio'], ['hard', 'Difficile']];
+const SIZES = { 7: { words: 8, longest: 6 }, 9: { words: 11, longest: 8 }, 11: { words: 15, longest: 10 } };
+const ALL_DIRS = [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1], [-1, 1]];
+const FILLER = [...'aaaaeeeeooooiiinnnttsssllrrrkkvvddmmppuuzjycbhěáíéýčřšž', 'ch'];
+
+const store = makeStore('osmismerka.');
+
+const gridEl = $('grid');
+/* CH sta in una casella sola, come nelle osmisměrky ceche. */
+const lettersOf = s => pismena(s.toLowerCase()).filter(c => /\p{L}/u.test(c));
+
+let level = LEVELS.some(l => l[0] === store.get('level', '')) ? store.get('level', '') : 'easy';
+let size = SIZES[store.get('size', 0)] ? store.get('size', 0) : 7;
+let puzzle = null;
+let cells = [];
+let found = new Set();
+let start = null;    /* casella da cui parte il trascinamento */
+let pending = null;  /* prima casella scelta con un tocco */
+let moved = false;
+let line = [];
+
+/* Quante volte la parola compare nella griglia, in tutte le 8 direzioni. */
+function countWord(grid, n, word) {
+  const w = pismena(word);
+  let hits = 0;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (grid[r][c] !== w[0]) continue;
+      for (const [dr, dc] of ALL_DIRS) {
+        let i = 1;
+        while (i < w.length) {
+          const y = r + dr * i;
+          const x = c + dc * i;
+          if (y < 0 || x < 0 || y >= n || x >= n || grid[y][x] !== w[i]) break;
+          i++;
+        }
+        if (i === w.length) hits++;
+      }
+    }
+  }
+  return hits;
+}
+
+function placeWord(grid, n, word) {
+  const w = pismena(word);
+  for (let t = 0; t < 200; t++) {
+    const [dr, dc] = ALL_DIRS[rnd(ALL_DIRS.length)];
+    /* La parola deve stare tutta dentro la griglia, in qualunque verso vada. */
+    const from = d => (d < 0 ? w.length - 1 : 0);
+    const room = d => (d === 0 ? n : n - w.length + 1);
+    const r = from(dr) + rnd(room(dr));
+    const c = from(dc) + rnd(room(dc));
+    const spot = w.map((_, i) => [r + dr * i, c + dc * i]);
+    if (spot.every(([y, x], i) => grid[y][x] === '' || grid[y][x] === w[i])) {
+      spot.forEach(([y, x], i) => { grid[y][x] = w[i]; });
+      return spot;
+    }
+  }
+  return null;
+}
+
+/* Griglia nuova: si riprova finché ogni parola compare una volta sola. */
+function generate(lvl, n) {
+  const { words: count, longest } = SIZES[n];
+  const bank = BANK[lvl].filter(w => pismena(w.word).length <= longest);
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    const words = shuffle([...bank]).slice(0, count);
+    const total = words.reduce((sum, w) => sum + pismena(w.word).length, 0);
+    if (n === 7 && total > 38) continue;
+    const grid = Array.from({ length: n }, () => Array(n).fill(''));
+    const sorted = [...words].sort((a, b) => pismena(b.word).length - pismena(a.word).length);
+    if (!sorted.every(w => placeWord(grid, n, w.word))) continue;
+
+    const empty = [];
+    grid.forEach((row, r) => row.forEach((ch, c) => { if (!ch) empty.push([r, c]); }));
+    const fits = PHRASES.filter(p => lettersOf(p.s).length <= empty.length);
+    if (!fits.length) continue;
+    const phrase = fits[rnd(fits.length)];
+    const text = lettersOf(phrase.s);
+    /* Le lettere della frase si spargono in ordine fra le caselle libere. */
+    const secret = text.map((_, i) => empty[Math.floor(i * empty.length / text.length)]);
+    secret.forEach(([r, c], i) => { grid[r][c] = text[i]; });
+    for (const [r, c] of empty) if (!grid[r][c]) grid[r][c] = FILLER[rnd(FILLER.length)];
+
+    if (words.every(w => countWord(grid, n, w.word) === 1)) {
+      return { n, grid, words: shuffle(words), phrase, secret };
+    }
+  }
+  throw new Error('griglia non generata');
+}
+
+function onLang() {
+  for (const b of $('levels').children) b.textContent = T(LEVELS.find(l => l[0] === b.dataset.level)[1]);
+  renderPics();
+  renderEnd();
+  say(progress());
+}
+
+function segButton(box, label, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.addEventListener('click', () => {
+    onClick();
+    b.blur();
+  });
+  box.append(b);
+  return b;
+}
+
+function buildControls() {
+  buildLangs();
+  for (const [code, label] of LEVELS) {
+    segButton($('levels'), label, () => {
+      level = code;
+      store.set('level', code);
+      newPuzzle();
+    }).dataset.level = code;
+  }
+  for (const n of Object.keys(SIZES)) {
+    segButton($('sizes'), n, () => {
+      size = Number(n);
+      store.set('size', Number(n));
+      newPuzzle();
+    }).dataset.size = n;
+  }
+}
+
+const say = text => { $('message').textContent = text; };
+const progress = () => T('Trovate: {n} di {m}', { n: found.size, m: puzzle.words.length });
+
+function buildGrid() {
+  gridEl.textContent = '';
+  gridEl.style.setProperty('--n', puzzle.n);
+  gridEl.style.setProperty('--g', puzzle.n > 9 ? '2px' : puzzle.n > 7 ? '3px' : '4px');
+  cells = [];
+  puzzle.grid.forEach((row, r) => {
+    row.forEach((letter, c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cell';
+      b.textContent = letter;
+      if (letter.length > 1) b.classList.add('two');
+      b.dataset.r = r;
+      b.dataset.c = c;
+      gridEl.append(b);
+      cells.push({ r, c, letter, el: b });
+    });
+  });
+}
+
+const cellAt = (r, c) => cells[r * puzzle.n + c];
+const fromEl = el => {
+  const b = el && el.closest ? el.closest('.cell') : null;
+  return b ? cellAt(Number(b.dataset.r), Number(b.dataset.c)) : null;
+};
+
+function renderPics() {
+  const box = $('pics');
+  box.textContent = '';
+  for (const w of puzzle.words) {
+    const done = found.has(w.word);
+    const card = document.createElement('div');
+    card.className = 'pic' + (done ? ' done' : '');
+    const img = document.createElement('span');
+    img.className = 'img';
+    img.textContent = w.img;
+    img.setAttribute('aria-hidden', 'true');
+    card.append(img);
+    if (lang !== 'cs') {
+      const name = document.createElement('small');
+      name.textContent = trObj(w);
+      card.append(name);
+    }
+    const hint = document.createElement('b');
+    const letters = pismena(w.word.toUpperCase());
+    hint.textContent = done ? letters.join('') : '_'.repeat(letters.length);
+    hint.className = (done ? '' : 'blank') + (letters.length > 7 ? ' long' : '');
+    card.append(hint);
+    box.append(card);
+  }
+}
+
+function renderEnd() {
+  const over = found.size === puzzle.words.length;
+  $('endPanel').hidden = !over;
+  if (!over) return;
+  $('secretWords').textContent = puzzle.phrase.s.toUpperCase();
+  const m = inLang(puzzle.phrase);
+  $('secretMeaning').hidden = !m;
+  $('secretMeaning').textContent = m || '';
+}
+
+function paint(list) {
+  for (const c of cells) c.el.classList.remove('sel');
+  for (const c of list) c.el.classList.add('sel');
+}
+
+/* Linea dritta dalla casella a verso b: va nella più vicina delle 8 direzioni. */
+function lineBetween(a, b) {
+  const dr = b.r - a.r;
+  const dc = b.c - a.c;
+  const ar = Math.abs(dr);
+  const ac = Math.abs(dc);
+  const sr = ac > 2 * ar ? 0 : Math.sign(dr);
+  const sc = ar > 2 * ac ? 0 : Math.sign(dc);
+  const out = [];
+  for (let i = 0; i <= Math.max(ar, ac); i++) {
+    const r = a.r + sr * i;
+    const c = a.c + sc * i;
+    if (r < 0 || c < 0 || r >= puzzle.n || c >= puzzle.n) break;
+    out.push(cellAt(r, c));
+  }
+  return out;
+}
+
+function check(list) {
+  paint([]);
+  const text = list.map(c => c.letter).join('');
+  const back = list.map(c => c.letter).reverse().join('');
+  const hit = puzzle.words.find(w => !found.has(w.word) && (w.word === text || w.word === back));
+  if (!hit) {
+    if (list.length > 1) {
+      say(T('Questa parola non c’è tra le figure.'));
+      for (const c of list) {
+        c.el.classList.remove('shake');
+        void c.el.offsetWidth;
+        c.el.classList.add('shake');
+      }
+    }
+    return;
+  }
+  found.add(hit.word);
+  for (const c of list) c.el.classList.add('found');
+  sfx.good();
+  sparkle(list[list.length >> 1].el);
+  renderPics();
+  say(progress());
+  if (found.size === puzzle.words.length) {
+    for (const [r, c] of puzzle.secret) cellAt(r, c).el.classList.add('secret');
+    renderEnd();
+    Punti.partita({ giuste: puzzle.words.length, livello: LEVELS.findIndex(l => l[0] === level) + 1, perfetta: true });
+    celebrate();
+    $('endPanel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+function tap(cell) {
+  if (pending && pending !== cell) {
+    const list = lineBetween(pending, cell);
+    pending = null;
+    check(list);
+  } else if (pending) {
+    pending = null;
+    paint([]);
+  } else {
+    pending = cell;
+    paint([cell]);
+    say(T('Ora tocca l’ultima lettera.'));
+  }
+}
+
+function newPuzzle() {
+  puzzle = generate(level, size);
+  found = new Set();
+  start = null;
+  pending = null;
+  buildGrid();
+  for (const b of $('levels').children) b.setAttribute('aria-pressed', String(b.dataset.level === level));
+  for (const b of $('sizes').children) b.setAttribute('aria-pressed', String(Number(b.dataset.size) === size));
+  renderPics();
+  renderEnd();
+  say(progress());
+}
+
+/* Eventi: trascinamento con dito o mouse, oppure due tocchi. */
+gridEl.addEventListener('pointerdown', e => {
+  const cell = fromEl(e.target);
+  if (!cell) return;
+  e.preventDefault();
+  start = cell;
+  moved = false;
+  line = [cell];
+  if (!pending) paint(line);
+});
+
+document.addEventListener('pointermove', e => {
+  if (!start) return;
+  const cell = fromEl(document.elementFromPoint(e.clientX, e.clientY));
+  if (!cell) return;
+  if (cell !== start) {
+    moved = true;
+    pending = null;
+  }
+  if (moved) {
+    line = lineBetween(start, cell);
+    paint(line);
+  }
+});
+
+document.addEventListener('pointerup', () => {
+  if (!start) return;
+  const cell = start;
+  start = null;
+  if (moved) check(line);
+  else tap(cell);
+});
+
+document.addEventListener('pointercancel', () => {
+  start = null;
+  pending = null;
+  paint([]);
+});
+
+/* Da tastiera: Invio o spazio su una casella vale come un tocco. */
+gridEl.addEventListener('click', e => {
+  if (e.detail !== 0) return;
+  const cell = fromEl(e.target);
+  if (cell) tap(cell);
+});
+
+$('newBtn').addEventListener('click', () => {
+  $('newBtn').blur();
+  newPuzzle();
+});
+$('againBtn').addEventListener('click', () => {
+  newPuzzle();
+  window.scrollTo({ top: 0 });
+});
+
+buildControls();
+newPuzzle();
+applyLang();
+</script>
+</body>
+</html>
