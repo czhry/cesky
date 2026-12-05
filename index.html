@@ -73,6 +73,8 @@ h2 { font-size: .85rem; font-weight: 600; color: var(--muted); margin: 18px 0 8p
 .backup { margin-top: 14px; text-align: center; font-size: .85rem; color: var(--muted); }
 .backup button { padding: 2px 4px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 #infoBtn { display: block; margin: 6px auto 0; }
+#installBtn { display: block; margin: 10px auto 0; text-decoration: none; }
+#info ol { margin: 8px 0 0; padding-left: 22px; line-height: 1.45; }
 #reportLink, #commentLink { display: block; margin-top: 8px; color: var(--accent); font-weight: 600; }
 .backup .bk-msg { display: block; margin-top: 4px; font-weight: 600; color: var(--ink); }
 #bkAsk { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px 16px; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); text-align: center; }
@@ -242,6 +244,7 @@ html[data-skin="caramelle"] .game .grank { color: var(--c3); }
     <button type="button" id="bkLoad">Ripristina</button>
     <input type="file" id="bkFile" accept=".json,application/json" hidden>
     <span class="bk-msg" id="bkMsg" role="status"></span>
+    <button type="button" id="installBtn" hidden>📲 Installa l'app</button>
     <a id="reportLink" target="_blank" rel="noopener" href="https://docs.google.com/forms/d/e/1FAIpQLScvLtsZvOI8X72Cyda9-WxOuqqw4VqeGJbaYcMJwo43bAkL8w/viewform">✏️ Segnala un errore</a>
     <a id="commentLink" class="formlink" target="_blank" rel="noopener" href="https://docs.google.com/forms/d/e/1FAIpQLSdB3BQTD6RhcY4DKtPGyMLPe7evpmRsnrU15YOqkdn0icH45w/viewform">💬 Scrivici un commento</a>
     <button type="button" id="infoBtn">Informazioni</button>
@@ -269,6 +272,7 @@ const UI = {
       'Font Baloo 2 e Nunito: SIL Open Font License 1.1.',
       'Le emoji sono quelle del tuo dispositivo. Tutti gli altri testi, disegni e suoni sono fatti per questo progetto.'] },
     bk: { label: 'I miei dati:', save: 'Salva', load: 'Ripristina', ask: 'I punti e i record attuali verranno sostituiti con quelli del file. Continuare?', yes: 'Ripristina', no: 'Annulla', saved: 'File salvato. Tienilo da parte!', done: 'Dati ripristinati.', bad: 'Questo file non è un salvataggio dei Giochi di ceco.' },
+    inst: {"btn":"Installa l'app","intro":"Così i giochi hanno la loro icona sullo schermo, si aprono a tutto schermo e funzionano anche senza internet.","ios":["Apri questa pagina in Safari.","Tocca il pulsante Condividi (il quadrato con la freccia verso l'alto).","Scegli «Aggiungi alla schermata Home» e poi «Aggiungi»."],"android":["Apri questa pagina in Chrome.","Tocca il menu ⋮ in alto a destra.","Scegli «Installa app» (o «Aggiungi a schermata Home»)."],"desktop":["Apri questa pagina in Chrome o Edge.","Nella barra dell'indirizzo, a destra, clicca l'icona di installazione (un monitor con una freccia).","Conferma con «Installa»."]},
     players: p => (p === '1' ? '1 giocatore' : `${p} giocatori`)
   },
   cs: {
@@ -283,6 +287,7 @@ const UI = {
       'Písma Baloo 2 a Nunito: SIL Open Font License 1.1.',
       'Emoji jsou ze tvého zařízení. Všechny ostatní texty, obrázky a zvuky vznikly pro tento projekt.'] },
     bk: { label: 'Moje data:', save: 'Uložit', load: 'Obnovit', ask: 'Současné body a rekordy se nahradí těmi ze souboru. Pokračovat?', yes: 'Obnovit', no: 'Zrušit', saved: 'Soubor je uložený. Dobře si ho schovej!', done: 'Data jsou obnovená.', bad: 'Tento soubor není záloha Her na češtinu.' },
+    inst: {"btn":"Nainstalovat aplikaci","intro":"Hry pak mají vlastní ikonu na ploše, otevírají se přes celou obrazovku a fungují i bez internetu.","ios":["Otevři tuto stránku v Safari.","Klepni na tlačítko Sdílet (čtvereček se šipkou nahoru).","Vyber „Přidat na plochu“ a pak „Přidat“."],"android":["Otevři tuto stránku v Chromu.","Klepni na nabídku ⋮ vpravo nahoře.","Vyber „Nainstalovat aplikaci“ (nebo „Přidat na plochu“)."],"desktop":["Otevři tuto stránku v Chromu nebo v Edgi.","V adresním řádku vpravo klikni na ikonu instalace (monitor se šipkou).","Potvrď tlačítkem „Nainstalovat“."]},
     players: p => (p === '1' ? '1 hráč' : `${p} hráči`)
   },
   uk: {
@@ -297,6 +302,7 @@ const UI = {
       'Шрифти Baloo 2 і Nunito: SIL Open Font License 1.1.',
       'Емодзі — з твого пристрою. Усі інші тексти, малюнки й звуки створено для цього проєкту.'] },
     bk: { label: 'Мої дані:', save: 'Зберегти', load: 'Відновити', ask: 'Поточні бали й рекорди буде замінено даними з файлу. Продовжити?', yes: 'Відновити', no: 'Скасувати', saved: 'Файл збережено. Тримай його в надійному місці!', done: 'Дані відновлено.', bad: 'Цей файл не є збереженням Ігор з чеської.' },
+    inst: {"btn":"Встановити застосунок","intro":"Тоді ігри матимуть власну іконку на екрані, відкриватимуться на весь екран і працюватимуть навіть без інтернету.","ios":["Відкрий цю сторінку в Safari.","Торкнися кнопки «Поділитися» (квадрат зі стрілкою вгору).","Вибери «На початковий екран», а потім «Додати»."],"android":["Відкрий цю сторінку в Chrome.","Торкнися меню ⋮ угорі праворуч.","Вибери «Установити додаток» (або «Додати на головний екран»)."],"desktop":["Відкрий цю сторінку в Chrome або Edge.","В адресному рядку праворуч натисни значок установлення (монітор зі стрілкою).","Підтвердь кнопкою «Установити»."]},
     players: p => (p === '1' ? '1 гравець' : `${p} гравці`)
   },
   en: {
@@ -311,6 +317,7 @@ const UI = {
       'Fonts Baloo 2 and Nunito: SIL Open Font License 1.1.',
       'Emoji come from your device. All other texts, drawings and sounds were made for this project.'] },
     bk: { label: 'My data:', save: 'Save', load: 'Restore', ask: 'Your current points and records will be replaced with the ones in the file. Continue?', yes: 'Restore', no: 'Cancel', saved: 'File saved. Keep it somewhere safe!', done: 'Data restored.', bad: 'This file is not a Czech games save.' },
+    inst: {"btn":"Install the app","intro":"The games then get their own icon on your screen, open full screen and work even without the internet.","ios":["Open this page in Safari.","Tap the Share button (the square with an arrow pointing up).","Choose \"Add to Home Screen\", then \"Add\"."],"android":["Open this page in Chrome.","Tap the ⋮ menu at the top right.","Choose \"Install app\" (or \"Add to Home screen\")."],"desktop":["Open this page in Chrome or Edge.","In the address bar, on the right, click the install icon (a monitor with an arrow).","Confirm with \"Install\"."]},
     players: p => (p === '1' ? '1 player' : `${p} players`)
   }
 };
@@ -795,7 +802,47 @@ function renderBackup() {
   $('infoBtn').textContent = UI[lang].info.link;
   $('reportLink').textContent = `✏️ ${UI[lang].info.report}`;
   $('commentLink').textContent = `💬 ${UI[lang].info.comment}`;
+  renderInstall();
 }
+/* Installa l'app: dove il browser lo permette (Chrome, Edge) apre la sua finestra di installazione;
+   altrove (iPhone, Firefox…) mostra i passi da fare. Non compare se il sito è già aperto come app
+   o dentro un'altra pagina (come nel visore di claude.ai). */
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function installPlatform() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  return /Android/.test(ua) ? 'android' : 'desktop';
+}
+function renderInstall() {
+  const b = $('installBtn');
+  b.hidden = isStandalone() || window.top !== window;
+  b.textContent = `📲 ${UI[lang].inst.btn}`;
+}
+addEventListener('beforeinstallprompt', e => { installEvt = e; });
+addEventListener('appinstalled', () => { installEvt = null; $('installBtn').hidden = true; });
+$('installBtn').addEventListener('click', async () => {
+  if (installEvt) {
+    const evt = installEvt;
+    installEvt = null;
+    evt.prompt();
+    const r = await evt.userChoice.catch(() => null);
+    /* La finestra del browser si apre una volta sola: se la si chiude, il pulsante poi mostra i passi. */
+    if (r && r.outcome === 'accepted') $('installBtn').hidden = true;
+    return;
+  }
+  const t = UI[lang].inst;
+  const d = $('info');
+  d.textContent = '';
+  const x = el('button', 'pf-close', '×');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'OK');
+  x.addEventListener('click', () => d.close());
+  const ol = el('ol');
+  for (const step of t[installPlatform()]) ol.append(el('li', '', step));
+  d.append(x, el('h3', '', t.btn), el('p', '', t.intro), ol);
+  d.showModal();
+});
 /* Informazioni e crediti: fonti, licenze, privacy. */
 $('infoBtn').addEventListener('click', () => {
   const t = UI[lang].info;
