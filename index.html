@@ -215,6 +215,8 @@ html[data-skin="caramelle"] .sfida { border: 0; background: linear-gradient(180d
 html[data-skin="caramelle"] .game .grank { color: var(--c3); }
 </style>
 <link rel="stylesheet" href="shared/ui.css">
+<script>window.goatcounter = { path: () => { const s = new URLSearchParams(location.search).get('story'); return location.pathname + (s ? '?story=' + s : ''); } };</script>
+<script data-goatcounter="https://czhry.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div class="app">
@@ -261,7 +263,7 @@ const UI = {
     sections: { words: 'Parole', grammar: 'Grammatica', puzzles: 'Cruciverba e indovinelli', life: 'Vita reale' }, isNew: 'Nuovo',
     back: '← Tutte le sezioni', count: n => (n === 1 ? '1 gioco' : `${n} giochi`),
     info: { report: 'Segnala un errore', comment: 'Scrivici un commento', link: 'Informazioni e crediti', title: 'Informazioni e crediti', lines: [
-      'Giochi gratuiti per imparare il ceco. I punti e le impostazioni restano solo nel tuo browser: non raccogliamo dati. Se usi i moduli per segnalare un errore o per scriverci, quello che scrivi passa da Google Moduli.',
+      'Giochi gratuiti per imparare il ceco. I punti e le impostazioni restano solo nel tuo browser. Contiamo le visite in modo anonimo con GoatCounter, senza cookie: vediamo solo dei numeri (quali pagine, da che paese, con che browser), non chi sei. Se usi i moduli per segnalare un errore o per scriverci, quello che scrivi passa da Google Moduli.',
       'Racconti e testi di autori di pubblico dominio, da Wikisource o da altre fonti libere: autore e fonte sono indicati in ogni racconto. Le traduzioni sono nostre.',
       'Alcune coppie di contrari (Protiklady) vengono dal Wikislovník (cs.wiktionary.org), con licenza CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Font Baloo 2 e Nunito: SIL Open Font License 1.1.',
@@ -275,7 +277,7 @@ const UI = {
     sections: { words: 'Slovíčka', grammar: 'Gramatika', puzzles: 'Křížovky a hádanky', life: 'Běžný život' }, isNew: 'Nové',
     back: '← Všechny oddíly', count: n => (n === 1 ? '1 hra' : n < 5 ? `${n} hry` : `${n} her`),
     info: { report: 'Nahlásit chybu', comment: 'Napiš nám', link: 'Informace a zdroje', title: 'Informace a zdroje', lines: [
-      'Hry zdarma na procvičování češtiny. Body a nastavení zůstávají jen v tvém prohlížeči: žádná data nesbíráme. Když nám napíšeš nebo nahlásíš chybu formulářem, to, co napíšeš, projde přes Formuláře Google.',
+      'Hry zdarma na procvičování češtiny. Body a nastavení zůstávají jen v tvém prohlížeči. Návštěvy počítáme anonymně přes GoatCounter, bez cookies: vidíme jen čísla (které stránky, z jaké země, v jakém prohlížeči), ne kdo jsi. Když nám napíšeš nebo nahlásíš chybu formulářem, to, co napíšeš, projde přes Formuláře Google.',
       'Povídky a texty autorů, jejichž díla jsou volná, z Wikizdrojů nebo jiných volných zdrojů: autor a zdroj jsou uvedeny u každé povídky. Překlady jsou naše.',
       'Některé dvojice protikladů (Protiklady) pocházejí z Wikislovníku (cs.wiktionary.org), licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Písma Baloo 2 a Nunito: SIL Open Font License 1.1.',
@@ -289,7 +291,7 @@ const UI = {
     sections: { words: 'Слова', grammar: 'Граматика', puzzles: 'Кросворди й загадки', life: 'Реальне життя' }, isNew: 'Нове',
     back: '← Усі розділи', count: n => (n % 10 === 1 && n % 100 !== 11 ? `${n} гра` : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} гри` : `${n} ігор`),
     info: { report: 'Повідомити про помилку', comment: 'Напиши нам', link: 'Інформація та джерела', title: 'Інформація та джерела', lines: [
-      'Безкоштовні ігри для вивчення чеської. Бали й налаштування залишаються лише у твоєму браузері: ми не збираємо даних. Якщо ти пишеш нам або повідомляєш про помилку через форму, написане проходить через Google Форми.',
+      'Безкоштовні ігри для вивчення чеської. Бали й налаштування залишаються лише у твоєму браузері. Відвідування ми рахуємо анонімно через GoatCounter, без cookie: бачимо лише числа (які сторінки, з якої країни, у якому браузері), а не хто ти. Якщо ти пишеш нам або повідомляєш про помилку через форму, написане проходить через Google Форми.',
       'Оповідання й тексти авторів, чиї твори є суспільним надбанням, з Вікіджерел або інших вільних джерел: автора й джерело зазначено біля кожного оповідання. Переклади наші.',
       'Деякі пари протилежностей (Protiklady) взято з Wikislovník (cs.wiktionary.org), ліцензія CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Шрифти Baloo 2 і Nunito: SIL Open Font License 1.1.',
@@ -303,7 +305,7 @@ const UI = {
     sections: { words: 'Words', grammar: 'Grammar', puzzles: 'Crosswords and puzzles', life: 'Real life' }, isNew: 'New',
     back: '← All sections', count: n => (n === 1 ? '1 game' : `${n} games`),
     info: { report: 'Report a mistake', comment: 'Write to us', link: 'About and credits', title: 'About and credits', lines: [
-      'Free games for learning Czech. Points and settings stay only in your browser: we collect no data. If you use the forms to report a mistake or write to us, what you write goes through Google Forms.',
+      'Free games for learning Czech. Points and settings stay only in your browser. We count visits anonymously with GoatCounter, without cookies: we only see numbers (which pages, from which country, in which browser), not who you are. If you use the forms to report a mistake or write to us, what you write goes through Google Forms.',
       'Stories and texts by public domain authors, from Wikisource or other free sources: the author and source are shown with each story. The translations are ours.',
       'Some pairs of opposites (Protiklady) come from Wikislovník (cs.wiktionary.org), licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Fonts Baloo 2 and Nunito: SIL Open Font License 1.1.',
