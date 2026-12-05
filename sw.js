@@ -2,7 +2,7 @@
 /* Service worker: salva tutti i file del sito per giocare anche senza rete.
    VERSION e FILES li scrive tools/pwa.mjs: non modificarli a mano. */
 
-const VERSION = '3d7e4713a4';
+const VERSION = '51c94f3fee';
 const FILES = [
   './',
   'casovani.html',
@@ -100,7 +100,10 @@ const FILES = [
 const CACHE = 'cestina-' + VERSION;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  /* cache: 'reload' prende i file dalla rete, non dalla memoria del browser (GitHub la tiene 10 minuti):
+     senza, Safari salvava di nuovo le pagine vecchie. */
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
