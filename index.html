@@ -63,6 +63,7 @@ h2 { font-size: .85rem; font-weight: 600; color: var(--muted); margin: 18px 0 8p
 .backup { margin-top: 14px; text-align: center; font-size: .85rem; color: var(--muted); }
 .backup button { padding: 2px 4px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 #infoBtn { display: block; margin: 6px auto 0; }
+#reportLink { display: block; margin-top: 8px; color: var(--accent); font-weight: 600; }
 .backup .bk-msg { display: block; margin-top: 4px; font-weight: 600; color: var(--ink); }
 #bkAsk { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px 16px; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); text-align: center; }
 #info { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 40px); box-sizing: border-box; padding: 18px 16px; border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); }
@@ -229,6 +230,7 @@ html[data-skin="caramelle"] .game .grank { color: var(--c3); }
     <button type="button" id="bkLoad">Ripristina</button>
     <input type="file" id="bkFile" accept=".json,application/json" hidden>
     <span class="bk-msg" id="bkMsg" role="status"></span>
+    <a id="reportLink" target="_blank" rel="noopener" href="https://docs.google.com/forms/d/e/1FAIpQLScvLtsZvOI8X72Cyda9-WxOuqqw4VqeGJbaYcMJwo43bAkL8w/viewform">✏️ Segnala un errore</a>
     <button type="button" id="infoBtn">Informazioni</button>
   </div>
   <dialog id="info"></dialog>
@@ -247,8 +249,8 @@ const UI = {
     skins: { caramelle: 'Caramelle', classico: 'Classico', verde: 'Verde', pastello: 'Pastello', ufficiale: 'Ufficiale' },
     sections: { words: 'Parole', grammar: 'Grammatica', puzzles: 'Cruciverba e indovinelli', life: 'Vita reale' }, isNew: 'Nuovo',
     back: '← Tutte le sezioni', count: n => (n === 1 ? '1 gioco' : `${n} giochi`),
-    info: { link: 'Informazioni e crediti', title: 'Informazioni e crediti', lines: [
-      'Giochi gratuiti per imparare il ceco. I punti e le impostazioni restano solo nel tuo browser: non raccogliamo dati.',
+    info: { report: 'Segnala un errore', link: 'Informazioni e crediti', title: 'Informazioni e crediti', lines: [
+      'Giochi gratuiti per imparare il ceco. I punti e le impostazioni restano solo nel tuo browser: non raccogliamo dati. Se usi il modulo per segnalare un errore, quello che scrivi passa da Google Moduli.',
       'Racconti e testi di autori di pubblico dominio, da Wikisource o da altre fonti libere: autore e fonte sono indicati in ogni racconto. Le traduzioni sono nostre.',
       'Alcune coppie di contrari (Protiklady) vengono dal Wikislovník (cs.wiktionary.org), con licenza CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Font Baloo 2 e Nunito: SIL Open Font License 1.1.',
@@ -261,8 +263,8 @@ const UI = {
     skins: { caramelle: 'Bonbóny', classico: 'Klasický', verde: 'Zelený', pastello: 'Pastelový', ufficiale: 'Oficiální' },
     sections: { words: 'Slovíčka', grammar: 'Gramatika', puzzles: 'Křížovky a hádanky', life: 'Běžný život' }, isNew: 'Nové',
     back: '← Všechny oddíly', count: n => (n === 1 ? '1 hra' : n < 5 ? `${n} hry` : `${n} her`),
-    info: { link: 'Informace a zdroje', title: 'Informace a zdroje', lines: [
-      'Hry zdarma na procvičování češtiny. Body a nastavení zůstávají jen v tvém prohlížeči: žádná data nesbíráme.',
+    info: { report: 'Nahlásit chybu', link: 'Informace a zdroje', title: 'Informace a zdroje', lines: [
+      'Hry zdarma na procvičování češtiny. Body a nastavení zůstávají jen v tvém prohlížeči: žádná data nesbíráme. Když nahlásíš chybu formulářem, to, co napíšeš, projde přes Formuláře Google.',
       'Povídky a texty autorů, jejichž díla jsou volná, z Wikizdrojů nebo jiných volných zdrojů: autor a zdroj jsou uvedeny u každé povídky. Překlady jsou naše.',
       'Některé dvojice protikladů (Protiklady) pocházejí z Wikislovníku (cs.wiktionary.org), licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Písma Baloo 2 a Nunito: SIL Open Font License 1.1.',
@@ -275,8 +277,8 @@ const UI = {
     skins: { caramelle: 'Цукерки', classico: 'Класична', verde: 'Зелена', pastello: 'Пастельна', ufficiale: 'Офіційна' },
     sections: { words: 'Слова', grammar: 'Граматика', puzzles: 'Кросворди й загадки', life: 'Реальне життя' }, isNew: 'Нове',
     back: '← Усі розділи', count: n => (n % 10 === 1 && n % 100 !== 11 ? `${n} гра` : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? `${n} гри` : `${n} ігор`),
-    info: { link: 'Інформація та джерела', title: 'Інформація та джерела', lines: [
-      'Безкоштовні ігри для вивчення чеської. Бали й налаштування залишаються лише у твоєму браузері: ми не збираємо даних.',
+    info: { report: 'Повідомити про помилку', link: 'Інформація та джерела', title: 'Інформація та джерела', lines: [
+      'Безкоштовні ігри для вивчення чеської. Бали й налаштування залишаються лише у твоєму браузері: ми не збираємо даних. Якщо ти повідомляєш про помилку через форму, написане проходить через Google Форми.',
       'Оповідання й тексти авторів, чиї твори є суспільним надбанням, з Вікіджерел або інших вільних джерел: автора й джерело зазначено біля кожного оповідання. Переклади наші.',
       'Деякі пари протилежностей (Protiklady) взято з Wikislovník (cs.wiktionary.org), ліцензія CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Шрифти Baloo 2 і Nunito: SIL Open Font License 1.1.',
@@ -289,8 +291,8 @@ const UI = {
     skins: { caramelle: 'Candy', classico: 'Classic', verde: 'Green', pastello: 'Pastel', ufficiale: 'Official' },
     sections: { words: 'Words', grammar: 'Grammar', puzzles: 'Crosswords and puzzles', life: 'Real life' }, isNew: 'New',
     back: '← All sections', count: n => (n === 1 ? '1 game' : `${n} games`),
-    info: { link: 'About and credits', title: 'About and credits', lines: [
-      'Free games for learning Czech. Points and settings stay only in your browser: we collect no data.',
+    info: { report: 'Report a mistake', link: 'About and credits', title: 'About and credits', lines: [
+      'Free games for learning Czech. Points and settings stay only in your browser: we collect no data. If you use the form to report a mistake, what you write goes through Google Forms.',
       'Stories and texts by public domain authors, from Wikisource or other free sources: the author and source are shown with each story. The translations are ours.',
       'Some pairs of opposites (Protiklady) come from Wikislovník (cs.wiktionary.org), licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Fonts Baloo 2 and Nunito: SIL Open Font License 1.1.',
@@ -778,6 +780,7 @@ function renderBackup() {
   $('bkNo').textContent = t.no;
   $('bkMsg').textContent = '';
   $('infoBtn').textContent = UI[lang].info.link;
+  $('reportLink').textContent = `✏️ ${UI[lang].info.report}`;
 }
 /* Informazioni e crediti: fonti, licenze, privacy. */
 $('infoBtn').addEventListener('click', () => {
