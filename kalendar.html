@@ -11,66 +11,104 @@
 <link rel="stylesheet" href="shared/core.css">
 <link rel="stylesheet" href="shared/themes.css">
 <script src="shared/core.js"></script>
+<script src="shared/voce.js"></script>
 <script src="shared/sounds.js"></script>
 <script src="shared/punti.js"></script>
 <style>
-:root {
-  --accent: #b3364a;
-  --ok: #1f7a58;
-  --ok-soft: #dcefe6;
-  --bad-soft: #f8e1e2;
-  --focus: #2b5fab;
-  --face: #fffdf8;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --accent: #ec7f90;
-    --ok: #63c9a2;
-    --ok-soft: #21392f;
-    --bad-soft: #43282d;
-    --focus: #8fb8ee;
-    --face: #2a2e37;
-  }
-}
+:root { --accent: #b3364a; --ok: #1f9d55; }
 html, body { min-height: 100%; margin: 0; }
 .app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; box-sizing: border-box; }
 header { display: flex; align-items: center; gap: 10px; }
 h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; }
 .langs { display: flex; justify-content: flex-end; }
 .view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.view[hidden] { display: none; }
 h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+.rules { margin: 0; padding-left: 20px; }
+.rules li + li { margin-top: 4px; }
+#voiceInfo { margin: 0; font-size: .85rem; color: var(--muted); }
+#voiceInfo.warn { color: var(--accent); }
 #startStats { margin: 0; color: var(--muted); font-size: .9rem; min-height: 1.2em; }
-.hud { display: flex; justify-content: space-between; color: var(--muted); font-size: .9rem; }
-.hud b { color: var(--ink); }
-.q { margin: 0; text-align: center; }
-.q b { display: block; font: 700 1.3rem/1.3 var(--serif); }
-.q span { display: block; color: var(--muted); font-size: .9rem; margin-bottom: 6px; }
-.shown { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.page { min-width: 150px; padding: 0 0 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); text-align: center; overflow: hidden; box-shadow: var(--soft-shadow); }
-.page i { display: block; padding: 4px 10px; background: var(--accent); color: #fff; font: 600 .85rem/1.4 system-ui, sans-serif; font-style: normal; }
-.page b { display: block; font: 700 2.6rem/1.1 var(--serif); padding: 6px 16px 0; }
-.shown small { color: var(--muted); }
-.explain p { margin: 4px 0 0; color: var(--muted); }
-.options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.opt {
-  padding: 12px 8px; border: 2px solid var(--line); background: var(--panel); color: var(--ink);
-  cursor: pointer; font: 600 1.05rem/1.25 var(--serif); touch-action: manipulation;
+
+/* In gioco: una scena per ogni momento della giornata. */
+#playView { justify-content: flex-start; gap: 8px; }
+.hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .95rem; }
+.hud > * { white-space: nowrap; }
+.hearts { letter-spacing: 1px; }
+.scene {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; color: #fff;
+  background: linear-gradient(180deg, #11264f, #1d3a73); animation: rise .3s ease;
 }
-.opt:hover:not(:disabled) { border-color: var(--ink); }
-.opt.right { border-color: var(--ok); background: var(--ok-soft); }
-.opt.wrong { border-color: var(--accent); background: var(--bad-soft); }
-.opt:disabled { cursor: default; }
-.explain { background: var(--panel); border: 1px solid var(--line); border-left-width: 5px; padding: 8px 12px; }
-.explain.good { border-left-color: var(--ok); }
-.explain.bad { border-left-color: var(--accent); }
-.explain[hidden], #nextBtn[hidden] { display: none; }
-.explain p { margin: 4px 0 0; color: var(--muted); font-size: .92rem; }
+.scene.p-bed { background: linear-gradient(180deg, #3e4a6a, #c97a5a); }
+.scene.p-kitchen { background: linear-gradient(180deg, #c4572a, #e8a33a); }
+.scene.p-office { background: linear-gradient(180deg, #1d3a73, #2a5298); }
+.scene.p-park { background: linear-gradient(180deg, #3a8fd0, #4caf50); }
+.scene.p-lunch { background: linear-gradient(180deg, #1f6f4a, #2a9d6a); }
+.scene.p-evening { background: linear-gradient(180deg, #5a2a6e, #8a3f8f); }
+.scene.p-night { background: linear-gradient(180deg, #0d1424, #2a3550); }
+@keyframes rise { from { transform: translateY(12px); opacity: 0; } }
+.place { margin: 0; font: 800 .8rem/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: rgb(255 255 255 / .8); }
+.who { display: flex; align-items: flex-end; gap: 10px; }
+.who .pic { flex: none; width: 86px; height: 110px; display: grid; place-items: center; font-size: 4rem; line-height: 1; }
+.who .pic svg { width: 86px; height: 110px; }
+.who .pic.ring { animation: shake .5s ease-in-out 3; }
+@keyframes shake { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+.bubble {
+  position: relative; flex: 1; margin: 0 0 30px; padding: 10px 12px; border-radius: 16px;
+  background: #fff; color: #1b1b28; font: 600 1.02rem/1.3 var(--serif);
+}
+.bubble::before { content: ''; position: absolute; left: -10px; bottom: 14px; border: 8px solid transparent; border-right-color: #fff; border-left: 0; }
+.saybtns { display: flex; gap: 6px; margin: -34px 0 0 96px; }
+.saybtns button { flex: none; min-height: 0; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; background: #ffd84d; font-size: 1.05rem; box-shadow: 0 3px 0 #b8901a; }
+.saybtns button.speaking { background: #9df08a; }
+.passhint { margin: 0; font-size: .88rem; color: rgb(255 255 255 / .85); }
+.prop { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+
+/* Il foglio del calendario. */
+.cal { position: relative; min-width: 128px; border-radius: 12px; overflow: hidden; background: #fff; color: #1b1b28; text-align: center; box-shadow: 0 6px 0 rgb(0 0 0 / .3); }
+.cal i { display: block; padding: 5px 12px; background: #e0263f; color: #fff; font: 700 .9rem/1.3 system-ui, sans-serif; font-style: normal; }
+.cal b { display: block; padding: 4px 16px 0; font: 800 3rem/1.05 var(--serif); }
+.cal b.m { font-size: 1.6rem; padding: 10px 16px 4px; }
+.cal span { display: block; padding: 0 12px 8px; font: 700 1.05rem/1.2 var(--serif); color: #555; }
+.cal small { display: block; padding: 0 10px 8px; color: #b3364a; font: 700 .78rem/1.2 system-ui, sans-serif; }
+.cal em { display: block; padding: 4px 8px; background: #ffd84d; color: #11264f; font: 900 .75rem/1 system-ui, sans-serif; font-style: normal; letter-spacing: .08em; }
+.cal.small b { font-size: 1.5rem; padding: 10px 14px 10px; }
+.arrow { font-size: 1.8rem; }
+.bed { width: min(220px, 56%); height: auto; }
+.bed .clockring { transform-box: fill-box; transform-origin: 50% 60%; animation: shake .5s ease-in-out 4; }
+.clock { width: 140px; height: 140px; filter: drop-shadow(0 5px 0 rgb(0 0 0 / .3)); }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: 100%; max-width: 420px; padding: 8px; border-radius: 12px; background: #fff; color: #1b1b28; box-shadow: 0 6px 0 rgb(0 0 0 / .3); box-sizing: border-box; }
+.week div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; border-radius: 8px; background: #eef1f6; font: 800 .85rem/1 system-ui, sans-serif; }
+.week div b { min-height: 1.2em; font: 900 1.1rem/1.2 system-ui, sans-serif; color: #1f9d55; }
+.week div.meet { background: #ffd84d; }
+.week div.meet b { color: #11264f; font-size: .62rem; letter-spacing: .02em; }
+.week div.on { background: #d7f5df; }
+.feast { max-width: 300px; padding: 10px 14px; border-radius: 12px; background: #fff; color: #1b1b28; text-align: center; box-shadow: 0 6px 0 rgb(0 0 0 / .3); }
+.feast b { display: block; font: 700 1.2rem/1.25 var(--serif); }
+.feast small { display: block; margin-top: 4px; color: #5a6b82; }
+
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opts button {
+  min-height: 0; padding: 10px 8px; border: 2px solid transparent; border-radius: 12px;
+  background: #fff; color: #11264f; font: 600 .98rem/1.25 var(--serif); box-shadow: 0 3px 0 rgb(0 0 0 / .25);
+}
+.opts button.right { background: #d7f5df; border-color: #1f9d55; }
+.opts button.wrong { background: #ffe0e4; border-color: #e0263f; text-decoration: line-through; }
+.opts button:disabled { cursor: default; }
+.rule { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgb(255 255 255 / .14); font-size: .9rem; }
+.rule p { margin: 4px 0 0; }
+.rule[hidden], #nextBtn[hidden] { display: none; }
+@media (max-width: 420px) { .opts { grid-template-columns: 1fr; } }
+
+.big { font: 700 1.3rem/1.3 var(--serif); margin: 0; }
+.list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.list li { padding: 8px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.list li.miss { border-color: var(--accent); }
+.list li small { display: block; color: var(--muted); }
 .row { display: flex; gap: 8px; }
 .row button { flex: 1; }
-.big { font: 700 2.4rem/1 var(--serif); text-align: center; margin: 0; }
-@media (max-width: 400px) {
-  .options { grid-template-columns: 1fr; }
-}
+@media (prefers-reduced-motion: reduce) { .scene, .who .pic.ring, .bed .clockring { animation: none; } }
 </style>
 <link rel="stylesheet" href="shared/ui.css">
 <script>window.goatcounter = { path: () => { const s = new URLSearchParams(location.search).get('story'); return location.pathname + (s ? '?story=' + s : ''); } };</script>
@@ -79,15 +117,19 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
 <body>
 <div class="app">
   <header>
-    <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
     <h1>Kalendář</h1>
     <button type="button" class="icon" id="soundBtn" title="Audio" aria-label="Audio">🔊</button>
   </header>
 
   <section class="view" id="startView">
     <div class="langs" id="langs" role="group" aria-label="Language"></div>
-    <h2 data-t>Kalendář</h2>
-    <p class="lead" data-t>Giorni, mesi e date in ceco: «v pondělí», «v červenci», «dvacátého třetího listopadu».</p>
+    <h2 data-t>Una giornata col calendario</h2>
+    <ul class="rules">
+      <li data-t>Suona la sveglia: guarda la data sul calendario. Oggi si lavora o è festa?</li>
+      <li data-t>Poi la giornata va avanti: colazione, lavoro, pranzo e sera. Tutti ti chiedono giorni, date e ore.</li>
+      <li data-t>Scegli la risposta giusta in ceco. Hai 3 errori a disposizione.</li>
+    </ul>
     <fieldset>
       <legend data-t>Livello</legend>
       <div class="chips">
@@ -96,23 +138,36 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
         <label><input type="radio" name="level" value="3"><span data-t>Difficile: tutte le date e le feste</span></label>
       </div>
     </fieldset>
-    <p id="startStats"></p>
+    <p id="voiceInfo"></p>
     <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+    <p id="startStats"></p>
   </section>
 
   <section class="view" id="playView" hidden>
-    <div class="hud"><span id="qCount"></span><span><span data-t>Punti</span>: <b id="score">0</b></span></div>
-    <p class="q"><span id="qTr"></span><b id="qCz"></b></p>
-    <div class="shown" id="shown"></div>
-    <div class="options" id="options"></div>
-    <div class="explain" id="result" hidden aria-live="polite"></div>
-    <button type="button" class="primary" id="nextBtn" hidden data-t>Avanti</button>
+    <div class="hud"><span id="stepInfo"></span><span class="hearts" id="hearts"></span></div>
+    <div class="scene" id="scene">
+      <p class="place" id="place" lang="cs"></p>
+      <div class="who">
+        <div class="pic" id="pic" aria-hidden="true"></div>
+        <p class="bubble" id="says" lang="cs"></p>
+      </div>
+      <div class="saybtns">
+        <button type="button" id="sayBtn" data-ta aria-label="Ripeti">🔊</button>
+        <button type="button" id="slowBtn" data-ta aria-label="Più lentamente">🐢</button>
+      </div>
+      <p class="passhint only-tr" id="hint"></p>
+      <div class="prop" id="prop" lang="cs"></div>
+      <div class="opts" id="opts" lang="cs"></div>
+      <div class="rule" id="rule" hidden aria-live="polite"></div>
+      <button type="button" class="primary" id="nextBtn" hidden data-t>Avanti</button>
+    </div>
   </section>
 
   <section class="view" id="endView" hidden>
-    <h2 data-t>Risultato</h2>
+    <h2 id="endTitle"></h2>
     <p class="big" id="endScore"></p>
-    <p class="lead" id="endText"></p>
+    <p id="endText"></p>
+    <ul class="list" id="endList" lang="cs"></ul>
     <div class="row">
       <button type="button" class="primary" id="againBtn" data-t>Ancora</button>
       <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
@@ -120,15 +175,17 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
   </section>
 </div>
 
-
-
 <script src="data/kalendar.js"></script>
 <script>
 'use strict';
 
+/* Kalendář: la giornata di una persona. Suona la sveglia e accanto c'è il calendario:
+   se è un giorno festivo o il fine settimana si dorme ancora, se no si va a lavorare.
+   Poi colazione, lavoro, pranzo, sera e notte: ognuno chiede giorni, date, ore e mesi. */
+
 const store = makeStore('kalendar.');
-const ROUND = 10;
 const OPTION_COUNT = { 1: 4, 2: 5, 3: 6 };
+const LIVES = 3;
 
 const DAYS = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'];
 const DAY_V = ['v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu', 'v neděli'];
@@ -137,13 +194,11 @@ const DAY_BAD = [['ve pondělí', 'v pondělku', 'v pondělím'], ['ve úterý',
 const DAY_IT = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
 const DAY_UK = ['понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота', 'неділя'];
 const DAY_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const DAY_SHORT = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
 
 const NOM = ['', 'leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
 const GEN = ['', 'ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
 const LOC = ['', 'lednu', 'únoru', 'březnu', 'dubnu', 'květnu', 'červnu', 'červenci', 'srpnu', 'září', 'říjnu', 'listopadu', 'prosinci'];
-const MON_IT = ['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-const MON_UK = ['', 'січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
-const MON_EN = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const LEN = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 /* Ordinali: genitivo (prvního) per la data, nominativo (první) e cardinali per gli errori. */
@@ -157,7 +212,8 @@ const ordG = d => (d <= 20 ? ORD_G[d] : (d < 30 ? 'dvacátého' : 'třicátého'
 const ordN = d => (d <= 20 ? ORD_N[d] : (d < 30 ? 'dvacátý' : 'třicátý') + (d % 10 ? ' ' + ORD_N[d % 10] : ''));
 const card = d => (d <= 20 ? CARD[d] : (d < 30 ? 'dvacet' : 'třicet') + (d % 10 ? ' ' + CARD[d % 10] : ''));
 const sayDate = (d, m) => `${ordG(d)} ${GEN[m]}`;
-const near = (m, k) => (m + k + 11) % 12 + 1;
+const near = (m, k) => (m + k + 23) % 12 + 1;
+const cap = s => s[0].toUpperCase() + s.slice(1) + '.';
 
 function dateWrong(d, m) {
   const out = [`${ordG(d)} ${NOM[m]}`, `${ordN(d)} ${GEN[m]}`, `${card(d)} ${GEN[m]}`, `${ordG(d)} ${LOC[m]}`,
@@ -168,17 +224,7 @@ function dateWrong(d, m) {
   return out;
 }
 
-const LEVELS = {
-  1: [['day', 0.35], ['month', 0.35], ['order', 0.3]],
-  2: [['date', 0.5], ['month', 0.2], ['day', 0.15], ['order', 0.15]],
-  3: [['date', 0.5], ['holiday', 0.3], ['month', 0.2]]
-};
-function pickKind(level) {
-  let r = Math.random();
-  for (const [k, p] of LEVELS[level]) if ((r -= p) < 0) return k;
-  return LEVELS[level][0][0];
-}
-
+/* Le risposte giuste prima, poi le esche nell'ordine dato: le prime liste sono le trappole migliori. */
 function fill(right, lists, n) {
   const opts = [right];
   for (const list of lists) for (const x of shuffle([...new Set(list)])) {
@@ -188,103 +234,437 @@ function fill(right, lists, n) {
   return opts.length === n ? shuffle(opts) : null;
 }
 
-function makeQuestion(level, seen) {
-  const n = OPTION_COUNT[level];
-  for (let tries = 0; tries < 80; tries++) {
-    const kind = pickKind(level);
-    const q = { kind };
-    if (kind === 'day') {
-      const i = rnd(7);
-      Object.assign(q, { key: `d${i}`, i, answer: DAY_V[i], rule: 'day' });
-      q.options = fill(q.answer, [DAY_BAD[i].slice(0, 2), DAY_BAD[i], DAY_V], n);
-    } else if (kind === 'month') {
-      const m = 1 + rnd(12);
-      Object.assign(q, { key: `m${m}`, m, answer: `v ${LOC[m]}`, rule: 'month' });
-      const bad = [`v ${NOM[m]}`, `v ${GEN[m]}`, `ve ${LOC[m]}`];
-      if (m === 6 || m === 7) bad.unshift(`v ${LOC[m === 6 ? 7 : 6]}`);
-      q.options = fill(q.answer, [bad.slice(0, 2), bad, [`v ${LOC[near(m, 1)]}`, `v ${LOC[near(m, -1)]}`]], n);
-    } else if (kind === 'order') {
-      const m = 1 + rnd(12);
-      const after = Math.random() < 0.6;
-      const right = near(m, after ? 1 : -1);
-      Object.assign(q, { key: `o${m}${after}`, m, after, answer: NOM[right], rule: 'order' });
-      const traps = [NOM[near(m, after ? -1 : 1)], NOM[near(m, after ? 2 : -2)]];
-      if ([6, 7].includes(right)) traps.unshift(NOM[right === 6 ? 7 : 6]);
-      q.options = fill(q.answer, [traps, NOM.slice(1)], n);
-    } else if (kind === 'date') {
-      const m = 1 + rnd(12);
-      const d = level === 2 ? 1 + rnd(12) : 1 + rnd(LEN[m]);
-      Object.assign(q, { key: `t${d}.${m}`, d, m, answer: sayDate(d, m), rule: 'date' });
-      const w = dateWrong(d, m);
-      q.options = fill(q.answer, [w.slice(0, 3), w], n);
-    } else {
-      const h = any(HOLIDAYS);
-      const [[d, m]] = h;
-      Object.assign(q, { key: `h${h[1]}`, d, m, h, answer: sayDate(d, m), rule: 'date' });
-      const w = dateWrong(d, m);
-      const others = HOLIDAYS.filter(x => x !== h).map(x => sayDate(x[0][0], x[0][1]));
-      q.options = fill(q.answer, [w.slice(4, 6), w.slice(0, 2), others, w], n);
-    }
-    if (!q.options || seen.has(q.key)) continue;
-    seen.add(q.key);
-    return q;
-  }
-  return null;
+/* ---------- Il calendario vero: fine settimana, feste fisse e Pasqua ---------- */
+
+function easter(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const x = h + l - 7 * m + 114;
+  return new Date(y, Math.floor(x / 31) - 1, x % 31 + 1);
+}
+const addDays = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+const dateOf = (h, y) => (h.e !== undefined ? addDays(easter(y), h.e) : new Date(y, h.m - 1, h.d));
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const holidayOn = dt => [...HOLIDAYS, ...EASTER_DAYS].find(h => sameDay(dateOf(h, dt.getFullYear()), dt)) || null;
+/* wd: 0 = lunedì ... 6 = domenica. off: non si lavora. */
+function dayInfo(dt) {
+  const wd = (dt.getDay() + 6) % 7;
+  const hol = holidayOn(dt);
+  return { dt, d: dt.getDate(), m: dt.getMonth() + 1, y: dt.getFullYear(), wd, hol, off: wd >= 5 || !!(hol && hol.off) };
 }
 
-const PROMPT = { day: 'Quando? Scegli la forma giusta.', month: 'In quale mese?', date: 'Che giorno è oggi? (la data)', holiday: 'Quando è questa festa?' };
-const CZ = { day: 'Kdy?', month: 'Kdy?', date: 'Kolikátého je dnes?', holiday: 'Kdy je…' };
+/* Il primo giorno della partita: a volte festa, a volte fine settimana, a volte un giorno qualunque.
+   Una sola sveglia per partita: la giornata comincia così e poi va avanti. */
+function wakeDays(level) {
+  const y0 = new Date().getFullYear();
+  const r = Math.random();
+  const offPool = HOLIDAYS.filter(h => h.off).concat(level === 3 ? EASTER_DAYS : []);
+  let start = null;
+  for (let t = 0; t < 400 && !start; t++) {
+    const y = y0 + rnd(3);
+    const m = 1 + rnd(12);
+    let x;
+    if (r < 0.45) x = dayInfo(dateOf(any(offPool), y));
+    else if (r < 0.7) x = dayInfo(new Date(y, m - 1, 1 + rnd(LEN[m])));
+    else if (r < 0.85) x = dayInfo(dateOf(any(HOLIDAYS.filter(h => !h.off)), y));
+    else x = dayInfo(new Date(y, m - 1, 1 + rnd(LEN[m])));
+    if (r < 0.45 && x.wd < 5) start = x;
+    else if (r >= 0.45 && r < 0.7 && x.wd >= 5) start = x;
+    else if (r >= 0.7 && !x.off) start = x;
+  }
+  return [start];
+}
+
+/* ---------- L'ora (come in Kolik je hodin?) ---------- */
+
+const H_NOM = ['', 'jedna', 'dvě', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět', 'deset', 'jedenáct', 'dvanáct'];
+const H_ACC = ['', 'jednu', 'dvě', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět', 'deset', 'jedenáct', 'dvanáct'];
+const H_ORD = ['', 'jedné', 'druhé', 'třetí', 'čtvrté', 'páté', 'šesté', 'sedmé', 'osmé', 'deváté', 'desáté', 'jedenácté', 'dvanácté'];
+const H_MIN = { 5: 'pět', 10: 'deset' };
+const nextH = h => h % 12 + 1;
+const prevH = h => (h === 1 ? 12 : h - 1);
+function sayTime(h, m) {
+  const n = nextH(h);
+  if (m === 0) return h === 1 ? 'Je jedna hodina.' : h <= 4 ? `Jsou ${H_NOM[h]} hodiny.` : `Je ${H_NOM[h]} hodin.`;
+  if (m === 15) return `Je čtvrt na ${H_ACC[n]}.`;
+  if (m === 30) return `Je půl ${H_ORD[n]}.`;
+  if (m === 45) return `Je tři čtvrtě na ${H_ACC[n]}.`;
+  if (m === 25) return `Je za pět minut půl ${H_ORD[n]}.`;
+  if (m === 35) return `Je pět minut po půl ${H_ORD[n]}.`;
+  if (m < 30) return `Je ${H_MIN[m]} minut po ${H_ORD[h]}.`;
+  return `Je za ${H_MIN[60 - m]} minut ${H_NOM[n]}.`;
+}
+function timeWrong(h, m, mins) {
+  const n = nextH(h);
+  const out = [];
+  if (m === 0) {
+    if (h === 1) out.push('Je jedna hodin.', 'Jsou jedna hodina.', 'Je jedno hodina.');
+    else if (h <= 4) out.push(`Je ${H_NOM[h]} hodiny.`, `Jsou ${H_NOM[h]} hodin.`, `Je ${H_NOM[h]} hodin.`);
+    else out.push(`Jsou ${H_NOM[h]} hodin.`, `Je ${H_NOM[h]} hodiny.`, `Jsou ${H_NOM[h]} hodiny.`);
+  }
+  if (m === 30) out.push(`Je půl ${H_NOM[n]}.`, `Je půl ${H_ORD[h]}.`, `Je půl na ${H_ACC[n]}.`);
+  if (m === 15) out.push(`Je čtvrt na ${H_ORD[n]}.`, `Je čtvrt na ${H_ACC[h]}.`, `Je čtvrt po ${H_ORD[h]}.`);
+  if (m === 45) out.push(`Je tři čtvrtě na ${H_ORD[n]}.`, `Je tři čtvrtě na ${H_ACC[h]}.`, `Je čtvrt na ${H_ACC[n]}.`);
+  if (m === 5 || m === 10) out.push(`Je ${H_MIN[m]} minut po ${H_NOM[h]}.`, `Je ${H_MIN[m]} minut po ${H_ORD[n]}.`, `Je za ${H_MIN[m]} minut ${H_NOM[h]}.`);
+  if (m === 50 || m === 55) out.push(`Je za ${H_MIN[60 - m]} minut ${H_ORD[n]}.`, `Je za ${H_MIN[60 - m]} minut ${H_NOM[h]}.`, `Je ${H_MIN[60 - m]} minut po ${H_ORD[n]}.`);
+  if (m === 25) out.push(`Je za pět minut půl ${H_ORD[h]}.`, `Je pět minut po půl ${H_ORD[n]}.`);
+  if (m === 35) out.push(`Je pět minut po půl ${H_ORD[h]}.`, `Je za pět minut půl ${H_ORD[n]}.`);
+  const near2 = [sayTime(prevH(h), m), sayTime(n, m)];
+  for (const mm of mins) if (mm !== m) near2.push(sayTime(h, mm));
+  return [out, near2];
+}
+
+/* ---------- Le scene della giornata ---------- */
+
+const PLACE = {
+  wake: ['p-bed', '🛏️ Ráno'], today: ['p-kitchen', '🍳 Snídaně'], time: ['p-office', '💼 V práci'], week: ['p-office', '💼 V práci'],
+  meeting: ['p-office', '💼 V práci'], birthday: ['p-lunch', '🍽️ Oběd'], order: ['p-lunch', '🍽️ Oběd'],
+  holiday: ['p-evening', '📺 Večer'], night: ['p-night', '🌙 Dobrou noc']
+};
+const placeOf = q => (game.free && PLACE[q.kind][0] === 'p-office' ? ['p-park', '🌳 V parku'] : PLACE[q.kind]);
+const HINT = {
+  wake: 'Guarda il calendario: oggi è un giorno di lavoro, un giorno festivo o il fine settimana?',
+  today: 'Guarda il calendario e rispondi.',
+  time: "Guarda l'orologio e di' che ore sono.",
+  week: "Guarda l'agenda: quanti giorni lavori alla settimana?",
+  meeting: "Guarda l'agenda: in che giorno è la riunione?",
+  birthday: 'Guarda il calendario: quando è il tuo compleanno?',
+  order: 'Guarda i mesi: quando sono le vacanze?',
+  holiday: 'Il bambino chiede quando è una festa.',
+  night: 'Guarda il calendario di domani: metti la sveglia?'
+};
+const WAKE = { yes: 'Ano, vstávám. Jdu do práce.', hol: 'Ne, je svátek. Ještě spím.', sat: 'Ne, je sobota. Ještě spím.', sun: 'Ne, je neděle. Ještě spím.' };
+const NIGHT = { yes: 'Ano, zítra jdu do práce.', hol: 'Ne, zítra je svátek.', sat: 'Ne, zítra je sobota.', sun: 'Ne, zítra je neděle.' };
+const COUNT = ['', 'jeden', 'dva', 'tři', 'čtyři', 'pět', 'šest', 'sedm'];
+const denForm = n => (n === 1 ? 'den' : n <= 4 ? 'dny' : 'dní');
+const workSay = (n, form = denForm(n), num = COUNT[n]) => `Pracuju ${num} ${form} v týdnu.`;
+
+/* Che cosa dice il giorno: lavoro, festa o fine settimana. */
+function dayKind(x) {
+  if (x.wd === 5) return 'sat';
+  if (x.wd === 6) return 'sun';
+  return x.off ? 'hol' : 'yes';
+}
+function offOptions(x, says) {
+  const keys = ['yes', 'hol', 'sat', 'sun'].filter(k => !(k === 'hol' && x.wd >= 5 && x.hol && x.hol.off));
+  return { options: shuffle(keys.map(k => says[k])), answer: says[dayKind(x)] };
+}
+
+function makeDay(level) {
+  const n = OPTION_COUNT[level];
+  const qs = [];
+  const wakes = wakeDays(level);
+  wakes.forEach((x, i) => qs.push({ kind: 'wake', x, first: i === 0, ...offOptions(x, WAKE) }));
+  const work = wakes[wakes.length - 1];
+
+  /* Colazione: che giorno è oggi? */
+  if (level === 1) {
+    const i = work.wd;
+    const answer = `Dnes je ${DAYS[i]}.`;
+    const acc = DAY_V[i].replace(/^ve? /, '');
+    qs.push({ kind: 'today', x: work, rule: 'today', answer,
+      options: fill(answer, [[`Dnes je ${DAY_V[i]}.`, `Dnes je ${acc}.`], [1, -1, 2, -2].map(k => `Dnes je ${DAYS[(i + k + 7) % 7]}.`)], n) });
+  } else {
+    const answer = `Dnes je ${sayDate(work.d, work.m)}.`;
+    const w = dateWrong(work.d, work.m).map(s => `Dnes je ${s}.`);
+    qs.push({ kind: 'today', x: work, rule: 'date', answer, options: fill(answer, [w.slice(0, 3), w], n) });
+  }
+
+  /* In ufficio: che ore sono? */
+  const mins = { 1: [0], 2: [0, 15, 30, 45], 3: [0, 5, 10, 15, 25, 30, 35, 45, 50, 55] }[level];
+  const h = any([9, 10, 11, 12, 1, 2, 3, 4, 5]);
+  const m = any(mins);
+  const tAnswer = sayTime(h, m);
+  const [tw, tn] = timeWrong(h, m, mins);
+  qs.push({ kind: 'time', h, m, rule: 'time', answer: tAnswer, options: fill(tAnswer, [tw.slice(0, 2), tw, tn], n) });
+
+  /* Quanti giorni lavori alla settimana? */
+  const days = level === 1 ? 2 + rnd(4) : 1 + rnd(6);
+  const on = days > 5 ? [0, 1, 2, 3, 4, 5] : shuffle([0, 1, 2, 3, 4]).slice(0, days).sort();
+  const wAnswer = workSay(days);
+  const wWrong = ['den', 'dny', 'dní'].filter(f => f !== denForm(days)).map(f => workSay(days, f));
+  if (days === 2) wWrong.push(workSay(2, 'dny', 'dvě'));
+  const wNear = [days - 1, days + 1].filter(k => k >= 1 && k <= 7).flatMap(k => [workSay(k), workSay(k, k <= 4 ? 'dní' : 'dny')]);
+  qs.push({ kind: 'week', on, n: days, rule: 'week', answer: wAnswer, options: fill(wAnswer, [wWrong, wNear, [1, 2, 3, 4, 5, 6, 7].map(k => workSay(k))], n) });
+
+  /* La riunione: in che giorno? */
+  const md = rnd(5);
+  const mAnswer = cap(DAY_V[md]);
+  qs.push({ kind: 'meeting', i: md, rule: 'day', answer: mAnswer,
+    options: fill(mAnswer, [DAY_BAD[md].slice(0, 2).map(cap), DAY_BAD[md].map(cap), DAY_V.map(cap)], n) });
+
+  /* A pranzo: quando è il tuo compleanno? */
+  const bm = 1 + rnd(12);
+  if (level === 1) {
+    const answer = cap(`v ${LOC[bm]}`);
+    const bad = [`v ${NOM[bm]}`, `v ${GEN[bm]}`, `ve ${LOC[bm]}`].map(cap);
+    if (bm === 6 || bm === 7) bad.unshift(cap(`v ${LOC[bm === 6 ? 7 : 6]}`));
+    qs.push({ kind: 'birthday', m: bm, rule: 'month', answer, options: fill(answer, [bad.slice(0, 2), bad, [cap(`v ${LOC[near(bm, 1)]}`), cap(`v ${LOC[near(bm, -1)]}`)]], n) });
+  } else {
+    const bd = 1 + rnd(LEN[bm]);
+    const answer = cap(sayDate(bd, bm));
+    const w = dateWrong(bd, bm).map(cap);
+    qs.push({ kind: 'birthday', m: bm, d: bd, rule: 'date', answer, options: fill(answer, [w.slice(0, 3), w], n) });
+  }
+
+  /* Le vacanze: il mese dopo (o, a Difficile, anche quello prima). */
+  const om = 1 + rnd(12);
+  const after = level < 3 || Math.random() < 0.5;
+  const target = near(om, after ? 1 : -1);
+  const oAnswer = cap(`v ${LOC[target]}`);
+  const oWrong = [cap(`v ${LOC[near(om, after ? -1 : 1)]}`), cap(`v ${LOC[om]}`), cap(`v ${NOM[target]}`), cap(`v ${GEN[target]}`), cap(`ve ${LOC[target]}`)];
+  if ([6, 7].includes(target)) oWrong.unshift(cap(`v ${LOC[target === 6 ? 7 : 6]}`));
+  qs.push({ kind: 'order', m: om, after, rule: 'order', answer: oAnswer,
+    options: fill(oAnswer, [oWrong.slice(0, 3), oWrong, [cap(`v ${LOC[near(om, after ? 2 : -2)]}`)], LOC.slice(1).map(x => cap(`v ${x}`))], n) });
+
+  /* La sera il bambino chiede quando è una festa. */
+  const hol = any(HOLIDAYS.filter(x => level > 1 || x.off));
+  if (level === 1) {
+    const answer = cap(`v ${LOC[hol.m]}`);
+    const bad = [`v ${NOM[hol.m]}`, `v ${GEN[hol.m]}`, `ve ${LOC[hol.m]}`].map(cap);
+    qs.push({ kind: 'holiday', hol, rule: 'month', answer,
+      options: fill(answer, [bad.slice(0, 2), [cap(`v ${LOC[near(hol.m, 1)]}`), cap(`v ${LOC[near(hol.m, -1)]}`)], bad], n) });
+  } else {
+    const answer = cap(sayDate(hol.d, hol.m));
+    const w = dateWrong(hol.d, hol.m).map(cap);
+    const others = HOLIDAYS.filter(x => x !== hol).map(x => cap(sayDate(x.d, x.m)));
+    qs.push({ kind: 'holiday', hol, rule: 'date', answer, options: fill(answer, [w.slice(4, 6), w.slice(0, 2), others, w], n) });
+  }
+
+  /* A letto: domani si lavora? */
+  const tomorrow = dayInfo(addDays(work.dt, 1));
+  qs.push({ kind: 'night', x: tomorrow, ...offOptions(tomorrow, NIGHT) });
+  return qs;
+}
+
+/* Che cosa dicono le persone. */
+function sayFor(q) {
+  if (q.kind === 'wake') return (q.first ? '' : 'Další den… ') + 'Crrr! Crrr! Zvoní budík… Vstáváš?';
+  if (q.kind === 'today') return game.level === 1 ? 'Dobré ráno! Jaký je dneska den?' : 'Dobré ráno! Kolikátého je dneska?';
+  if (q.kind === 'time') return 'Ahoj! Promiň, kolik je hodin? Nemám hodinky.';
+  if (q.kind === 'week') return game.free ? 'Ty máš dneska volno? A kolik dní v týdnu pracuješ?' : 'Dobrý den. Kolik dní v týdnu pracujete?';
+  if (q.kind === 'meeting') return game.free ? 'Kdy půjdeme do kina? Podívej se do diáře.' : 'Kdy máme poradu? Nemůžu to najít.';
+  if (q.kind === 'birthday') return 'Kdy máš narozeniny? Chci ti koupit dort!';
+  if (q.kind === 'order') return q.after ? `Teď je ${NOM[q.m]}. Dovolená bude příští měsíc, že? Kdy to bude?` : `Teď je ${NOM[q.m]}. Dovolená byla minulý měsíc, že? Kdy to bylo?`;
+  if (q.kind === 'holiday') return `Kdy je ${q.hol.cs}?`;
+  return 'Dobrou noc! Nastavíš budík na zítra?';
+}
+const WHAT_DAY = { yes: 'pracovní den', hol: 'svátek', sat: 'sobota', sun: 'neděle' };
+function replyFor(q) {
+  if (q.kind === 'wake') {
+    const k = dayKind(q.x);
+    if (q.ok) return k === 'yes' ? 'Dobré ráno! Tak hurá do práce.' : 'Přesně tak. Dneska se nepracuje… Zzz.';
+    if (k === 'yes') return 'Cože? Dneska je normální pracovní den. Vstávej!';
+    return q.picked === WAKE.yes ? 'Kam jdeš? Dneska se nepracuje!' : `Ne, ne. Dneska je ${WHAT_DAY[k]}.`;
+  }
+  if (q.kind === 'night') {
+    const k = dayKind(q.x);
+    if (q.ok) return k === 'yes' ? 'Dobře. Dobrou noc!' : 'Hurá, zítra si pospíme! Dobrou noc.';
+    return `Ale ne, podívej se do kalendáře: zítra je ${WHAT_DAY[k]}.`;
+  }
+  const ok = {
+    today: 'Díky. Tak to mám dneska hodně práce.', time: 'Díky! Tak to ještě stihnu kafe.', week: 'Dobře, děkuji.',
+    meeting: 'Aha, díky!', birthday: 'Super, zapíšu si to.', order: 'Krása!', holiday: 'Hurá, už se těším!'
+  };
+  if (q.ok && game.free && q.kind === 'today') return 'Díky. Tak dneska máme volno!';
+  if (q.ok && game.free && q.kind === 'meeting') return 'Super, už se těším!';
+  if (q.ok) return ok[q.kind];
+  if (q.kind === 'holiday') return `Paní učitelka říkala: ${q.answer.toLowerCase()}`;
+  return `Ne, ne. ${q.answer}`;
+}
+
+/* ---------- Le figure ---------- */
+
+const PEOPLE = {
+  partner: { skin: '#f1c7a0', hair: '#5a3a22', style: 'long', shirt: '#ff7a2f' },
+  colleague: { skin: '#e9b48a', hair: '#2b1d14', style: 'short', shirt: '#2f9bff', glasses: true },
+  boss: { skin: '#f6d1b1', hair: '#9a9a9a', style: 'bald', shirt: '#1f2a44', tie: true },
+  friend: { skin: '#c98d5f', hair: '#1b1b1b', style: 'pony', shirt: '#14b8a6' },
+  kid: { skin: '#f6d1b1', hair: '#c99a4b', style: 'tails', shirt: '#ff4f9a', kid: true }
+};
+const WHO_OF = { today: 'partner', time: 'colleague', week: 'boss', meeting: 'colleague', birthday: 'friend', order: 'friend', holiday: 'kid', night: 'partner' };
+function figure(k) {
+  const p = PEOPLE[k];
+  const hair = {
+    short: `<path d="M25 36 Q25 16 43 16 Q61 16 61 36 Q56 24 43 24 Q30 24 25 36 Z" fill="${p.hair}"/>`,
+    long: `<path d="M26 36 Q24 16 43 16 Q62 16 60 36 L62 64 L54 64 L56 30 Q43 24 30 30 L32 64 L24 64 Z" fill="${p.hair}"/>`,
+    bald: `<path d="M26 42 Q25 30 30 27 L31 42 Z M60 42 Q61 30 56 27 L55 42 Z" fill="${p.hair}"/>`,
+    pony: `<path d="M25 36 Q25 16 43 16 Q61 16 61 36 Q56 24 43 24 Q30 24 25 36 Z" fill="${p.hair}"/><circle cx="62" cy="24" r="7" fill="${p.hair}"/>`,
+    tails: `<path d="M25 36 Q25 16 43 16 Q61 16 61 36 Q56 24 43 24 Q30 24 25 36 Z" fill="${p.hair}"/><circle cx="23" cy="34" r="6" fill="${p.hair}"/><circle cx="63" cy="34" r="6" fill="${p.hair}"/>`
+  }[p.style];
+  const body = `<rect x="20" y="58" width="46" height="50" rx="12" fill="${p.shirt}"/>
+    ${p.tie ? '<path d="M43 60 L39 66 L43 90 L47 66 Z" fill="#b3364a"/>' : ''}
+    <rect x="37" y="48" width="12" height="12" fill="${p.skin}"/>
+    <circle cx="43" cy="38" r="17" fill="${p.skin}"/>
+    <circle cx="37" cy="38" r="2" fill="#222"/><circle cx="49" cy="38" r="2" fill="#222"/>
+    ${p.glasses ? '<circle cx="37" cy="38" r="5" fill="none" stroke="#333" stroke-width="1.6"/><circle cx="49" cy="38" r="5" fill="none" stroke="#333" stroke-width="1.6"/><path d="M42 38 L44 38" stroke="#333" stroke-width="1.6"/>' : ''}
+    <path d="M37 46 Q43 51 49 46" stroke="#a0524a" stroke-width="2.5" fill="none"/>${hair}`;
+  return `<svg viewBox="0 0 86 110">${p.kid ? `<g transform="translate(10 24) scale(.78)">${body}</g>` : body}</svg>`;
+}
+
+/* La camera: il letto, la finestra, la sveglia sul comodino. Di notte la luna e le zeta. */
+function bedroom(night) {
+  return `<svg class="bed" viewBox="0 0 200 120" aria-hidden="true">
+    <rect x="118" y="6" width="64" height="48" rx="4" fill="${night ? '#1d2a55' : '#ffcf8a'}" stroke="#fff" stroke-width="3"/>
+    <path d="M150 6 L150 54 M118 30 L182 30" stroke="#fff" stroke-width="3"/>
+    ${night ? '<circle cx="136" cy="18" r="7" fill="#fff6c7"/><circle cx="139" cy="16" r="6" fill="#1d2a55"/>' : '<circle cx="168" cy="44" r="9" fill="#ff8a3d"/>'}
+    <rect x="8" y="52" width="14" height="58" rx="3" fill="#8a5a3a"/>
+    <rect x="18" y="74" width="134" height="20" rx="6" fill="#fff"/>
+    <rect x="22" y="94" width="8" height="16" fill="#8a5a3a"/><rect x="142" y="94" width="8" height="16" fill="#8a5a3a"/>
+    <ellipse cx="40" cy="72" rx="18" ry="8" fill="#f4f4f4"/>
+    <circle cx="44" cy="64" r="11" fill="#f1c7a0"/>
+    <path d="M33 62 Q36 50 50 54 Q56 56 55 62 Q48 56 33 62 Z" fill="#5a3a22"/>
+    <path d="M40 66 L44 66 M47 66 L51 66" stroke="#222" stroke-width="1.6"/>
+    <path d="M54 66 Q60 60 150 64 L152 92 L56 92 Z" fill="#2f9bff"/>
+    ${night ? '<text x="62" y="48" fill="#fff" font-size="14" font-weight="800" font-family="system-ui">z Z z</text>' : ''}
+    <rect x="160" y="80" width="32" height="30" rx="3" fill="#b07a45"/>
+    <g ${night ? '' : 'class="clockring"'}><circle cx="176" cy="68" r="11" fill="#e0263f"/><circle cx="176" cy="68" r="7.5" fill="#fff"/>
+    <path d="M176 68 L176 63 M176 68 L180 70" stroke="#222" stroke-width="1.6"/>
+    <circle cx="168" cy="57" r="3.5" fill="#e0263f"/><circle cx="184" cy="57" r="3.5" fill="#e0263f"/></g>
+  </svg>`;
+}
+
+/* Il foglio del calendario: mese e anno, il giorno grande, il giorno della settimana.
+   Mai il nome della festa: bisogna sapere da soli che quel giorno non si lavora. */
+function calPage(x, tag) {
+  const p = el('div', 'cal');
+  if (tag) p.append(el('em', '', tag));
+  p.append(el('i', '', `${NOM[x.m]} ${x.y}`), el('b', '', `${x.d}.`), el('span', '', DAYS[x.wd]));
+  return p;
+}
+function clockFace(h, m) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const a = ((h % 12) + m / 60) * 30;
+  let marks = '';
+  for (let i = 1; i <= 12; i++) {
+    const r = (i * 30 - 90) * Math.PI / 180;
+    marks += `<text x="${(60 + 40 * Math.cos(r)).toFixed(1)}" y="${(60 + 40 * Math.sin(r) + 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" font-family="system-ui" fill="#1b1b28">${i}</text>`;
+  }
+  const wrap = el('div');
+  wrap.innerHTML = `<svg class="clock" xmlns="${ns}" viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="56" fill="#fff" stroke="#11264f" stroke-width="6"/>${marks}
+    <line x1="60" y1="60" x2="60" y2="32" stroke="#11264f" stroke-width="6" stroke-linecap="round" transform="rotate(${a} 60 60)"/>
+    <line x1="60" y1="60" x2="60" y2="18" stroke="#e0263f" stroke-width="3.5" stroke-linecap="round" transform="rotate(${m * 6} 60 60)"/>
+    <circle cx="60" cy="60" r="4" fill="#11264f"/></svg>`;
+  return wrap.firstChild;
+}
+function weekStrip(fn) {
+  const w = el('div', 'week');
+  DAY_SHORT.forEach((s, i) => {
+    const c = el('div');
+    const mark = fn(i);
+    if (mark) c.className = mark[0];
+    c.append(s, el('b', '', mark ? mark[1] : ''));
+    w.append(c);
+  });
+  return w;
+}
+
+function propFor(q) {
+  const box = $('prop');
+  box.textContent = '';
+  if (q.kind === 'wake' || q.kind === 'night') {
+    const pic = el('div');
+    pic.innerHTML = bedroom(q.kind === 'night');
+    box.append(pic.firstChild, calPage(q.x, q.kind === 'night' ? 'ZÍTRA' : 'DNES'));
+  } else if (q.kind === 'today') box.append(calPage(q.x, 'DNES'));
+  else if (q.kind === 'time') box.append(clockFace(q.h, q.m));
+  else if (q.kind === 'week') box.append(weekStrip(i => (q.on.includes(i) ? ['on', '✓'] : null)));
+  else if (q.kind === 'meeting') box.append(weekStrip(i => (i === q.i ? ['meet', game.free ? 'KINO' : 'PORADA'] : null)));
+  else if (q.kind === 'birthday') {
+    const p = el('div', 'cal');
+    p.append(el('i', '', '🎂 NAROZENINY'));
+    if (q.d) p.append(el('b', '', `${q.d}.`), el('span', '', NOM[q.m]));
+    else p.append(el('b', 'm', NOM[q.m]));
+    box.append(p);
+  } else if (q.kind === 'order') {
+    const now = el('div', 'cal small');
+    now.append(el('i', '', 'TEĎ'), el('b', '', NOM[q.m]));
+    const trip = el('div', 'cal small');
+    trip.append(el('i', '', '✈️ DOVOLENÁ'), el('b', '', '?'));
+    box.append(...(q.after ? [now, el('span', 'arrow', '→'), trip] : [trip, el('span', 'arrow', '→'), now]));
+  } else if (q.kind === 'holiday') {
+    const f = el('div', 'feast');
+    f.append(el('b', '', `📅 ${q.hol.cs}`));
+    if (lang !== 'cs') f.append(el('small', '', itUk(q.hol.it, q.hol.uk)));
+    box.append(f);
+  }
+}
+
+/* ---------- La partita ---------- */
 
 let game = null;
 function showView(id) {
   for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  scrollTo(0, 0);
 }
 const levelNow = () => Number(document.querySelector('input[name="level"]:checked').value);
 
 function startGame() {
   const level = levelNow();
   store.set('level', level);
-  const seen = new Set();
-  const qs = [];
-  while (qs.length < ROUND) {
-    const q = makeQuestion(level, seen);
-    if (q) qs.push(q);
-  }
-  game = { level, qs, i: 0, score: 0, answered: false };
+  game = { id: Date.now(), level, qs: [], i: 0, score: 0, lives: LIVES, answered: false, over: false };
+  game.qs = makeDay(level);
+  /* Giorno libero (festa o fine settimana): niente ufficio, le domande del lavoro le fa un amico al parco. */
+  game.free = game.qs[0].x.off;
   showView('playView');
   showQuestion();
 }
 
-/* Il foglio del calendario: giorno della settimana, mese o data. */
-function page(top, big) {
-  const p = el('div', 'page');
-  p.append(el('i', '', top), el('b', '', big));
-  return p;
+function renderHud() {
+  const n = game.i + 1, t = game.qs.length;
+  $('stepInfo').textContent = `🗓️ ${n}/${t}`;
+  $('stepInfo').setAttribute('aria-label', T('Tappa {n} di {t}', { n, t }));
+  const h = $('hearts');
+  h.textContent = '❤️'.repeat(game.lives) + '🤍'.repeat(LIVES - game.lives);
+  h.setAttribute('aria-label', T('Errori rimasti: {n}', { n: game.lives }));
+}
+
+function say(text) {
+  const id = game.id;
+  setTimeout(() => { if (game && game.id === id && !game.over) speak(text); }, 250);
 }
 
 function showQuestion() {
   const q = game.qs[game.i];
   game.answered = false;
-  $('result').hidden = true;
-  $('nextBtn').hidden = true;
-  const box = $('options');
+  const sc = $('scene');
+  sc.className = 'scene ' + placeOf(q)[0];
+  void sc.offsetWidth;
+  $('place').textContent = placeOf(q)[1];
+  const pic = $('pic');
+  pic.className = 'pic';
+  if (q.kind === 'wake') {
+    pic.textContent = '⏰';
+    pic.classList.add('ring');
+  } else pic.innerHTML = figure(game.free && q.kind === 'week' ? 'friend' : WHO_OF[q.kind]);
+  q.says = sayFor(q);
+  $('says').textContent = q.says;
+  propFor(q);
+  const box = $('opts');
   box.textContent = '';
   for (const o of q.options) {
-    const b = el('button', 'opt', o);
+    const b = el('button', '', o);
     b.type = 'button';
     b.dataset.v = o;
     b.addEventListener('click', () => answer(b));
     box.append(b);
   }
+  $('rule').hidden = true;
+  $('nextBtn').hidden = true;
+  renderHud();
   renderTexts();
+  say(q.says);
 }
 
 function answer(btn) {
-  if (game.answered) return;
+  if (!game || game.answered) return;
   game.answered = true;
   const q = game.qs[game.i];
-  q.ok = btn.dataset.v === q.answer;
-  for (const b of $('options').children) {
+  q.picked = btn.dataset.v;
+  q.ok = q.picked === q.answer;
+  for (const b of $('opts').children) {
     b.disabled = true;
     if (b.dataset.v === q.answer) b.classList.add('right');
   }
@@ -295,84 +675,96 @@ function answer(btn) {
   } else {
     btn.classList.add('wrong');
     sfx.bad();
+    game.lives--;
+    renderHud();
   }
-  $('result').hidden = false;
+  q.reply = replyFor(q);
+  $('says').textContent = q.reply;
+  speak(q.reply);
+  $('rule').hidden = false;
   $('nextBtn').hidden = false;
   renderTexts();
   $('nextBtn').focus();
 }
 
-function meaning(q) {
-  const pick = (itl, ukl, enl) => (lang === 'uk' ? ukl : lang === 'en' ? enl : itl);
-  if (q.kind === 'day') return pick(DAY_IT, DAY_UK, DAY_EN)[q.i];
-  if (q.kind === 'month' || q.kind === 'order') return pick(MON_IT, MON_UK, MON_EN)[q.m];
-  return `${q.d}. ${q.m}.`;
+/* Che giorno era: festa, fine settimana o lavoro. */
+function dayText(x) {
+  const d = `${x.d}. ${x.m}.`;
+  const g = (lang === 'cs' ? DAYS : lang === 'uk' ? DAY_UK : lang === 'en' ? DAY_EN : DAY_IT)[x.wd];
+  const h = x.hol ? (lang === 'cs' ? x.hol.cs : `${x.hol.cs} (${itUk(x.hol.it, x.hol.uk)})`) : '';
+  if (x.wd >= 5) return T(x.hol && x.hol.off ? 'Il {d} è {g}: fine settimana (ed è anche {h}).' : 'Il {d} è {g}: fine settimana, non si lavora.', { d, g, h });
+  if (x.hol && x.hol.off) return T('Il {d} è {h}: giorno festivo, non si lavora.', { d, h });
+  if (x.hol) return T('Il {d} è {h}, ma non è un giorno festivo: si lavora.', { d, h });
+  return T('Il {d} è {g}: un normale giorno di lavoro.', { d, g });
 }
 
 function renderTexts() {
   if (!game || $('playView').hidden) return;
   const q = game.qs[game.i];
-  $('qCount').textContent = T('Domanda {a} di {b}', { a: game.i + 1, b: game.qs.length });
-  $('score').textContent = game.score;
-  const shown = $('shown');
-  shown.textContent = '';
-  if (q.kind === 'order') {
-    $('qCz').textContent = q.after ? `Který měsíc je po ${NOM[q.m] === 'září' ? 'září' : LOC[q.m]}?` : `Který měsíc je před ${q.m === 9 ? 'zářím' : NOM[q.m].replace(/en$/, 'nem').replace(/ec$/, 'cem').replace(/or$/, 'orem').replace(/ad$/, 'adem')}?`;
-    $('qTr').textContent = T(q.after ? 'Quale mese viene dopo?' : 'Quale mese viene prima?');
-    shown.append(page('', NOM[q.m]));
-  } else {
-    $('qCz').textContent = CZ[q.kind];
-    $('qTr').textContent = T(PROMPT[q.kind]);
-    if (q.kind === 'day') shown.append(page('', DAYS[q.i]));
-    if (q.kind === 'month') shown.append(page('', NOM[q.m]));
-    if (q.kind === 'date') shown.append(page(NOM[q.m], `${q.d}.`));
-    if (q.kind === 'holiday') {
-      shown.append(page('', q.h[1]));
-      if (lang !== 'cs') shown.append(el('small', '', itUk(q.h[2], q.h[3])));
-      shown.querySelector('.page b').style.fontSize = '1.3rem';
-    }
-  }
-  if (lang === 'cs') $('qTr').textContent = '';
+  $('hint').textContent = game.free && q.kind === 'meeting' ? T("Guarda l'agenda: in che giorno andate al cinema?") : T(HINT[q.kind]);
+  renderHud();
+  if (q.kind === 'holiday') propFor(q);
   if (!game.answered) return;
-  const res = $('result');
-  res.className = 'explain ' + (q.ok ? 'good' : 'bad');
-  res.textContent = '';
-  res.append(el('b', '', q.ok ? T('Giusto!') : T('No: la risposta giusta è')), ' ', el('b', '', q.answer));
-  if (lang !== 'cs' || q.kind === 'date' || q.kind === 'holiday') res.append(` (${meaning(q)})`);
-  res.append(el('p', '', inLang(RULES[q.rule])));
+  const r = $('rule');
+  r.textContent = '';
+  if (q.kind === 'wake' || q.kind === 'night') {
+    r.append(el('b', '', dayText(q.x)));
+    if (!q.ok) r.append(el('p', '', inLang(RULES.wake)));
+  } else if (q.ok) r.append(el('b', '', '✓ ' + q.answer));
+  else r.append(el('b', '', '✓ ' + q.answer), el('p', '', inLang(RULES[q.rule])));
 }
 
 function nextQuestion() {
+  if (!game || !game.answered) return;
+  if (game.lives <= 0) return finish(false);
   game.i++;
   if (game.i < game.qs.length) return showQuestion();
-  const best = store.get('best', {});
+  finish(true);
+}
+
+function finish(won) {
+  game.over = true;
+  game.won = won;
+  if (canSpeak) speechSynthesis.cancel();
+  const rec = store.get('rec', {});
   const games = store.get('games', {});
   games[game.level] = (games[game.level] || 0) + 1;
-  best[game.level] = Math.max(best[game.level] || 0, game.score);
-  store.set('best', best);
+  rec[game.level] = Math.max(rec[game.level] || 0, game.score);
+  store.set('rec', rec);
   store.set('games', games);
+  const asked = game.qs.filter(q => q.ok !== undefined).length;
+  Punti.partita({ giuste: game.score, totale: game.qs.length, livello: game.level, perfetta: won && game.score === asked });
   showView('endView');
   renderEnd();
-  Punti.partita({ giuste: game.score, totale: ROUND, livello: game.level });
-  if (game.score >= ROUND - 1) celebrate();
+  if (won) celebrate();
   else sfx.level();
 }
 
 function renderEnd() {
   if (!game || $('endView').hidden) return;
-  $('endScore').textContent = `${game.score} / ${ROUND}`;
-  const best = store.get('best', {})[game.level] || 0;
-  $('endText').textContent = `${T('{a} risposte giuste su {b}.', { a: game.score, b: ROUND })} ${T('Record di questo livello: {n} su {b}.', { n: best, b: ROUND })}`;
+  $('endTitle').textContent = T(game.won ? 'Buona notte!' : 'Fine della partita');
+  $('endScore').textContent = `${game.score} / ${game.qs.length}`;
+  const best = store.get('rec', {})[game.level] || 0;
+  $('endText').textContent = `${T('{a} risposte giuste su {b}.', { a: game.score, b: game.qs.length })} ${T('Record di questo livello: {n}.', { n: best })}`;
+  const list = $('endList');
+  list.textContent = '';
+  for (const q of game.qs) {
+    if (q.ok === undefined) continue;
+    const li = el('li', q.ok ? '' : 'miss');
+    li.append(el('b', '', `${q.ok ? '✓' : '✗'} ${placeOf(q)[1]}`), el('small', '', `${q.says} → ${q.answer}`));
+    list.append(li);
+  }
 }
 
 function renderStartStats() {
   const l = levelNow();
   const g = store.get('games', {})[l];
-  const n = store.get('best', {})[l] || 0;
-  $('startStats').textContent = g ? T('Finora: {g} partite, record {n} su {b}.', { g, n, b: ROUND }) : '';
+  const n = store.get('rec', {})[l] || 0;
+  $('startStats').textContent = g ? T('Finora: {g} partite, record {n}.', { g, n }) : '';
 }
 
 function onLang() {
+  renderVoice();
   renderStartStats();
   renderTexts();
   renderEnd();
@@ -385,9 +777,12 @@ $('startBtn').addEventListener('click', startGame);
 $('nextBtn').addEventListener('click', nextQuestion);
 $('againBtn').addEventListener('click', startGame);
 $('levelBtn').addEventListener('click', () => { game = null; renderStartStats(); showView('startView'); });
+$('sayBtn').addEventListener('click', () => game && speak($('says').textContent));
+$('slowBtn').addEventListener('click', () => game && speak($('says').textContent, true));
 
 setupSound();
 buildLangs();
+startVoice();
 applyLang();
 </script>
 </body>
