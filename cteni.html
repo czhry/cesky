@@ -13,6 +13,7 @@
 <script src="shared/core.js"></script>
 <script src="shared/sounds.js"></script>
 <script src="shared/punti.js"></script>
+<script src="shared/voce.js"></script>
 <style>
 :root {
   --mark: #f3e3b3;
@@ -78,6 +79,54 @@ h1 { font: 700 1.9rem/1.1 var(--serif); margin: 14px 0 2px; }
 .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--btn); }
 .source { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
+/* Ascolto: barra fissa in basso. */
+#readView { padding-bottom: 76px; }
+#voiceInfo { margin: -8px 0 16px; font-size: .85rem; color: var(--muted); }
+#voiceInfo:not(.warn) { display: none; }
+#player {
+  position: fixed; z-index: 2; left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; gap: 8px; padding: 8px; border-radius: 999px;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px rgb(0 0 0 / .18);
+}
+#player[hidden] { display: none; }
+#player button {
+  height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 600 .95rem var(--sans, inherit);
+}
+#player #sayBtn { background: var(--btn); color: var(--btn-ink, #fff); border-color: transparent; }
+#player button[aria-pressed="true"] { background: var(--mark); border-color: var(--muted); }
+#player button.speaking { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+/* Domande sul racconto. */
+.quiz { margin-top: 28px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.quiz h2 { font: 700 1.4rem/1.1 var(--serif); margin: 0 0 8px; }
+.quiz p { margin: 0 0 10px; }
+.quiz .muted { color: var(--muted); font-size: .9rem; }
+.qbtn { height: 44px; padding: 0 18px; border-radius: 999px; border: 0; cursor: pointer; background: var(--btn); color: var(--btn-ink); font-weight: 700; font-size: .98rem; }
+.qbtn { scroll-margin: 90px 0; }
+.qbtn[hidden], .quiz [hidden] { display: none; }
+#qStep { font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+#qText { font: 700 1.15rem/1.3 var(--serif); }
+.options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.opt {
+  position: relative; text-align: left; color: var(--ink);
+  min-height: 48px; padding: 9px 12px 9px 30px;
+  border: 2px solid var(--line); border-radius: 10px; background: var(--bg);
+  cursor: pointer; touch-action: manipulation;
+  font: 600 1.05rem/1.25 var(--serif);
+}
+.opt kbd { position: absolute; left: 11px; top: 12px; font: 600 .74rem system-ui, sans-serif; color: var(--muted); }
+.opt:hover:not(:disabled) { border-color: var(--muted); }
+.opt:disabled { cursor: default; opacity: .55; }
+.opt.right { border-color: var(--ok); color: var(--ok); opacity: 1; }
+.opt.wrong { border-color: var(--accent); color: var(--accent); opacity: 1; }
+.note { margin-bottom: 10px; background: var(--bg); border: 1px solid var(--line); border-left-width: 5px; border-radius: 8px; padding: 8px 12px; font-size: .95rem; }
+.note.good { border-left-color: var(--ok); }
+.note.bad { border-left-color: var(--accent); }
+.note small { display: block; margin-top: 3px; color: var(--muted); }
+.note a { color: inherit; font-family: var(--serif); font-style: italic; }
+#qResult { font: 700 1.3rem/1.2 var(--serif); }
+@media (max-width: 380px) { #player button { padding: 0 11px; font-size: .88rem; } }
 </style>
 <link rel="stylesheet" href="shared/ui.css">
 </head>
@@ -101,8 +150,33 @@ h1 { font: 700 1.9rem/1.1 var(--serif); margin: 14px 0 2px; }
     <h1 id="title"></h1>
     <p class="author" id="author"></p>
     <p class="hint" id="hint"></p>
+    <p id="voiceInfo" aria-live="polite"></p>
     <div id="story"></div>
+    <section class="quiz" id="quiz" hidden>
+      <h2>Otázky</h2>
+      <div id="quizStart">
+        <p data-t>Hai letto il racconto? Rispondi alle domande in ceco.</p>
+        <p class="muted" id="quizBest"></p>
+        <button type="button" class="qbtn" id="quizBtn" data-t>Rispondi alle domande</button>
+      </div>
+      <div id="quizAsk" hidden>
+        <p id="qStep"></p>
+        <p id="qText" lang="cs"></p>
+        <div class="options" id="qOpts"></div>
+        <div class="note" id="qNote" hidden></div>
+        <button type="button" class="qbtn" id="qNext" hidden></button>
+      </div>
+      <div id="quizEnd" hidden>
+        <p id="qResult"></p>
+        <button type="button" class="qbtn" id="qAgain" data-t>Rifai le domande</button>
+      </div>
+    </section>
     <p class="source" id="source"></p>
+    <div id="player" role="group" hidden>
+      <button type="button" id="sayBtn">▶ <span data-t>Ascolta</span></button>
+      <button type="button" id="contBtn"></button>
+      <button type="button" id="slowBtn" aria-pressed="false">🐢 <span data-t>Piano</span></button>
+    </div>
   </section>
 </div>
 <div id="tip" role="status" hidden></div>
@@ -194,7 +268,8 @@ function placeTip(span) {
   const h = tip.offsetHeight;
   const gap = 10;
   const barH = document.querySelector('header').offsetHeight;
-  const vh = innerHeight;
+  /* La barra dell'ascolto in basso non si copre. */
+  const vh = innerHeight - ($('player').hidden ? 0 : $('player').offsetHeight + 16);
   const roomUp = first.top - gap - barH;
   const roomDown = vh - last.bottom - gap;
   const above = roomUp >= h || (roomDown < h && roomUp >= roomDown);
@@ -226,6 +301,198 @@ function toggle(span, demo) {
     renderCount();
   }
 }
+
+/* Ascolto: la voce ceca (shared/voce.js) legge la parola toccata o la frase aperta,
+   oppure di seguito una frase dopo l'altra, aprendo ognuna con la sua traduzione. */
+let reading = false;
+let slow = store.get('slow', false);
+let utter = null;
+
+function say(text, done) {
+  if (!canSpeak) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'cs-CZ';
+  if (czVoice) u.voice = czVoice;
+  u.rate = slow ? 0.6 : 0.9;
+  const btn = reading ? $('contBtn') : $('sayBtn');
+  u.onstart = () => btn.classList.add('speaking');
+  /* Con cancel() la vecchia frase finisce: conta solo quella in corso. */
+  const end = ok => {
+    btn.classList.remove('speaking');
+    if (utter !== u) return;
+    utter = null;
+    if (ok && done) done(); else stopReading();
+  };
+  u.onend = () => end(true);
+  u.onerror = () => end(false);
+  utter = u;
+  speechSynthesis.speak(u);
+}
+
+function stopReading() {
+  if (!reading && !utter) return;
+  reading = false;
+  utter = null;
+  if (canSpeak) speechSynthesis.cancel();
+  document.querySelectorAll('#player .speaking').forEach(b => b.classList.remove('speaking'));
+  renderPlayer();
+}
+
+function renderPlayer() {
+  $('contBtn').textContent = reading ? `■ ${T('Ferma')}` : `⏩ ${T('Di seguito')}`;
+  $('slowBtn').setAttribute('aria-pressed', String(slow));
+}
+
+const spans = () => [...document.querySelectorAll('#story .s')];
+/* Senza frase aperta si parte dalla prima frase visibile sullo schermo. */
+function firstVisible() {
+  const top = document.querySelector('header').offsetHeight;
+  return spans().find(s => s.getBoundingClientRect().bottom > top + 8) || spans()[0];
+}
+
+function openSentence(span) {
+  if (opened !== span) toggle(span);
+  const r = span.getBoundingClientRect();
+  if (r.top < 80 || r.bottom > innerHeight - 90) {
+    span.scrollIntoView({ block: 'center' });
+    placeTip(word || span);
+  }
+}
+
+function readFrom(span) {
+  openSentence(span);
+  say(sentence(Number(span.dataset.n))[0], () => {
+    const next = spans()[Number(span.dataset.n) + 1];
+    if (reading && next) readFrom(next);
+    else stopReading();
+  });
+}
+
+$('sayBtn').addEventListener('click', () => {
+  stopReading();
+  if (word) return say(word.textContent);
+  const span = opened || firstVisible();
+  openSentence(span);
+  say(sentence(Number(span.dataset.n))[0]);
+});
+$('contBtn').addEventListener('click', () => {
+  if (reading) return stopReading();
+  stopReading();
+  reading = true;
+  renderPlayer();
+  readFrom(opened || firstVisible());
+});
+$('slowBtn').addEventListener('click', () => {
+  slow = !slow;
+  store.set('slow', slow);
+  renderPlayer();
+});
+
+/* Domande sul racconto: in ceco, con la traduzione e la frase del testo dopo la risposta. */
+const quiz = story ? QUIZ[story.id] || [] : [];
+const quizKey = id => 'quiz.' + id;
+let qz = null;
+
+function startQuiz() {
+  stopReading();
+  closeTip();
+  qz = { i: 0, right: 0, answered: false, ok: false };
+  $('quizStart').hidden = true;
+  $('quizEnd').hidden = true;
+  $('quizAsk').hidden = false;
+  renderQuestion();
+  $('quiz').scrollIntoView({ block: 'start' });
+}
+
+function renderQuestion() {
+  const q = quiz[qz.i];
+  qz.answered = false;
+  $('qText').textContent = q.q;
+  const box = $('qOpts');
+  box.replaceChildren();
+  shuffle([q.right, ...q.wrong]).forEach((text, i) => {
+    const b = el('button', 'opt');
+    b.type = 'button';
+    b.lang = 'cs';
+    b.dataset.text = text;
+    b.append(el('kbd', '', String(i + 1)), text);
+    b.addEventListener('click', () => { b.blur(); answerQuestion(text, b); });
+    box.append(b);
+  });
+  $('qNote').hidden = true;
+  $('qNext').hidden = true;
+  renderQuizText();
+}
+
+function answerQuestion(text, btn) {
+  if (!qz || qz.answered) return;
+  const q = quiz[qz.i];
+  qz.answered = true;
+  qz.ok = text === q.right;
+  for (const b of $('qOpts').children) {
+    b.disabled = true;
+    if (b.dataset.text === q.right) b.classList.add('right');
+  }
+  if (qz.ok) {
+    qz.right++;
+    sfx.good();
+    sparkle(btn);
+  } else btn.classList.add('wrong');
+  $('qNote').hidden = false;
+  $('qNext').hidden = false;
+  renderQuizText();
+  /* Il pulsante Avanti non resta sotto la barra dell'ascolto. */
+  $('qNext').scrollIntoView({ block: 'nearest' });
+}
+
+/* Le scritte che dipendono dalla lingua: si rifanno anche quando la si cambia. */
+function renderQuizText() {
+  const best = store.get(quizKey(story.id), null);
+  $('quizBest').textContent = best === null ? '' : T('Risposte giuste: {a} su {b}', { a: best, b: quiz.length });
+  if (!qz) return;
+  $('qResult').textContent = T('Risposte giuste: {a} su {b}', { a: qz.right, b: quiz.length });
+  if (qz.i >= quiz.length) return;
+  const q = quiz[qz.i];
+  $('qStep').textContent = T('Domanda {a} di {b}', { a: qz.i + 1, b: quiz.length });
+  if (!qz.answered) return;
+  const note = $('qNote');
+  note.className = 'note ' + (qz.ok ? 'good' : 'bad');
+  const proof = el('small');
+  const link = el('a', '', `„${sentence(q.p)[0]}“`);
+  link.href = '#';
+  link.lang = 'cs';
+  link.title = T('Apri la frase');
+  link.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); goSentence(q.p); });
+  proof.append(`${T('Nel testo:')} `, link);
+  note.replaceChildren(el('b', '', qz.ok ? T('Giusto') : T('La risposta giusta è: {a}', { a: q.right })), el('small', '', q.tr[{ it: 0, uk: 1, en: 2 }[lang]]), proof);
+  $('qNext').textContent = T(qz.i + 1 < quiz.length ? 'Avanti' : 'Vedi il risultato');
+}
+
+/* Dal riquadro delle domande si torna alla frase che dà la risposta. */
+function goSentence(n) {
+  const span = spans()[n];
+  span.scrollIntoView({ block: 'center' });
+  if (opened !== span) toggle(span);
+  else placeTip(word || span);
+}
+
+function nextQuestion() {
+  if (!qz || !qz.answered) return;
+  qz.i++;
+  if (qz.i < quiz.length) return renderQuestion();
+  const best = store.get(quizKey(story.id), null);
+  store.set(quizKey(story.id), Math.max(best ?? 0, qz.right));
+  $('quizAsk').hidden = true;
+  $('quizEnd').hidden = false;
+  renderQuizText();
+  Punti.partita({ giuste: qz.right, totale: quiz.length, livello: story.level, perfetta: qz.right === quiz.length });
+  if (qz.right === quiz.length) celebrate();
+}
+
+$('quizBtn').addEventListener('click', startQuiz);
+$('qAgain').addEventListener('click', startQuiz);
+$('qNext').addEventListener('click', nextQuestion);
 
 function renderCount() {
   $('count').textContent = `${seen.size} / ${total}`;
@@ -268,12 +535,15 @@ function renderList() {
     bar.append(fill);
     const info = el('small');
     info.append(bar, T('{a} / {b} frasi', { a: n, b: all }));
+    const best = store.get(quizKey(s.id), null);
+    if (best !== null && QUIZ[s.id]) info.append(' · ', T('Domande: {a}/{b}', { a: best, b: QUIZ[s.id].length }));
     a.append(el('b', '', s.title), el('i', '', s.author), info);
     box.append(a);
   }
 }
 
 function onLang() {
+  stopReading();
   closeTip();
   if (!story) {
     $('menuLink').href = `index.html?lang=${lang}`;
@@ -283,8 +553,11 @@ function onLang() {
   }
   $('menuLink').textContent = T('← Racconti');
   $('menuLink').href = `cteni.html?lang=${lang}`;
-  $('hint').textContent = T('Tocca una frase per vedere la traduzione, poi tocca una sua parola per il significato.');
+  $('hint').textContent = T('Tocca una frase per vedere la traduzione, poi tocca una sua parola per il significato. I pulsanti in basso la leggono in ceco.');
   $('source').textContent = T(story.source);
+  renderPlayer();
+  renderVoice();
+  renderQuizText();
   renderCount();
 }
 
@@ -294,6 +567,8 @@ $('story').addEventListener('click', e => {
   const span = e.target.closest('.s');
   /* Se si sta selezionando del testo, non si apre nulla. */
   if (!span || String(getSelection())) return;
+  /* Toccare il testo ferma la lettura di seguito. */
+  if (reading) stopReading();
   const w = e.target.closest('.w');
   /* Nella frase già aperta, il tocco su una parola ne mostra il significato. */
   if (w && opened === span) showWord(w);
@@ -307,12 +582,14 @@ $('story').addEventListener('keydown', e => {
   }
 });
 document.addEventListener('click', e => {
-  if (opened && !e.target.closest('.s')) closeTip();
+  if (e.target.closest('#player')) return;
+  if (opened && !e.target.closest('.s')) { stopReading(); closeTip(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeTip();
+  if (e.key === 'Escape') { stopReading(); closeTip(); }
 });
-addEventListener('resize', () => { if (opened) placeTip(opened); });
+addEventListener('resize', () => { if (opened) placeTip(word || opened); });
+addEventListener('pagehide', () => { if (canSpeak) speechSynthesis.cancel(); });
 
 if (story) {
   $('readView').hidden = false;
@@ -320,6 +597,9 @@ if (story) {
   $('author').textContent = story.author;
   document.title = `${story.title} · Čtení`;
   buildStory();
+  $('player').hidden = !canSpeak;
+  $('quiz').hidden = !quiz.length;
+  startVoice();
 } else {
   $('startView').hidden = false;
   buildStart();
