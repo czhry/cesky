@@ -50,7 +50,16 @@ const readLang = () => {
   try { return localStorage.getItem(LANG_KEY); } catch (e) { return null; }
 };
 const urlLang = new URLSearchParams(location.search).get('lang');
-const pickLang = () => [urlLang, readLang()].find(l => LANGS.some(x => x[0] === l)) || 'it';
+/* Alla prima visita: la lingua del telefono o del computer (ceco, ucraino, italiano), altrimenti inglese. */
+const deviceLang = () => {
+  const map = { cs: 'cs', sk: 'cs', uk: 'uk', it: 'it', en: 'en' };
+  for (const l of navigator.languages || [navigator.language || '']) {
+    const code = map[String(l).slice(0, 2).toLowerCase()];
+    if (code) return code;
+  }
+  return 'en';
+};
+const pickLang = () => [urlLang, readLang(), deviceLang(), 'en'].find(l => LANGS.some(x => x[0] === l)) || LANGS[0][0];
 let lang = pickLang();
 /* La lingua del menu può essere diversa, se una pagina non ha quella scelta. */
 let menuLang = urlLang || readLang() || lang;
