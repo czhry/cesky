@@ -43,6 +43,12 @@ h1 { font: 700 1.9rem/1.1 var(--serif); margin: 14px 0 2px; }
 .s.seen { text-decoration: underline dotted var(--seen) 1px; text-underline-offset: 3px; }
 .s.on { background: var(--mark); }
 .s:focus-visible { outline: 2px solid var(--muted); outline-offset: 1px; }
+/* Nella frase aperta le parole si toccano una per una. */
+.s.on .w { border-bottom: 1px dashed var(--seen); }
+.s.on .w.on { background: var(--tip); color: var(--tip-ink); border-radius: 3px; border-bottom-color: transparent; }
+#tip .word { display: block; font-weight: 700; }
+#tip .word small { font-weight: 400; opacity: .8; }
+#tip .word + .sent { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--tip-ink) 25%, transparent); font-size: .88rem; opacity: .85; }
 #tip {
   position: absolute; z-index: 3; left: 0; top: 0;
   width: min(420px, calc(100vw - 24px));
@@ -60,9 +66,17 @@ h1 { font: 700 1.9rem/1.1 var(--serif); margin: 14px 0 2px; }
 }
 #tip.above::after { bottom: -5px; }
 #tip.below::after { top: -5px; }
-.stories { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-.stories a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); text-decoration: none; font-size: .88rem; }
-.stories a[aria-current] { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+#startView h2 { font: 700 1.9rem/1.1 var(--serif); margin: 14px 0 6px; }
+#startView fieldset { margin: 14px 0; }
+.list { display: grid; gap: 10px; margin: 6px 0 0; }
+.card { display: block; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); text-decoration: none; }
+.card:hover { border-color: var(--muted); }
+.card.last { border-color: var(--btn); box-shadow: 0 0 0 1px var(--btn); }
+.card b { display: block; font: 700 1.15rem/1.25 var(--serif); }
+.card i { display: block; margin: 2px 0 8px; color: var(--muted); font-family: var(--serif); font-size: .9rem; }
+.card small { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--btn); }
 .source { margin-top: 24px; padding-top: 10px; border-top: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
 </style>
 <link rel="stylesheet" href="shared/ui.css">
@@ -74,16 +88,27 @@ h1 { font: 700 1.9rem/1.1 var(--serif); margin: 14px 0 2px; }
     <span id="count"></span>
     <div class="langs" id="langs" role="group" aria-label="Language"></div>
   </header>
-  <h1 id="title"></h1>
-  <p class="author" id="author"></p>
-  <div class="stories" id="stories" role="group" aria-label="Racconto" data-ta></div>
-  <p class="hint" id="hint"></p>
-  <div id="story"></div>
-  <p class="source" id="source"></p>
+  <section id="startView" hidden>
+    <h2>Čtení</h2>
+    <p class="lead" data-t>Racconti veri di autori cechi. Scegli il livello e il racconto: tocca una frase per vederne la traduzione.</p>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips" id="levelChips"></div>
+    </fieldset>
+    <div class="list" id="list"></div>
+  </section>
+  <section id="readView" hidden>
+    <h1 id="title"></h1>
+    <p class="author" id="author"></p>
+    <p class="hint" id="hint"></p>
+    <div id="story"></div>
+    <p class="source" id="source"></p>
+  </section>
 </div>
 <div id="tip" role="status" hidden></div>
 
 <script src="data/cteni.js"></script>
+<script src="data/cteni-slova.js"></script>
 <script>
 'use strict';
 
@@ -92,14 +117,15 @@ const COL = { it: 1, uk: 2 };
 const store = makeStore('cteni.');
 
 const tip = $('tip');
-/* Il racconto scelto: dall'indirizzo (?story=), poi l'ultimo letto, poi il primo. */
-const wanted = new URLSearchParams(location.search).get('story') || store.get('story', STORIES[0].id);
-const story = STORIES.find(s => s.id === wanted) || STORIES[0];
-store.set('story', story.id);
-const seenKey = 'seen.' + story.id;
-const seen = new Set(store.get(seenKey, []));
+const LEVELS = { 1: 'Facile', 2: 'Medio', 3: 'Difficile' };
+/* Con ?story= si legge quel racconto; senza, la schermata iniziale con l'elenco. */
+const story = STORIES.find(s => s.id === new URLSearchParams(location.search).get('story'));
+if (story) store.set('story', story.id);
+const seenKey = id => 'seen.' + id;
+const seen = new Set(story ? store.get(seenKey(story.id), []) : []);
 let opened = null;
-const total = story.paragraphs.flat().length;
+const total = story ? story.paragraphs.flat().length : 0;
+const sentencesOf = s => s.paragraphs.flat().length;
 
 function buildStory() {
   const box = $('story');
@@ -110,7 +136,12 @@ function buildStory() {
       if (i) p.append(' ');
       const span = document.createElement('span');
       span.className = 's' + (seen.has(n) ? ' seen' : '');
-      span.textContent = s[0];
+      /* Ogni parola in uno span: nella frase aperta si tocca per il significato. */
+      for (const part of s[0].split(/(\p{L}+)/u)) {
+        if (!part) continue;
+        if (/\p{L}/u.test(part)) span.append(el('span', 'w', part));
+        else span.append(part);
+      }
       span.dataset.n = n;
       span.tabIndex = 0;
       span.setAttribute('role', 'button');
@@ -122,10 +153,36 @@ function buildStory() {
 }
 const sentence = n => story.paragraphs.flat()[n];
 
+let word = null;
+
 function closeTip() {
   if (opened) opened.classList.remove('on');
+  if (word) word.classList.remove('on');
   opened = null;
+  word = null;
   tip.hidden = true;
+}
+
+const sentenceText = n => { const s = sentence(n); return lang === 'en' ? itUk(s[1], s[2]) : s[COL[lang]]; };
+
+/* La parola: forma base e significato, e sotto la traduzione della frase. */
+function showWord(w) {
+  if (word) word.classList.remove('on');
+  if (word === w) {
+    word = null;
+    tip.textContent = sentenceText(Number(opened.dataset.n));
+    placeTip(opened);
+    return;
+  }
+  word = w;
+  w.classList.add('on');
+  const form = w.textContent.toLowerCase();
+  const base = FORMS[form] || form;
+  const mean = WORDS[base] || WORDS[base.toLowerCase()];
+  const head = el('span', 'word', base === form ? w.textContent : `${w.textContent} → ${base}`);
+  if (mean) head.append(el('small', '', ` · ${mean[{ it: 0, uk: 1, en: 2 }[lang]]}`));
+  tip.replaceChildren(head, el('span', 'sent', sentenceText(Number(opened.dataset.n))));
+  placeTip(w);
 }
 
 /* La nuvoletta va sopra la prima riga della frase; se non c'è posto, sotto l'ultima. */
@@ -160,13 +217,12 @@ function toggle(span, demo) {
   opened = span;
   span.classList.add('on');
   if (!demo) span.classList.add('seen');
-  const s = sentence(n);
-  tip.textContent = lang === 'en' ? itUk(s[1], s[2]) : s[COL[lang]];
+  tip.textContent = sentenceText(n);
   tip.hidden = false;
   placeTip(span);
   if (!demo && !seen.has(n)) {
     seen.add(n);
-    store.set(seenKey, [...seen]);
+    store.set(seenKey(story.id), [...seen]);
     renderCount();
   }
 }
@@ -176,11 +232,59 @@ function renderCount() {
   $('count').title = T('Frasi tradotte: {a} su {b}', { a: seen.size, b: total });
 }
 
+/* Schermata iniziale: i pulsanti dei livelli e i racconti del livello scelto. */
+const pickedLevel = () => Number(document.querySelector('input[name="level"]:checked').value);
+
+function buildStart() {
+  const last = STORIES.find(s => s.id === store.get('story', ''));
+  const saved = store.get('level', last ? last.level : 1);
+  for (const v of Object.keys(LEVELS)) {
+    const label = el('label');
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = 'level';
+    radio.value = v;
+    radio.checked = Number(v) === Number(saved);
+    radio.addEventListener('change', () => { store.set('level', pickedLevel()); renderList(); });
+    const span = el('span');
+    span.dataset.v = v;
+    label.append(radio, span);
+    $('levelChips').append(label);
+  }
+}
+
+function renderList() {
+  const box = $('list');
+  box.replaceChildren();
+  const lastId = store.get('story', '');
+  for (const s of STORIES.filter(x => x.level === pickedLevel())) {
+    const n = store.get(seenKey(s.id), []).length;
+    const all = sentencesOf(s);
+    const a = el('a', 'card' + (s.id === lastId ? ' last' : ''));
+    a.href = `cteni.html?story=${s.id}&lang=${lang}`;
+    const bar = el('span', 'bar');
+    const fill = el('span');
+    fill.style.width = `${Math.round(100 * n / all)}%`;
+    bar.append(fill);
+    const info = el('small');
+    info.append(bar, T('{a} / {b} frasi', { a: n, b: all }));
+    a.append(el('b', '', s.title), el('i', '', s.author), info);
+    box.append(a);
+  }
+}
+
 function onLang() {
   closeTip();
-  $('hint').textContent = T('Tocca una frase per vedere la traduzione. Toccala di nuovo per chiuderla.');
+  if (!story) {
+    $('menuLink').href = `index.html?lang=${lang}`;
+    document.querySelectorAll('#levelChips span').forEach(x => { x.textContent = T(LEVELS[x.dataset.v]); });
+    renderList();
+    return;
+  }
+  $('menuLink').textContent = T('← Racconti');
+  $('menuLink').href = `cteni.html?lang=${lang}`;
+  $('hint').textContent = T('Tocca una frase per vedere la traduzione, poi tocca una sua parola per il significato.');
   $('source').textContent = T(story.source);
-  for (const a of $('stories').children) a.href = `cteni.html?story=${a.dataset.id}&lang=${lang}`;
   renderCount();
 }
 
@@ -189,7 +293,11 @@ function onLang() {
 $('story').addEventListener('click', e => {
   const span = e.target.closest('.s');
   /* Se si sta selezionando del testo, non si apre nulla. */
-  if (span && !String(getSelection())) toggle(span);
+  if (!span || String(getSelection())) return;
+  const w = e.target.closest('.w');
+  /* Nella frase già aperta, il tocco su una parola ne mostra il significato. */
+  if (w && opened === span) showWord(w);
+  else toggle(span);
 });
 $('story').addEventListener('keydown', e => {
   const span = e.target.closest('.s');
@@ -206,22 +314,20 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('resize', () => { if (opened) placeTip(opened); });
 
-$('title').textContent = story.title;
-$('author').textContent = story.author;
-document.title = `${story.title} · Čtení`;
-/* Un pulsante per racconto: si cambia ricaricando con ?story=. */
-for (const s of STORIES) {
-  const a = el('a', '', s.title);
-  a.dataset.id = s.id;
-  a.href = `cteni.html?story=${s.id}`;
-  if (s === story) a.setAttribute('aria-current', 'true');
-  $('stories').append(a);
+if (story) {
+  $('readView').hidden = false;
+  $('title').textContent = story.title;
+  $('author').textContent = story.author;
+  document.title = `${story.title} · Čtení`;
+  buildStory();
+} else {
+  $('startView').hidden = false;
+  buildStart();
 }
-buildStory();
 buildLangs();
 applyLang();
 /* La prima volta si apre da sola sulla prima frase: si capisce subito come funziona. */
-if (!seen.size) toggle(document.querySelector('.s'), true);
+if (story && !seen.size) toggle(document.querySelector('.s'), true);
 </script>
 </body>
 </html>
