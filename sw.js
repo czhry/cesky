@@ -2,7 +2,7 @@
 /* Service worker: salva tutti i file del sito per giocare anche senza rete.
    VERSION e FILES li scrive tools/pwa.mjs: non modificarli a mano. */
 
-const VERSION = '81b35a3538';
+const VERSION = '898f0bf65b';
 const FILES = [
   './',
   'casovani.html',
