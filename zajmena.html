@@ -2,7 +2,7 @@
 <html lang="it" data-game="zajmena">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-n3o40KJHkgGj5Kxpn4dwg/O6+heq4bqtLXJ94TlCJl0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-+tvhypRWCM904EKKJQ+MWPiC2FM1+snZqAtWieQ8s+E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -164,14 +164,27 @@ function wrongs(fi, pi) {
   return [...new Set(out)].filter(x => x !== right);
 }
 
+const SHORT = { mně: 'mi', tobě: 'ti', jemu: 'mu', tebe: 'tě', jeho: 'ho' };
+
+const swapMe = f => (/mně$/.test(f) ? f.replace(/mně$/, 'mě') : /mě$/.test(f) ? f.replace(/mě$/, 'mně') : null);
+
 function makeQuestion(level, seen) {
   const L = LEVELS[level];
   for (let tries = 0; tries < 80; tries++) {
     const fi = any(L.frames);
-    const pi = any(L.people);
+    /* Al Difficile «já» esce più spesso (circa 1 su 3): è lì la trappola mě/mně. */
+    const pi = level === 3 && Math.random() < 0.25 ? 0 : any(L.people);
     if (seen.has(`${fi}.${pi}`)) continue;
+    /* Frasi col contrasto: solo dove forma corta e lunga sono diverse (já, ty, on). */
+    if (FRAMES[fi].long && pi > 2) continue;
     const right = FRAMES[fi].forms[pi];
     const pool = shuffle(wrongs(fi, pi));
+    /* Nelle frasi col contrasto la forma corta c'è sempre: è l'errore da riconoscere. */
+    const short = FRAMES[fi].long && SHORT[right];
+    if (short) pool.unshift(short);
+    /* Con la preposizione e «já» c'è sempre la trappola mě/mně: na mě ↔ na mně, ke mně ↔ ke mě. */
+    const swap = FRAMES[fi].prep && pi === 0 && swapMe(right);
+    if (swap) pool.unshift(swap);
     /* Se mancano esche: la stessa frase con un'altra persona. */
     const others = shuffle(FRAMES[fi].forms.filter(f => f !== right));
     const opts = [right];
@@ -263,6 +276,8 @@ function renderTexts() {
   res.className = 'explain ' + (q.ok ? 'good' : 'bad');
   res.textContent = '';
   res.append(el('b', '', q.ok ? T('Giusto!') : T('No: la risposta giusta è')), ' ', el('b', '', q.answer));
+  if (fr.prep && q.pi === 0 && swapMe(q.answer)) res.append(el('p', '', T('mně dopo k, o, kvůli, proti, po (3° e 6° caso: komu? o kom?); mě dopo bez, do, u, pro, na, kromě, místo, vedle (2° e 4° caso: koho? co?).')));
+  if (fr.long) res.append(el('p', '', T('Qui il pronome è in contrasto con qualcun altro: ci vuole la forma lunga (mně, tobě, jemu, tebe, jeho), mai quella corta.')));
   /* Tutte le forme della persona, per confrontarle. */
   const forms = [...new Set(FRAMES.map(f => f.forms[q.pi]))].join(' · ');
   res.append(el('p', '', `${T('Tutte le forme di «{p}»:', { p: who[0] })} ${forms}`));
