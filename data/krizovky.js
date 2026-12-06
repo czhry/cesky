@@ -579,34 +579,6 @@ const HIDE_KINDS = {
   cislo: { cs: 'číslo', it: 'un numero', uk: 'число', en: 'a number' }
 };
 
-/* Slovní úloha: problemi scritti per questo gioco. a: la risposta, un numero. */
-DATA.problems = {
-  1: [
-    { a: '4', cs: 'Na stromě sedí sedm vrabců. Tři odletí. Kolik vrabců zůstane na stromě?', it: 'Su un albero ci sono sette passeri. Tre volano via. Quanti passeri restano sull’albero?', uk: 'На дереві сидять сім горобців. Троє відлітають. Скільки горобців залишиться на дереві?', en: 'Seven sparrows sit in a tree. Three fly away. How many sparrows are left in the tree?' },
-    { a: '6', cs: 'Petr má dvanáct pastelek. Polovinu dá sestře. Kolik pastelek mu zůstane?', it: 'Petr ha dodici pastelli. Ne dà metà alla sorella. Quanti pastelli gli restano?', uk: 'Петр має дванадцять олівців. Половину він дає сестрі. Скільки олівців у нього залишиться?', en: 'Petr has twelve crayons. He gives half to his sister. How many crayons does he have left?' },
-    { a: '9', cs: 'V košíku je pět jablek a čtyři hrušky. Kolik kusů ovoce je v košíku?', it: 'Nel cestino ci sono cinque mele e quattro pere. Quanti frutti ci sono nel cestino?', uk: 'У кошику п’ять яблук і чотири груші. Скільки фруктів у кошику?', en: 'There are five apples and four pears in the basket. How many pieces of fruit are in the basket?' },
-    { a: '15', cs: 'Rohlík stojí tři koruny. Kolik korun zaplatíš za pět rohlíků?', it: 'Un rohlík costa tre corone. Quante corone paghi per cinque rohlíky?', uk: 'Рогалик коштує три крони. Скільки крон ти заплатиш за п’ять рогаликів?', en: 'A bread roll costs three crowns. How many crowns do you pay for five rolls?' },
-    { a: '12', cs: 'Kočka má čtyři nohy. Kolik noh mají dohromady tři kočky?', it: 'Un gatto ha quattro zampe. Quante zampe hanno in tutto tre gatti?', uk: 'Кішка має чотири лапи. Скільки лап разом у трьох кішок?', en: 'A cat has four legs. How many legs do three cats have altogether?' },
-    { a: '8', cs: 'Eva měla deset bonbonů. Dva snědla. Kolik bonbonů jí zbylo?', it: 'Eva aveva dieci caramelle. Ne ha mangiate due. Quante caramelle le sono rimaste?', uk: 'Єва мала десять цукерок. Дві вона з’їла. Скільки цукерок у неї залишилося?', en: 'Eva had ten sweets. She ate two. How many sweets does she have left?' }
-  ],
-  2: [
-    { a: '15', cs: 'Film začíná v 17:40 a trvá 95 minut. Kolik minut po sedmé hodině večer skončí?', it: 'Il film comincia alle 17:40 e dura 95 minuti. Quanti minuti dopo le sette di sera finisce?', uk: 'Фільм починається о 17:40 і триває 95 хвилин. Через скільки хвилин після сьомої вечора він закінчиться?', en: 'The film starts at 17:40 and lasts 95 minutes. How many minutes after seven in the evening does it end?' },
-    { a: '15', cs: 'Jana je o pět let starší než Eva. Dohromady mají 25 let. Kolik let je Janě?', it: 'Jana ha cinque anni più di Eva. Insieme hanno 25 anni. Quanti anni ha Jana?', uk: 'Яна на п’ять років старша за Єву. Разом їм 25 років. Скільки років Яні?', en: 'Jana is five years older than Eva. Together they are 25. How old is Jana?' },
-    { a: '15', cs: 'V autobusu jede 18 lidí. Na zastávce 7 lidí vystoupí a 4 nastoupí. Kolik lidí jede dál?', it: 'Sull’autobus ci sono 18 persone. Alla fermata ne scendono 7 e ne salgono 4. Quante persone proseguono?', uk: 'В автобусі їде 18 людей. На зупинці 7 виходять і 4 заходять. Скільки людей їде далі?', en: '18 people are on the bus. At the stop 7 get off and 4 get on. How many people ride on?' },
-    { a: '6', cs: 'Babička upekla 30 koláčů. Každé ze čtyř vnoučat snědlo 6 koláčů. Kolik koláčů zbylo?', it: 'La nonna ha fatto 30 dolcetti. Ognuno dei quattro nipoti ne ha mangiati 6. Quanti dolcetti sono rimasti?', uk: 'Бабуся спекла 30 пиріжків. Кожне з чотирьох онуків з’їло 6. Скільки пиріжків залишилося?', en: 'Grandma baked 30 buns. Each of her four grandchildren ate 6. How many buns are left?' },
-    { a: '23', cs: 'Týden má sedm dní. Kolik dní mají tři týdny a dva dny?', it: 'Una settimana ha sette giorni. Quanti giorni sono tre settimane e due giorni?', uk: 'Тиждень має сім днів. Скільки днів у трьох тижнях і двох днях?', en: 'A week has seven days. How many days are three weeks and two days?' },
-    { a: '40', cs: 'Lístek na tramvaj stojí 30 korun. Kolik korun ti vrátí, když platíš stokorunou za dva lístky?', it: 'Un biglietto del tram costa 30 corone. Quanto ti danno di resto se paghi due biglietti con 100 corone?', uk: 'Квиток на трамвай коштує 30 крон. Скільки крон тобі повернуть, якщо за два квитки ти платиш сотнею?', en: 'A tram ticket costs 30 crowns. How much change do you get if you pay for two tickets with a 100-crown note?' }
-  ],
-  3: [
-    { a: '10', cs: 'Otec je třikrát starší než syn. Za deset let bude jen dvakrát starší. Kolik let je dnes synovi?', it: 'Il padre ha il triplo degli anni del figlio. Fra dieci anni ne avrà solo il doppio. Quanti anni ha oggi il figlio?', uk: 'Батько втричі старший за сина. Через десять років він буде старший лише вдвічі. Скільки років синові сьогодні?', en: 'A father is three times as old as his son. In ten years he will be only twice as old. How old is the son today?' },
-    { a: '16', cs: 'Ve třídě je 28 žáků. Dívek je o čtyři víc než chlapců. Kolik dívek je ve třídě?', it: 'In classe ci sono 28 alunni. Le ragazze sono quattro più dei ragazzi. Quante ragazze ci sono?', uk: 'У класі 28 учнів. Дівчат на чотири більше, ніж хлопців. Скільки дівчат у класі?', en: 'There are 28 pupils in the class. There are four more girls than boys. How many girls are there?' },
-    { a: '100', cs: 'Kilo jablek stojí 40 korun. Kolik korun zaplatíš za dvě a půl kila?', it: 'Un chilo di mele costa 40 corone. Quante corone paghi per due chili e mezzo?', uk: 'Кілограм яблук коштує 40 крон. Скільки крон ти заплатиш за два з половиною кілограми?', en: 'A kilo of apples costs 40 crowns. How many crowns do you pay for two and a half kilos?' },
-    { a: '3', cs: 'Hlemýžď leze na zeď vysokou 5 metrů. Ve dne vyleze 3 metry, v noci sklouzne o 2 metry. Kolikátý den bude nahoře?', it: 'Una lumaca sale su un muro alto 5 metri. Di giorno sale 3 metri, di notte scivola giù di 2. In quale giorno arriva in cima?', uk: 'Равлик лізе на стіну заввишки 5 метрів. Удень він піднімається на 3 метри, уночі сповзає на 2. На який день він буде нагорі?', en: 'A snail climbs a wall 5 metres high. By day it climbs 3 metres, at night it slides back 2. On which day does it reach the top?' },
-    { a: '11', cs: 'Myslím si číslo. Když ho vynásobím čtyřmi a přičtu šest, dostanu 50. Jaké číslo si myslím?', it: 'Penso un numero. Se lo moltiplico per quattro e aggiungo sei, ottengo 50. Che numero penso?', uk: 'Я загадав число. Якщо помножити його на чотири й додати шість, вийде 50. Яке число я загадав?', en: 'I’m thinking of a number. If I multiply it by four and add six, I get 50. What is my number?' },
-    { a: '24', cs: 'Tři kamarádi si rozdělili 48 bonbonů. Druhý dostal dvakrát víc než první a třetí třikrát víc než první. Kolik bonbonů dostal třetí?', it: 'Tre amici si sono divisi 48 caramelle. Il secondo ne ha avute il doppio del primo e il terzo il triplo del primo. Quante ne ha avute il terzo?', uk: 'Троє друзів поділили 48 цукерок. Другий отримав удвічі більше, ніж перший, а третій утричі більше, ніж перший. Скільки цукерок отримав третій?', en: 'Three friends shared 48 sweets. The second got twice as many as the first and the third three times as many as the first. How many did the third get?' }
-  ]
-};
-
 /* English */
 TR.en = {
   "passaporto": "passport",
@@ -846,19 +818,17 @@ TR.en = {
   "cane": "dog"
 };
 
-/* Tipi nuovi: Vyškrtávačka, Skládačka, Doplňovačka, Skrývačka, Slovní úloha. */
+/* Tipi nuovi: Vyškrtávačka, Skládačka, Doplňovačka, Skrývačka. */
 Object.assign(TR.cs, {
   'Altri rompicapi': 'Další hlavolamy',
   'Cancella le lettere doppie: resta una parola.': 'Vyškrtej dvojice písmen: zbude slovo.',
   'Rimetti in ordine i pezzi di un proverbio.': 'Slož přísloví z kousků.',
   'Riempi le righe: in colonna esce la tajenka.': 'Vyplň řádky: ve sloupci vyjde tajenka.',
   'Una parola nascosta fra le parole di una frase.': 'Slovo schované mezi slovy věty.',
-  'Piccoli problemi con i numeri, in ceco.': 'Malé slovní úlohy s čísly.',
   'Tocca le lettere che nella griglia compaiono due volte per cancellarle. Quelle che restano, lette riga per riga, formano una parola.': 'Ťukáním vyškrtej písmena, která jsou v mřížce dvakrát. Zbylá písmena dají po řádcích slovo.',
   'Rimetti in ordine i pezzi di due lettere: ne viene fuori un proverbio ceco.': 'Seřaď kousky po dvou písmenech: vyjde české přísloví.',
   'In questa frase si nasconde una parola, a cavallo fra due parole vicine. Trovala.': 'V této větě se skrývá slovo, rozdělené mezi dvě sousední slova. Najdi ho.',
   'Cerca: {k}': 'Hledej: {k}',
-  'Risolvi il problema e scrivi il numero.': 'Vyřeš úlohu a napiš číslo.',
   'Tajenka: la colonna colorata': 'Tajenka: barevný sloupec',
   'Ogni riga è una parola: leggi l’indizio e scrivila. Nella colonna colorata, dall’alto in basso, si legge la tajenka.': 'Každý řádek je jedno slovo: přečti nápovědu a napiš ho. V barevném sloupci shora dolů čteš tajenku.'
 });
@@ -868,12 +838,10 @@ Object.assign(TR.uk, {
   'Rimetti in ordine i pezzi di un proverbio.': 'Склади прислів’я зі шматочків.',
   'Riempi le righe: in colonna esce la tajenka.': 'Заповни рядки: у стовпці вийде таємне слово.',
   'Una parola nascosta fra le parole di una frase.': 'Слово, сховане між словами речення.',
-  'Piccoli problemi con i numeri, in ceco.': 'Маленькі задачі з числами чеською.',
   'Tocca le lettere che nella griglia compaiono due volte per cancellarle. Quelle che restano, lette riga per riga, formano una parola.': 'Торкайся літер, які трапляються в сітці двічі, щоб викреслити їх. Ті, що залишаться, рядок за рядком утворять слово.',
   'Rimetti in ordine i pezzi di due lettere: ne viene fuori un proverbio ceco.': 'Розстав шматочки по дві літери: вийде чеське прислів’я.',
   'In questa frase si nasconde una parola, a cavallo fra due parole vicine. Trovala.': 'У цьому реченні сховане слово, розділене між двома сусідніми словами. Знайди його.',
   'Cerca: {k}': 'Шукай: {k}',
-  'Risolvi il problema e scrivi il numero.': 'Розв’яжи задачу й напиши число.',
   'Tajenka: la colonna colorata': 'Таємне слово: кольоровий стовпець',
   'Ogni riga è una parola: leggi l’indizio e scrivila. Nella colonna colorata, dall’alto in basso, si legge la tajenka.': 'Кожен рядок — це слово: прочитай підказку й напиши його. У кольоровому стовпці згори вниз читається таємне слово (tajenka).'
 });
@@ -883,12 +851,10 @@ Object.assign(TR.en, {
   'Rimetti in ordine i pezzi di un proverbio.': 'Put the pieces of a proverb back in order.',
   'Riempi le righe: in colonna esce la tajenka.': 'Fill in the rows: the column spells the hidden word.',
   'Una parola nascosta fra le parole di una frase.': 'A word hidden between the words of a sentence.',
-  'Piccoli problemi con i numeri, in ceco.': 'Little number problems, in Czech.',
   'Tocca le lettere che nella griglia compaiono due volte per cancellarle. Quelle che restano, lette riga per riga, formano una parola.': 'Tap the letters that appear twice in the grid to cross them out. The ones left, read row by row, make a word.',
   'Rimetti in ordine i pezzi di due lettere: ne viene fuori un proverbio ceco.': 'Put the two-letter pieces in order: they make a Czech proverb.',
   'In questa frase si nasconde una parola, a cavallo fra due parole vicine. Trovala.': 'A word is hiding in this sentence, split across two neighbouring words. Find it.',
   'Cerca: {k}': 'Look for: {k}',
-  'Risolvi il problema e scrivi il numero.': 'Solve the problem and write the number.',
   'Tajenka: la colonna colorata': 'Hidden word: the coloured column',
   'Ogni riga è una parola: leggi l’indizio e scrivila. Nella colonna colorata, dall’alto in basso, si legge la tajenka.': 'Each row is a word: read the clue and write it. The coloured column, read from top to bottom, spells the hidden word (tajenka).'
 });
@@ -1433,84 +1399,6 @@ for (const [a, b, l, ita, itb, csb, uka, ukb, ena, enb] of MORE_MARKS) {
     for (const [it, tr] of Object.entries(v)) if (!(it in k)) k[it] = tr;
   }
 }
-
-/* Slovní úloha: modelli con i numeri a caso (krizovky.html, makeProblem). I numeri nel testo sono sempre
-   quelli che vogliono il genitivo plurale in ceco e in ucraino (5–9, 0, 11–14 in fondo): pět rohlíků, п’ять рогаликів.
-   n: {lettera: [minimo, massimo, passo]}; ok: condizione sui numeri; ans: la risposta. */
-const PROBLEM_MAKERS = {
-  1: [
-    { n: { a: [5, 15], b: [5, 15] }, ans: v => v.a + v.b,
-      cs: 'Máma koupila {a} rohlíků a táta {b} rohlíků. Kolik rohlíků koupili dohromady?',
-      it: 'La mamma ha comprato {a} panini e il papà {b}. Quanti panini hanno comprato in tutto?',
-      uk: 'Мама купила {a} рогаликів, а тато {b}. Скільки рогаликів вони купили разом?',
-      en: 'Mum bought {a} rolls and Dad bought {b}. How many rolls did they buy altogether?' },
-    { n: { a: [15, 30], b: [5, 14] }, ok: v => v.a - v.b >= 1, ans: v => v.a - v.b,
-      cs: 'Ve třídě je {a} dětí. {b} dětí jde domů. Kolik dětí zůstane ve třídě?',
-      it: 'In classe ci sono {a} bambini. {b} bambini vanno a casa. Quanti bambini restano in classe?',
-      uk: 'У класі {a} дітей. {b} дітей іде додому. Скільки дітей залишиться в класі?',
-      en: 'There are {a} children in the classroom. {b} children go home. How many children stay in the classroom?' },
-    { n: { a: [5, 20], b: [5, 12] }, ans: v => v.a + v.b,
-      cs: 'Na parkovišti stojí {a} aut. Přijede ještě {b} aut. Kolik aut je teď na parkovišti?',
-      it: 'Nel parcheggio ci sono {a} macchine. Ne arrivano altre {b}. Quante macchine ci sono ora nel parcheggio?',
-      uk: 'На парковці стоїть {a} машин. Приїжджає ще {b} машин. Скільки машин тепер на парковці?',
-      en: 'There are {a} cars in the car park. {b} more cars arrive. How many cars are in the car park now?' },
-    { n: { a: [15, 30], b: [5, 14] }, ok: v => v.a > v.b, ans: v => v.a - v.b,
-      cs: 'Babička upekla {a} koláčů. Děti snědly {b} koláčů. Kolik koláčů zbylo?',
-      it: 'La nonna ha cotto {a} dolcetti. I bambini ne hanno mangiati {b}. Quanti dolcetti sono rimasti?',
-      uk: 'Бабуся спекла {a} пиріжків. Діти з’їли {b} пиріжків. Скільки пиріжків залишилося?',
-      en: 'Grandma baked {a} buns. The children ate {b} buns. How many buns are left?' }
-  ],
-  2: [
-    { n: { a: [90, 180, 10], b: [5, 9] }, ans: v => v.a * v.b,
-      cs: 'Jeden lístek do kina stojí {a} korun. Kolik korun zaplatí {b} kamarádů za lístky?',
-      it: 'Un biglietto del cinema costa {a} corone. Quante corone pagano {b} amici per i biglietti?',
-      uk: 'Один квиток у кіно коштує {a} крон. Скільки крон заплатять {b} друзів за квитки?',
-      en: 'One cinema ticket costs {a} crowns. How many crowns do {b} friends pay for their tickets?' },
-    { n: { a: [6, 12, 2], b: [5, 9] }, ans: v => v.a * v.b,
-      cs: 'V krabici je {a} vajec. Kolik vajec je v {b} krabicích?',
-      it: 'In una scatola ci sono {a} uova. Quante uova ci sono in {b} scatole?',
-      uk: 'У коробці {a} яєць. Скільки яєць у {b} коробках?',
-      en: 'There are {a} eggs in a box. How many eggs are there in {b} boxes?' },
-    { n: { k: [5, 9], b: [5, 9] }, ok: v => v.k * v.b >= 25, ans: v => v.k,
-      cs: '{ab} bonbonů rozdělíme spravedlivě mezi {b} dětí. Kolik bonbonů dostane každé dítě?',
-      it: 'Dividiamo {ab} caramelle in parti uguali fra {b} bambini. Quante caramelle riceve ogni bambino?',
-      uk: '{ab} цукерок ділимо порівну між {b} дітьми. Скільки цукерок отримає кожна дитина?',
-      en: 'We share {ab} sweets equally among {b} children. How many sweets does each child get?',
-      more: v => ({ ab: v.k * v.b }) },
-    { n: { a: [200, 500, 50], b: [105, 195, 10] }, ans: v => v.a - v.b,
-      cs: 'Mám {a} korun. Koupím si knihu za {b} korun. Kolik korun mi zbude?',
-      it: 'Ho {a} corone. Compro un libro da {b} corone. Quante corone mi restano?',
-      uk: 'У мене {a} крон. Я купую книжку за {b} крон. Скільки крон у мене залишиться?',
-      en: 'I have {a} crowns. I buy a book for {b} crowns. How many crowns do I have left?' }
-  ],
-  3: [
-    { n: { a: [60, 120, 10], b: [5, 9] }, ans: v => v.a * v.b,
-      cs: 'Vlak jede rychlostí {a} kilometrů za hodinu. Kolik kilometrů ujede za {b} hodin?',
-      it: 'Un treno va a {a} chilometri all’ora. Quanti chilometri fa in {b} ore?',
-      uk: 'Потяг їде зі швидкістю {a} кілометрів на годину. Скільки кілометрів він проїде за {b} годин?',
-      en: 'A train travels at {a} kilometres per hour. How many kilometres does it travel in {b} hours?' },
-    { n: { a: [25, 60, 5], b: [25, 60, 5], c: [5, 9], d: [5, 9] }, ans: v => v.a * v.c + v.b * v.d,
-      cs: 'Kilo jablek stojí {a} korun a kilo hrušek {b} korun. Kolik korun zaplatíš za {c} kil jablek a {d} kil hrušek?',
-      it: 'Un chilo di mele costa {a} corone e un chilo di pere {b} corone. Quante corone paghi per {c} chili di mele e {d} chili di pere?',
-      uk: 'Кілограм яблук коштує {a} крон, а кілограм груш {b} крон. Скільки крон ти заплатиш за {c} кілограмів яблук і {d} кілограмів груш?',
-      en: 'A kilo of apples costs {a} crowns and a kilo of pears {b} crowns. How many crowns do you pay for {c} kilos of apples and {d} kilos of pears?' },
-    { n: { a: [5, 14], b: [5, 9], c: [5, 10] }, ans: v => v.a + (v.a + v.b) + 2 * v.c,
-      cs: 'Petrovi je {a} let. Jeho sestra je o {b} let starší. Kolik let jim bude dohromady za {c} let?',
-      it: 'Petr ha {a} anni. Sua sorella ha {b} anni più di lui. Quanti anni avranno in tutto fra {c} anni?',
-      uk: 'Петрові {a} років. Його сестра на {b} років старша. Скільки років їм буде разом через {c} років?',
-      en: 'Petr is {a} years old. His sister is {b} years older. How old will they be altogether in {c} years?' },
-    { n: { a: [5, 20], b: [5, 14] }, ans: v => 2 * v.a + 4 * v.b,
-      cs: 'Na statku je {a} slepic a {b} krav. Kolik nohou mají všechna zvířata dohromady?',
-      it: 'In una fattoria ci sono {a} galline e {b} mucche. Quante zampe hanno in tutto?',
-      uk: 'На фермі {a} курей і {b} корів. Скільки ніг у всіх тварин разом?',
-      en: 'On a farm there are {a} hens and {b} cows. How many legs do all the animals have together?' },
-    { n: { a: [5, 9], b: [15, 30, 5] }, ans: v => v.a * v.b * 7,
-      cs: 'Pavel čte každý den {b} minut. Kolik minut přečte za {a} týdnů?',
-      it: 'Pavel legge {b} minuti ogni giorno. Quanti minuti legge in {a} settimane?',
-      uk: 'Павел щодня читає {b} хвилин. Скільки хвилин він прочитає за {a} тижнів?',
-      en: 'Pavel reads for {b} minutes every day. How many minutes does he read in {a} weeks?' }
-  ]
-};
 
 /* Più varietà (2/12/2026): proverbi, indovinelli, frasi di Skrývačka e coppie di Přísuvka. */
 DATA.sayings[1].push(

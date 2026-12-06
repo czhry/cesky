@@ -2,7 +2,7 @@
 <html lang="it" data-game="krizovky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-JxLEBamRvOXgkB90AP82ESRsRkpySWGCerAp9ZNyqdg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-Tq7Eo058nSaJA8gtV5sEbhfp8eOAzHATi8zff+4zCUg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -366,8 +366,7 @@ const TYPES = [
   ['vyskrtavka', 'Vyškrtávačka', 'Cancella le lettere doppie: resta una parola.'],
   ['skladacka', 'Skládačka', 'Rimetti in ordine i pezzi di un proverbio.'],
   ['doplnovacka', 'Doplňovačka', 'Riempi le righe: in colonna esce la tajenka.'],
-  ['skryvacka', 'Skrývačka', 'Una parola nascosta fra le parole di una frase.'],
-  ['uloha', 'Slovní úloha', 'Piccoli problemi con i numeri, in ceco.']
+  ['skryvacka', 'Skrývačka', 'Una parola nascosta fra le parole di una frase.']
 ];
 /* Questi due si giocano sulla griglia, non con le tessere. */
 const ON_GRID = ['krizovka', 'obrazkova', 'tajenka', 'doplnovacka'];
@@ -447,14 +446,13 @@ const PREVIEWS = {
   vyskrtavka: ['ŠLŠEV', '*L*E*V'],
   skladacka: ['~DÁ^KO~HL', '*K*D*O*H*L'],
   doplnovacka: ['K*OS', 'L*EV', 'M*ED'],
-  skryvacka: ['MLÉ*K*O', '*SMEDEM'],
-  uloha: ['3+4>*?']
+  skryvacka: ['MLÉ*K*O', '*SMEDEM']
 };
 const GROUPS = [
   ['', ['krizovka', 'obrazkova', 'tajenka']],
   ['Giochi con le lettere', ['zamenka', 'prisuvka', 'darvinka', 'presmycka', 'carky']],
   ['Figure, numeri e indovinelli', ['rebus', 'klicovka', 'ciselka', 'hadanka']],
-  ['Altri rompicapi', ['vyskrtavka', 'skladacka', 'doplnovacka', 'skryvacka', 'uloha']]
+  ['Altri rompicapi', ['vyskrtavka', 'skladacka', 'doplnovacka', 'skryvacka']]
 ];
 const CARD_COLORS = ['--bar', '--ok', '--accent', '--btn'];
 
@@ -1008,36 +1006,8 @@ const MAKERS = {
       answer: h.w, fixed: [], decoys: decoyCount() + 1,
       meaning: lang === 'cs' ? '' : trObj(h), learn: [h.w]
     };
-  },
-  uloha() {
-    /* Due volte su tre un problema coi numeri a caso, se no uno di quelli scritti a mano. */
-    const q = (rnd(3) && makeProblem(game.level)) || fromList('problems');
-    return {
-      type: 'uloha',
-      intro: 'Risolvi il problema e scrivi il numero.',
-      build(card) {
-        card.append(el('div', 'clue', q.cs));
-        if (game.level < 3 && lang !== 'cs') card.append(el('div', 'gloss', trObj(q)));
-      },
-      answer: q.a, fixed: [], decoys: 5, tiles: shuffle([...'0123456789']), answerTr: '', learn: []
-    };
   }
 };
-
-/* Slovní úloha da un modello di PROBLEM_MAKERS: numeri a caso, sempre col genitivo plurale. */
-const numOk = n => Number.isInteger(n) && n >= 5 && ([0, 5, 6, 7, 8, 9].includes(n % 10) || (n % 100 >= 11 && n % 100 <= 14));
-function makeProblem(level) {
-  for (let t = 0; t < 300; t++) {
-    const m = any(PROBLEM_MAKERS[level]);
-    const v = {};
-    for (const [k, [lo, hi, step = 1]] of Object.entries(m.n)) v[k] = lo + step * rnd(Math.floor((hi - lo) / step) + 1);
-    Object.assign(v, m.more ? m.more(v) : {});
-    if (!Object.values(v).every(numOk) || (m.ok && !m.ok(v))) continue;
-    const fill = s => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
-    return { a: String(m.ans(v)), cs: fill(m.cs), it: fill(m.it), uk: fill(m.uk), en: fill(m.en) };
-  }
-  return null;
-}
 
 /* Darvinka: un passo alla volta sulla stessa catena. */
 function makeChain() {
@@ -1124,7 +1094,7 @@ function showStage(p) {
 }
 
 /* Il tempo: un po' per leggere, qualche secondo per ogni casella; più largo ai livelli facili. */
-const READ_TIME = { hadanka: 20, uloha: 20, ciselka: 20, vyskrtavka: 20, skryvacka: 15, rebus: 15, klicovka: 10, skladacka: 10 };
+const READ_TIME = { hadanka: 20, ciselka: 20, vyskrtavka: 20, skryvacka: 15, rebus: 15, klicovka: 10, skladacka: 10 };
 function timeFor(p) {
   const units = unitsOf(p);
   const n = units.filter((c, i) => c !== ' ' && !p.fixed.includes(i)).length;
