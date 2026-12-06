@@ -2,7 +2,7 @@
 <html lang="it" data-game="dvojice">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-pmPX/T25+80p4c5Y7puuMZ8o7FLOboPRtT38FyW8GmY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-d5v1lEKjI4noHtNjB4EX5W86zfJUk6pMXAs8rX/e93c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -54,6 +54,7 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
 .pl.on { opacity: 1; transform: none; background: var(--c); color: #fff; box-shadow: 0 4px 12px rgb(0 0 0 / .2); }
 .pl[data-p="0"] { --c: var(--p0); --soft: var(--p0-soft); }
 .pl[data-p="1"] { --c: var(--p1); --soft: var(--p1-soft); }
+#soloHud .pl { opacity: 1; transform: none; }
 #turn { text-align: center; margin: 0; font-weight: 700; color: var(--c); }
 #turn[data-p="0"] { --c: var(--p0); }
 #turn[data-p="1"] { --c: var(--p1); }
@@ -100,7 +101,15 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
   <section class="view" id="startView">
     <div class="langs" id="langs" role="group" aria-label="Language"></div>
     <h2 data-t>Coppie di carte</h2>
-    <p class="lead" data-t>Per due giocatori, Blu e Rosso. A turno girate due carte: cercate la figura e la sua parola ceca. Se trovi una coppia giochi ancora, se sbagli tocca all'altro. Vince chi trova più coppie.</p>
+    <p class="lead" data-t>Girate due carte alla volta: cercate la figura e la sua parola ceca. Da solo o in due, Blu contro Rosso: se trovi una coppia giochi ancora, se sbagli tocca all'altro.</p>
+    <p id="startStats"></p>
+    <fieldset>
+      <legend data-t>Giocatori</legend>
+      <div class="chips">
+        <label><input type="radio" name="mode" value="1"><span data-t>Da solo: trova tutte le coppie con meno giri possibile</span></label>
+        <label><input type="radio" name="mode" value="2" checked><span data-t>In due: Blu contro Rosso</span></label>
+      </div>
+    </fieldset>
     <fieldset>
       <legend data-t>Livello</legend>
       <div class="chips">
@@ -113,7 +122,11 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
   </section>
 
   <section class="view" id="playView" hidden>
-    <div class="hud">
+    <div class="hud" id="soloHud" hidden>
+      <div class="pl on" data-p="0"><span data-t>Giri</span><b id="movesNow">0</b></div>
+      <div class="pl" data-p="1"><span data-t>Coppie</span><b id="pairsNow">0</b></div>
+    </div>
+    <div class="hud" id="duoHud">
       <div class="pl" data-p="0"><span class="pname"></span><b id="score0">0</b></div>
       <div class="pl" data-p="1"><span class="pname"></span><b id="score1">0</b></div>
     </div>
@@ -165,14 +178,24 @@ function showView(id) {
   for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
 }
 const levelNow = () => Number(document.querySelector('input[name="level"]:checked').value);
+const modeNow = () => Number(document.querySelector('input[name="mode"]:checked').value);
+/* Da solo: record = meno giri per finire, uno per livello. */
+function renderStats() {
+  const best = store.get('best' + levelNow(), 0);
+  $('startStats').textContent = modeNow() === 1 && best ? T('Record: {n} giri', { n: best }) : '';
+}
 
 function startGame() {
   const level = levelNow();
+  const solo = modeNow() === 1;
   store.set('level', level);
+  store.set('mode', solo ? 1 : 2);
   const words = pickWords(level);
   const cards = shuffle(words.flatMap((p, i) => [{ i, kind: 'pic', p }, { i, kind: 'word', p }]));
   /* Comincia chi ha perso la partita prima; la prima volta il Blu. */
-  game = { level, words, cards, up: [], found: 0, score: [0, 0], turn: store.get('first', 0), lock: false };
+  game = { level, words, cards, up: [], found: 0, score: [0, 0], turn: solo ? 0 : store.get('first', 0), lock: false, solo, moves: 0 };
+  $('soloHud').hidden = !solo;
+  $('duoHud').hidden = solo;
   const board = $('board');
   board.textContent = '';
   board.style.gridTemplateColumns = `repeat(${LEVELS[level].cols}, 1fr)`;
@@ -196,7 +219,15 @@ function startGame() {
 
 function renderHud() {
   if (!game || $('playView').hidden) return;
-  document.querySelectorAll('.pl').forEach(p => {
+  if (game.solo) {
+    $('movesNow').textContent = game.moves;
+    $('pairsNow').textContent = `${game.found}/${game.words.length}`;
+    $('turn').textContent = '';
+    $('turn').dataset.p = 0;
+    $('board').dataset.p = 0;
+    return;
+  }
+  document.querySelectorAll('#duoHud .pl').forEach(p => {
     const i = Number(p.dataset.p);
     p.classList.toggle('on', i === game.turn);
     p.querySelector('.pname').textContent = pname(i);
@@ -215,6 +246,7 @@ function flip(b, c) {
   if (game.up.length < 2) return;
   const [a, d] = game.up;
   game.up = [];
+  game.moves++;
   if (a.i === d.i && a.kind !== d.kind) {
     /* Coppia: le carte prendono il colore di chi l'ha trovata, che gioca ancora. */
     for (const x of [a, d]) {
@@ -237,7 +269,7 @@ function flip(b, c) {
         x.btn.classList.remove('up');
         x.btn.setAttribute('aria-label', '?');
       }
-      game.turn = 1 - game.turn;
+      if (!game.solo) game.turn = 1 - game.turn;
       game.lock = false;
       renderHud();
     }, 1100);
@@ -254,6 +286,19 @@ function addNote(c) {
 const winner = () => (game.score[0] === game.score[1] ? -1 : game.score[0] > game.score[1] ? 0 : 1);
 
 function finish() {
+  if (game.solo) {
+    const key = 'best' + game.level;
+    const best = store.get(key, 0);
+    game.record = !best || game.moves < best;
+    game.best = game.record ? game.moves : best;
+    if (game.record) store.set(key, game.moves);
+    showView('endView');
+    renderEnd();
+    Punti.partita({ giuste: game.found, livello: game.level, perfetta: game.moves === game.words.length });
+    if (game.record) celebrate();
+    else sfx.level();
+    return;
+  }
   const w = winner();
   if (w >= 0) store.set('first', 1 - w);
   showView('endView');
@@ -265,12 +310,19 @@ function finish() {
 
 function renderEnd() {
   if (!game || $('endView').hidden) return;
-  const w = winner();
+  const w = game.solo ? -1 : winner();
+  if (game.solo) {
+    $('endTitle').textContent = game.record ? T('Nuovo record!') : T('Tutte le coppie trovate!');
+    $('endScore').textContent = T('{n} giri', { n: game.moves });
+    $('endScore').dataset.p = 0;
+    $('endText').textContent = T('Record: {n} giri', { n: game.best }) + ' · ' + T('Il minimo possibile è {n}.', { n: game.words.length });
+  } else {
   $('endTitle').textContent = w < 0 ? T('Pareggio!') : T('Vince {p}!', { p: pname(w) });
   $('endScore').textContent = `${game.score[0]} – ${game.score[1]}`;
   if (w >= 0) $('endScore').dataset.p = w;
   else delete $('endScore').dataset.p;
   $('endText').textContent = `${pname(0)}: ${game.score[0]} · ${pname(1)}: ${game.score[1]}`;
+  }
   const ul = $('words');
   ul.textContent = '';
   for (const p of game.words) {
@@ -281,6 +333,7 @@ function renderEnd() {
 }
 
 function onLang() {
+  renderStats();
   renderHud();
   renderEnd();
   if (game && !$('playView').hidden) for (const c of game.cards) if (c.kind === 'word' && c.btn.classList.contains('done')) addNote(c);
@@ -288,13 +341,17 @@ function onLang() {
 
 const saved = document.querySelector(`input[name="level"][value="${store.get('level', 1)}"]`);
 if (saved) saved.checked = true;
+const savedMode = document.querySelector(`input[name="mode"][value="${store.get('mode', 2)}"]`);
+if (savedMode) savedMode.checked = true;
+document.querySelectorAll('input[name="mode"], input[name="level"]').forEach(i => i.addEventListener('change', renderStats));
 $('startBtn').addEventListener('click', startGame);
 $('againBtn').addEventListener('click', startGame);
-$('levelBtn').addEventListener('click', () => { game = null; showView('startView'); });
+$('levelBtn').addEventListener('click', () => { game = null; showView('startView'); renderStats(); });
 
 setupSound();
 buildLangs();
 applyLang();
+renderStats();
 </script>
 </body>
 </html>
