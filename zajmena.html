@@ -2,7 +2,7 @@
 <html lang="it" data-game="zajmena">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-+tvhypRWCM904EKKJQ+MWPiC2FM1+snZqAtWieQ8s+E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-Hsp54gKXov1XkLlQKZOXt0IdehppkB9n1ut+740TLcU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -276,7 +276,8 @@ function renderTexts() {
   res.className = 'explain ' + (q.ok ? 'good' : 'bad');
   res.textContent = '';
   res.append(el('b', '', q.ok ? T('Giusto!') : T('No: la risposta giusta è')), ' ', el('b', '', q.answer));
-  if (fr.prep && q.pi === 0 && swapMe(q.answer)) res.append(el('p', '', T('mně dopo k, o, kvůli, proti, po (3° e 6° caso: komu? o kom?); mě dopo bez, do, u, pro, na, kromě, místo, vedle (2° e 4° caso: koho? co?).')));
+  if (fr.prep === 'na') res.append(el('p', '', T('na + 6° caso (na kom? su chi, dove) → na mně: záleží na mně. na + 4° caso (na koho?) → na mě: čeká na mě, zlobí se na mě.')));
+  else if (fr.prep && q.pi === 0 && swapMe(q.answer)) res.append(el('p', '', T('mně dopo k, o, kvůli, proti, po (3° e 6° caso: komu? o kom?); mě dopo bez, do, u, pro, kromě, místo, vedle (2° e 4° caso: koho? co?).')));
   if (fr.long) res.append(el('p', '', T('Qui il pronome è in contrasto con qualcun altro: ci vuole la forma lunga (mně, tobě, jemu, tebe, jeho), mai quella corta.')));
   /* Tutte le forme della persona, per confrontarle. */
   const forms = [...new Set(FRAMES.map(f => f.forms[q.pi]))].join(' · ');

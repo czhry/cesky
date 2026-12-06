@@ -25,7 +25,8 @@ const TR = {
   "Finora: {g} partite, record {n} su {b}.": "Zatím: {g} her, rekord {n} z {b}.",
   "Tutte le forme di «{p}»:": "Všechny tvary zájmena „{p}“:",
   "Qui il pronome è in contrasto con qualcun altro: ci vuole la forma lunga (mně, tobě, jemu, tebe, jeho), mai quella corta.": "Tady zájmeno stojí v kontrastu s někým jiným: patří sem dlouhý tvar (mně, tobě, jemu, tebe, jeho), nikdy krátký.",
-  "mně dopo k, o, kvůli, proti, po (3° e 6° caso: komu? o kom?); mě dopo bez, do, u, pro, na, kromě, místo, vedle (2° e 4° caso: koho? co?).": "mně po k, o, kvůli, proti, po (3. a 6. pád: komu? o kom?); mě po bez, do, u, pro, na, kromě, místo, vedle (2. a 4. pád: koho? co?)."
+  "mně dopo k, o, kvůli, proti, po (3° e 6° caso: komu? o kom?); mě dopo bez, do, u, pro, kromě, místo, vedle (2° e 4° caso: koho? co?).": "mně po k, o, kvůli, proti, po (3. a 6. pád: komu? o kom?); mě po bez, do, u, pro, kromě, místo, vedle (2. a 4. pád: koho? co?).",
+  "na + 6° caso (na kom? su chi, dove) → na mně: záleží na mně. na + 4° caso (na koho?) → na mě: čeká na mě, zlobí se na mě.": "na + 6. pád (na kom?) → na mně: záleží na mně. na + 4. pád (na koho?) → na mě: čeká na mě, zlobí se na mě."
  },
  "uk": {
   "← Menu": "← Меню",
@@ -50,7 +51,8 @@ const TR = {
   "Finora: {g} partite, record {n} su {b}.": "Досі: {g} ігор, рекорд {n} з {b}.",
   "Tutte le forme di «{p}»:": "Усі форми займенника «{p}»:",
   "Qui il pronome è in contrasto con qualcun altro: ci vuole la forma lunga (mně, tobě, jemu, tebe, jeho), mai quella corta.": "Тут займенник протиставляється комусь іншому: потрібна довга форма (mně, tobě, jemu, tebe, jeho), ніколи не коротка.",
-  "mně dopo k, o, kvůli, proti, po (3° e 6° caso: komu? o kom?); mě dopo bez, do, u, pro, na, kromě, místo, vedle (2° e 4° caso: koho? co?).": "mně після k, o, kvůli, proti, po (3-й і 6-й відмінок: komu? o kom?); mě після bez, do, u, pro, na, kromě, místo, vedle (2-й і 4-й відмінок: koho? co?)."
+  "mně dopo k, o, kvůli, proti, po (3° e 6° caso: komu? o kom?); mě dopo bez, do, u, pro, kromě, místo, vedle (2° e 4° caso: koho? co?).": "mně після k, o, kvůli, proti, po (3-й і 6-й відмінок: komu? o kom?); mě після bez, do, u, pro, kromě, místo, vedle (2-й і 4-й відмінок: koho? co?).",
+  "na + 6° caso (na kom? su chi, dove) → na mně: záleží na mně. na + 4° caso (na koho?) → na mě: čeká na mě, zlobí se na mě.": "na + 6-й відмінок (na kom? на кому, де) → na mně: záleží na mně. na + 4-й відмінок (na koho?) → na mě: čeká na mě, zlobí se na mě."
  }
 };
 
@@ -300,7 +302,26 @@ const FRAMES = [
     uk: ['Єва кохає не Петра, а мене.', 'Єва кохає не Петра, а тебе.', 'Єва кохає не Петра, а його.', 'Єва кохає не Петра, а її.', 'Єва кохає не Петра, а нас.', 'Єва кохає не Петра, а вас.', 'Єва кохає не Петра, а їх.'] },
   { cs: 'Pes se nebojí Petra, bojí se ___.', long: true, forms: ['mě', 'tebe', 'jeho', 'jí', 'nás', 'vás', 'jich'], also: ['mne'],
     it: ['Il cane non ha paura di Petr, ha paura di me.', 'Il cane non ha paura di Petr, ha paura di te.', 'Il cane non ha paura di Petr, ha paura di lui.', 'Il cane non ha paura di Petr, ha paura di lei.', 'Il cane non ha paura di Petr, ha paura di noi.', 'Il cane non ha paura di Petr, ha paura di voi.', 'Il cane non ha paura di Petr, ha paura di loro.'],
-    uk: ['Пес боїться не Петра, а мене.', 'Пес боїться не Петра, а тебе.', 'Пес боїться не Петра, а його.', 'Пес боїться не Петра, а її.', 'Пес боїться не Петра, а нас.', 'Пес боїться не Петра, а вас.', 'Пес боїться не Петра, а їх.'] }
+    uk: ['Пес боїться не Петра, а мене.', 'Пес боїться не Петра, а тебе.', 'Пес боїться не Петра, а його.', 'Пес боїться не Петра, а її.', 'Пес боїться не Петра, а нас.', 'Пес боїться не Петра, а вас.', 'Пес боїться не Петра, а їх.'] },
+  /* na + 6° caso (na kom?): na mně, na něm. */
+  { cs: 'Teď to záleží jen ___.', forms: ['na mně', 'na tobě', 'na něm', 'na ní', 'na nás', 'na vás', 'na nich'], prep: 'na',
+    it: ['Adesso dipende solo da me.', 'Adesso dipende solo da te.', 'Adesso dipende solo da lui.', 'Adesso dipende solo da lei.', 'Adesso dipende solo da noi.', 'Adesso dipende solo da voi.', 'Adesso dipende solo da loro.'],
+    uk: ['Тепер це залежить тільки від мене.', 'Тепер це залежить тільки від тебе.', 'Тепер це залежить тільки від нього.', 'Тепер це залежить тільки від неї.', 'Тепер це залежить тільки від нас.', 'Тепер це залежить тільки від вас.', 'Тепер це залежить тільки від них.'] },
+  { cs: 'Ta bunda ___ dobře vypadá.', forms: ['na mně', 'na tobě', 'na něm', 'na ní', 'na nás', 'na vás', 'na nich'], prep: 'na',
+    it: ['Quella giacca sta bene addosso a me.', 'Quella giacca sta bene addosso a te.', 'Quella giacca sta bene addosso a lui.', 'Quella giacca sta bene addosso a lei.', 'Quella giacca sta bene addosso a noi.', 'Quella giacca sta bene addosso a voi.', 'Quella giacca sta bene addosso a loro.'],
+    uk: ['Ця куртка добре виглядає на мені.', 'Ця куртка добре виглядає на тобі.', 'Ця куртка добре виглядає на ньому.', 'Ця куртка добре виглядає на ній.', 'Ця куртка добре виглядає на нас.', 'Ця куртка добре виглядає на вас.', 'Ця куртка добре виглядає на них.'] },
+  { cs: 'Všichni ___ něco chtějí.', forms: ['na mně', 'na tobě', 'na něm', 'na ní', 'na nás', 'na vás', 'na nich'], prep: 'na',
+    it: ['Tutti vogliono qualcosa da me.', 'Tutti vogliono qualcosa da te.', 'Tutti vogliono qualcosa da lui.', 'Tutti vogliono qualcosa da lei.', 'Tutti vogliono qualcosa da noi.', 'Tutti vogliono qualcosa da voi.', 'Tutti vogliono qualcosa da loro.'],
+    uk: ['Усі чогось хочуть від мене.', 'Усі чогось хочуть від тебе.', 'Усі чогось хочуть від нього.', 'Усі чогось хочуть від неї.', 'Усі чогось хочуть від нас.', 'Усі чогось хочуть від вас.', 'Усі чогось хочуть від них.'] },
+  { cs: 'Petr ___ pořád hledá chyby.', forms: ['na mně', 'na tobě', 'na něm', 'na ní', 'na nás', 'na vás', 'na nich'], prep: 'na',
+    it: ['Petr trova sempre da ridire su di me.', 'Petr trova sempre da ridire su di te.', 'Petr trova sempre da ridire su di lui.', 'Petr trova sempre da ridire su di lei.', 'Petr trova sempre da ridire su di noi.', 'Petr trova sempre da ridire su di voi.', 'Petr trova sempre da ridire su di loro.'],
+    uk: ['Петр постійно шукає недоліки в мені.', 'Петр постійно шукає недоліки в тобі.', 'Петр постійно шукає недоліки в ньому.', 'Петр постійно шукає недоліки в ній.', 'Петр постійно шукає недоліки в нас.', 'Петр постійно шукає недоліки в вас.', 'Петр постійно шукає недоліки в них.'] },
+  { cs: 'Pes ___ spal celou noc.', forms: ['na mně', 'na tobě', 'na něm', 'na ní', 'na nás', 'na vás', 'na nich'], prep: 'na',
+    it: ['Il cane ha dormito su di me tutta la notte.', 'Il cane ha dormito su di te tutta la notte.', 'Il cane ha dormito su di lui tutta la notte.', 'Il cane ha dormito su di lei tutta la notte.', 'Il cane ha dormito su di noi tutta la notte.', 'Il cane ha dormito su di voi tutta la notte.', 'Il cane ha dormito su di loro tutta la notte.'],
+    uk: ['Пес спав на мені всю ніч.', 'Пес спав на тобі всю ніч.', 'Пес спав на ньому всю ніч.', 'Пес спав на ній всю ніч.', 'Пес спав на нас всю ніч.', 'Пес спав на вас всю ніч.', 'Пес спав на них всю ніч.'] },
+  { cs: 'Rozhodnutí je ___.', forms: ['na mně', 'na tobě', 'na něm', 'na ní', 'na nás', 'na vás', 'na nich'], prep: 'na',
+    it: ['La decisione spetta a me.', 'La decisione spetta a te.', 'La decisione spetta a lui.', 'La decisione spetta a lei.', 'La decisione spetta a noi.', 'La decisione spetta a voi.', 'La decisione spetta a loro.'],
+    uk: ['Рішення за мною.', 'Рішення за тобою.', 'Рішення за ним.', 'Рішення за нею.', 'Рішення за нами.', 'Рішення за вами.', 'Рішення за ними.'] }
 ];
 
 /* Errori tipici con le preposizioni: «s jím», «k jemu», «o jem», «pro jeho», e «s mnou» senza la e. */
@@ -890,5 +911,48 @@ TR.en = {
   "Il cane non ha paura di Petr, ha paura di voi.": "The dog isn't afraid of Petr, it's afraid of you (plural).",
   "Il cane non ha paura di Petr, ha paura di loro.": "The dog isn't afraid of Petr, it's afraid of them.",
   "Qui il pronome è in contrasto con qualcun altro: ci vuole la forma lunga (mně, tobě, jemu, tebe, jeho), mai quella corta.": "Here the pronoun contrasts with someone else: it needs the long form (mně, tobě, jemu, tebe, jeho), never the short one.",
-  "mně dopo k, o, kvůli, proti, po (3° e 6° caso: komu? o kom?); mě dopo bez, do, u, pro, na, kromě, místo, vedle (2° e 4° caso: koho? co?).": "mně after k, o, kvůli, proti, po (3rd and 6th case: komu? o kom?); mě after bez, do, u, pro, na, kromě, místo, vedle (2nd and 4th case: koho? co?)."
+  "mně dopo k, o, kvůli, proti, po (3° e 6° caso: komu? o kom?); mě dopo bez, do, u, pro, kromě, místo, vedle (2° e 4° caso: koho? co?).": "mně after k, o, kvůli, proti, po (3rd and 6th case: komu? o kom?); mě after bez, do, u, pro, kromě, místo, vedle (2nd and 4th case: koho? co?).",
+  "Adesso dipende solo da me.": "Now it depends only on me.",
+  "Adesso dipende solo da te.": "Now it depends only on you.",
+  "Adesso dipende solo da lui.": "Now it depends only on him.",
+  "Adesso dipende solo da lei.": "Now it depends only on her.",
+  "Adesso dipende solo da noi.": "Now it depends only on us.",
+  "Adesso dipende solo da voi.": "Now it depends only on you (plural).",
+  "Adesso dipende solo da loro.": "Now it depends only on them.",
+  "Quella giacca sta bene addosso a me.": "That jacket looks good on me.",
+  "Quella giacca sta bene addosso a te.": "That jacket looks good on you.",
+  "Quella giacca sta bene addosso a lui.": "That jacket looks good on him.",
+  "Quella giacca sta bene addosso a lei.": "That jacket looks good on her.",
+  "Quella giacca sta bene addosso a noi.": "That jacket looks good on us.",
+  "Quella giacca sta bene addosso a voi.": "That jacket looks good on you (plural).",
+  "Quella giacca sta bene addosso a loro.": "That jacket looks good on them.",
+  "Tutti vogliono qualcosa da me.": "Everyone wants something from me.",
+  "Tutti vogliono qualcosa da te.": "Everyone wants something from you.",
+  "Tutti vogliono qualcosa da lui.": "Everyone wants something from him.",
+  "Tutti vogliono qualcosa da lei.": "Everyone wants something from her.",
+  "Tutti vogliono qualcosa da noi.": "Everyone wants something from us.",
+  "Tutti vogliono qualcosa da voi.": "Everyone wants something from you (plural).",
+  "Tutti vogliono qualcosa da loro.": "Everyone wants something from them.",
+  "Petr trova sempre da ridire su di me.": "Petr always finds fault with me.",
+  "Petr trova sempre da ridire su di te.": "Petr always finds fault with you.",
+  "Petr trova sempre da ridire su di lui.": "Petr always finds fault with him.",
+  "Petr trova sempre da ridire su di lei.": "Petr always finds fault with her.",
+  "Petr trova sempre da ridire su di noi.": "Petr always finds fault with us.",
+  "Petr trova sempre da ridire su di voi.": "Petr always finds fault with you (plural).",
+  "Petr trova sempre da ridire su di loro.": "Petr always finds fault with them.",
+  "Il cane ha dormito su di me tutta la notte.": "The dog slept on me all night.",
+  "Il cane ha dormito su di te tutta la notte.": "The dog slept on you all night.",
+  "Il cane ha dormito su di lui tutta la notte.": "The dog slept on him all night.",
+  "Il cane ha dormito su di lei tutta la notte.": "The dog slept on her all night.",
+  "Il cane ha dormito su di noi tutta la notte.": "The dog slept on us all night.",
+  "Il cane ha dormito su di voi tutta la notte.": "The dog slept on you (plural) all night.",
+  "Il cane ha dormito su di loro tutta la notte.": "The dog slept on them all night.",
+  "La decisione spetta a me.": "The decision is up to me.",
+  "La decisione spetta a te.": "The decision is up to you.",
+  "La decisione spetta a lui.": "The decision is up to him.",
+  "La decisione spetta a lei.": "The decision is up to her.",
+  "La decisione spetta a noi.": "The decision is up to us.",
+  "La decisione spetta a voi.": "The decision is up to you (plural).",
+  "La decisione spetta a loro.": "The decision is up to them.",
+  "na + 6° caso (na kom? su chi, dove) → na mně: záleží na mně. na + 4° caso (na koho?) → na mě: čeká na mě, zlobí se na mě.": "na + 6th case (na kom? on whom, where) → na mně: záleží na mně. na + 4th case (na koho?) → na mě: čeká na mě, zlobí se na mě."
 };
