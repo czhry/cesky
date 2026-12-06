@@ -2,6 +2,7 @@
 <html lang="it" data-game="sklonovani">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-c1OK1uLQ/N2s+aml6/t0ZJ7Q01KZX2ecW/APJY6B1ak='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -91,7 +92,7 @@ table.decl { width: 100%; border-collapse: separate; border-spacing: 5px; table-
 </style>
 <link rel="stylesheet" href="shared/ui.css">
 <script>window.goatcounter = { path: () => { const s = new URLSearchParams(location.search).get('story'); return location.pathname + (s ? '?story=' + s : ''); } };</script>
-<script data-goatcounter="https://czhry.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://czhry.goatcounter.com/count" async src="shared/goatcounter.js"></script>
 </head>
 <body>
 <div class="app">
