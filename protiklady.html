@@ -2,7 +2,7 @@
 <html lang="it" data-game="protiklady">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-eZ+L29XjAvGb8gtvsTwHqEcTam5YUdSdCfbDYSi938g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-gb9ZLgf6MyVbRnXkfXbC/IVQkVKPrfrvgWYo7z80Vhs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -78,13 +78,30 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
 .w.gone { opacity: 0; transform: rotate(var(--r)) scale(.4); pointer-events: none; }
 @keyframes shake { 25% { transform: rotate(var(--r)) translateX(-5px); } 75% { transform: rotate(var(--r)) translateX(5px); } }
 #screenNo2 { font-weight: 700; font-variant-numeric: tabular-nums; }
-#note { margin: 0; min-height: 2.6em; text-align: center; font-size: .95rem; color: var(--muted); }
-#note b { color: var(--ink); font: 700 1.05rem var(--serif); }
+#note, #cardNote { margin: 0; min-height: 2.6em; text-align: center; font-size: .95rem; color: var(--muted); }
+#note b, #cardNote b { color: var(--ink); font: 700 1.05rem var(--serif); }
 .row { display: flex; gap: 8px; }
 .row button { flex: 1; }
 .big { font: 700 2.4rem/1 var(--serif); text-align: center; margin: 0; }
 #mistakes { margin: 0; padding: 0; list-style: none; }
 #mistakes small { display: block; color: var(--muted); }
+
+/* Carte coperte: come Dvojice, ma la coppia è parola e contrario. */
+.cards { --me: var(--sel); display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px; border-radius: 16px; outline: 4px solid var(--me); transition: outline-color .25s ease; }
+.cards[data-p="0"] { --me: var(--fx3); }
+.cards[data-p="1"] { --me: var(--fx4); }
+.card { aspect-ratio: 5 / 4; perspective: 600px; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.card .in { position: relative; display: block; width: 100%; height: 100%; transition: transform .35s ease; transform-style: preserve-3d; }
+.card.up .in, .card.done .in { transform: rotateY(180deg); }
+.card .face, .card .back { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; border-radius: 12px; backface-visibility: hidden; box-shadow: var(--soft-shadow); }
+.card .back { background: repeating-linear-gradient(-45deg, var(--fx1) 0 8px, var(--fx2) 8px 16px); border: 3px solid var(--panel); }
+.card .face { transform: rotateY(180deg); background: var(--panel); border: 2px solid var(--line); padding: 3px; text-align: center; color: var(--ink); }
+.card.done .face { border: 3px solid var(--me); background: color-mix(in srgb, var(--me) 30%, var(--panel)); }
+.card.done[data-p="0"] .face { --me: var(--fx3); }
+.card.done[data-p="1"] .face { --me: var(--fx4); }
+.face .word { font: 700 clamp(.78rem, 3.8vw, 1.1rem)/1.1 var(--serif); }
+.face .word.long { font-size: clamp(.66rem, 3vw, .95rem); }
+.face small { display: block; font: 400 .62rem/1.1 system-ui, sans-serif; color: var(--muted); margin-top: 2px; }
 </style>
 <link rel="stylesheet" href="shared/ui.css">
 <script>window.goatcounter = { path: () => { const s = new URLSearchParams(location.search).get('story'); return location.pathname + (s ? '?story=' + s : ''); } };</script>
@@ -103,6 +120,13 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
     <h2 data-t>Protiklady</h2>
     <p class="lead" data-t>Trova le coppie di contrari: tocca una parola e poi il suo contrario. Attenzione alle esche: alcune parole non hanno il contrario sul tavolo.</p>
     <p class="lead" data-t>In due: si gioca a turno, una coppia a testa; chi la trova fa un punto.</p>
+    <fieldset>
+      <legend data-t>Variante</legend>
+      <div class="chips">
+        <label><input type="radio" name="kind" value="table" checked><span data-t>Parole sul tavolo, con le esche</span></label>
+        <label><input type="radio" name="kind" value="cards"><span data-t>Carte coperte: gira due carte e cerca il contrario. In due, chi trova una coppia gioca ancora.</span></label>
+      </div>
+    </fieldset>
     <fieldset>
       <legend data-t>Livello</legend>
       <div class="chips">
@@ -135,6 +159,19 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
     </div>
     <div class="board" id="board"></div>
     <p id="note" aria-live="polite"></p>
+  </section>
+
+  <section class="view" id="cardView" hidden>
+    <div class="hud" id="cardHudSolo">
+      <span><span data-t>Giri</span>: <b id="moves">0</b></span>
+      <span><span data-t>Coppie</span>: <b id="found">0</b></span>
+    </div>
+    <div class="hud" id="cardHudDuo" hidden>
+      <span class="who" data-p="0"><span class="dot"></span><span class="name"></span> <b class="pts">0</b></span>
+      <span class="who" data-p="1"><span class="dot"></span><span class="name"></span> <b class="pts">0</b></span>
+    </div>
+    <div class="cards" id="cards"></div>
+    <p id="cardNote" aria-live="polite"></p>
   </section>
 
   <section class="view" id="endView" hidden>
@@ -176,11 +213,11 @@ const fits = (w, words, partner) => !words.has(w)
   && !clashWith(w).some(x => words.has(x));
 
 /* Una schermata: coppie senza parole in comune e senza coppie che si incrociano. */
-function makeScreen(level, used) {
+function makeScreen(level, used, n = PER_SCREEN) {
   const out = [];
   const words = new Set();
   for (const p of shuffle(PAIRS[level].filter(x => !used.has(x[0] + x[1])))) {
-    if (out.length >= PER_SCREEN) break;
+    if (out.length >= n) break;
     if (p[0] === p[1] || !fits(p[0], words, p[1]) || !fits(p[1], words, p[0])) continue;
     out.push(p);
     words.add(p[0]);
@@ -210,7 +247,7 @@ let game = null;
 let ticker = null;
 
 function showView(id) {
-  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  for (const v of ['startView', 'playView', 'cardView', 'endView']) $(v).hidden = v !== id;
   scrollTo(0, 0);
 }
 const picked = name => document.querySelector(`input[name="${name}"]:checked`).value;
@@ -223,6 +260,8 @@ function startGame() {
   const mode = picked('mode') === 'duo' ? 'duo' : 'solo';
   store.set('level', level);
   store.set('mode', mode);
+  store.set('kind', picked('kind'));
+  if (picked('kind') === 'cards') return startCards(level, mode);
   const used = new Set();
   const screens = [...Array(SCREENS)].map(() => {
     const pairs = makeScreen(level, used);
@@ -455,6 +494,11 @@ function renderEnd() {
     $('endTitle').textContent = a === b ? T('Pareggio') : T('Ha vinto {n}', { n: nameOf(a > b ? 0 : 1) });
     $('endScore').textContent = `${a} : ${b}`;
     $('endText').textContent = `${nameOf(0)} ${a} · ${nameOf(1)} ${b}`;
+  } else if (game.kind === 'cards') {
+    $('endTitle').textContent = game.record ? T('Nuovo record!') : T('Tutte le coppie trovate!');
+    $('endScore').textContent = T('{n} giri', { n: game.moves });
+    const rec = store.get('cardBest', {})[game.level];
+    $('endText').textContent = `${T('Record: {n} giri', { n: rec })} · ${T('Il minimo possibile è {n}.', { n: game.pairs.length })}`;
   } else {
     $('endTitle').textContent = T('Risultato');
     const pairs = game.screens.reduce((n, x) => n + x.pairs.length, 0);
@@ -464,6 +508,16 @@ function renderEnd() {
   }
   const ul = $('mistakes');
   ul.textContent = '';
+  if (game.kind === 'cards') {
+    ul.append(el('li', '', T('Le coppie di questa partita:')));
+    for (const p of game.pairs) {
+      const li = el('li');
+      li.append(el('b', '', `${p[0]} ↔ ${p[1]}`));
+      if (lang !== 'cs') li.append(el('small', '', itUk(p[2], p[3])));
+      ul.append(li);
+    }
+    return;
+  }
   const wrong = [...new Set(game.wrong)];
   if (wrong.length) {
     ul.append(el('li', '', T('Coppie sbagliate:')));
@@ -476,9 +530,118 @@ function renderEnd() {
   }
 }
 
+/* Carte coperte. Da solo: meno giri possibile. In due: chi trova una coppia gioca ancora. */
+const CARD_PAIRS = { 1: 6, 2: 8, 3: 10 };
+function startCards(level, mode) {
+  clearInterval(ticker);
+  const pairs = makeScreen(level, new Set(), CARD_PAIRS[level]);
+  const cards = shuffle(pairs.flatMap(p => [{ p, w: p[0] }, { p, w: p[1] }]));
+  game = { id: Math.random(), kind: 'cards', level, mode, pairs, cards, up: [], done: 0, moves: 0, wrong: [], score: [0, 0], turn: rnd(2), busy: false };
+  const box = $('cards');
+  box.textContent = '';
+  for (const c of cards) {
+    const b = el('button', 'card');
+    b.type = 'button';
+    const inner = el('span', 'in');
+    const face = el('span', 'face');
+    face.append(el('span', c.w.length > 9 ? 'word long' : 'word', c.w));
+    inner.append(el('span', 'back'), face);
+    b.append(inner);
+    b.setAttribute('aria-label', '?');
+    b.addEventListener('click', () => flipCard(c));
+    c.btn = b;
+    box.append(b);
+  }
+  $('cardHudSolo').hidden = mode !== 'solo';
+  $('cardHudDuo').hidden = mode === 'solo';
+  $('cardNote').textContent = '';
+  showView('cardView');
+  renderCardHud();
+}
+function renderCardHud() {
+  if (!game || game.kind !== 'cards' || $('cardView').hidden) return;
+  $('moves').textContent = game.moves;
+  $('found').textContent = `${game.done}/${game.pairs.length}`;
+  $('cards').dataset.p = versus() ? game.turn : '';
+  document.querySelectorAll('#cardHudDuo .who').forEach(w => {
+    const i = Number(w.dataset.p);
+    w.querySelector('.name').textContent = nameOf(i);
+    w.querySelector('.pts').textContent = game.score[i];
+    w.classList.toggle('turn', i === game.turn);
+    w.classList.toggle('wait', i !== game.turn);
+  });
+  if (versus() && !$('cardNote').querySelector('b')) $('cardNote').textContent = T('Tocca a {n}', { n: nameOf(game.turn) });
+}
+function cardPairNote(p) {
+  const note = $('cardNote');
+  note.textContent = '';
+  note.append(el('b', '', `${p[0]} ↔ ${p[1]}`));
+  if (lang !== 'cs') note.append(' · ', itUk(p[2], p[3]));
+}
+function flipCard(c) {
+  const b = c.btn;
+  if (game.busy || b.classList.contains('up') || b.classList.contains('done')) return;
+  b.classList.add('up');
+  b.setAttribute('aria-label', c.w);
+  game.up.push(c);
+  if (game.up.length < 2) return;
+  const [a, d] = game.up;
+  game.up = [];
+  game.moves++;
+  const id = game.id;
+  if (a.p === d.p) {
+    for (const x of [a, d]) {
+      x.btn.classList.remove('up');
+      x.btn.classList.add('done');
+      x.btn.dataset.p = versus() ? game.turn : '';
+      x.btn.disabled = true;
+    }
+    game.done++;
+    if (versus()) game.score[game.turn]++;
+    game.lastPair = a.p;
+    cardPairNote(a.p);
+    sparkle(b);
+    sfx.good();
+    renderCardHud();
+    if (game.done === game.pairs.length) setTimeout(() => { if (game && game.id === id) endCards(); }, 900);
+    return;
+  }
+  game.busy = true;
+  setTimeout(() => {
+    if (!game || game.id !== id) return;
+    for (const x of [a, d]) {
+      x.btn.classList.remove('up');
+      x.btn.setAttribute('aria-label', '?');
+    }
+    game.busy = false;
+    if (versus()) {
+      game.turn = 1 - game.turn;
+      $('cardNote').textContent = '';
+    }
+    renderCardHud();
+  }, 1100);
+}
+function endCards() {
+  if (versus()) return endVersus();
+  const best = store.get('cardBest', {});
+  game.record = !best[game.level] || game.moves < best[game.level];
+  if (game.record) best[game.level] = game.moves;
+  store.set('cardBest', best);
+  showView('endView');
+  renderEnd();
+  Punti.partita({ giuste: game.done, livello: game.level, perfetta: game.moves === game.pairs.length });
+  if (game.record) celebrate();
+  else sfx.level();
+}
+
 function renderStartStats() {
   const l = levelNow();
   if (picked('mode') === 'duo') { $('startStats').textContent = ''; return; }
+  if (picked('kind') === 'cards') {
+    const m = store.get('cardBest', {})[l];
+    $('startStats').textContent = m ? T('Record: {n} giri', { n: m }) : '';
+    return;
+  }
   const g = store.get('games', {})[l];
   const s = store.get('best', {})[l];
   $('startStats').textContent = g ? T('Finora: {g} partite, record {s} secondi.', { g, s }) : '';
@@ -487,6 +650,11 @@ function renderStartStats() {
 function onLang() {
   renderStartStats();
   renderEnd();
+  if (game && game.kind === 'cards' && !$('cardView').hidden) {
+    if (game.lastPair && $('cardNote').querySelector('b')) cardPairNote(game.lastPair);
+    else $('cardNote').textContent = '';
+    renderCardHud();
+  }
   if (game && !$('playView').hidden) {
     renderHud();
     const p = game.lastPair;
@@ -504,7 +672,7 @@ function stopGame() {
   game = null;
 }
 
-for (const [name, def] of [['level', 1], ['mode', 'solo']]) {
+for (const [name, def] of [['level', 1], ['mode', 'solo'], ['kind', 'table']]) {
   const saved = document.querySelector(`input[name="${name}"][value="${store.get(name, def)}"]`);
   if (saved) saved.checked = true;
   document.querySelectorAll(`input[name="${name}"]`).forEach(i => i.addEventListener('change', renderStartStats));
