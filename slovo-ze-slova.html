@@ -2,7 +2,7 @@
 <html lang="it" data-game="slovo-ze-slova">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-U5gGvYmwDFcX9lykkDPzUYLjnhflKFuTQ4eyd3RFwbg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-XAIhFErTmCEVPhRjASWvhU6jJdTQ4evszmab/RF/8lQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -61,16 +61,13 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
 @keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 
 /* Le lettere della parola lunga. */
-.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 auto; }
 .tile {
-  width: 44px; height: 50px; padding: 0; border-radius: 12px; border: 2px solid var(--fx3);
-  background: var(--bg); color: var(--ink); font: 700 1.4rem/1 var(--serif); text-transform: uppercase; cursor: pointer;
+  width: 56px; height: 56px; padding: 0; border-radius: 12px; border: 2px solid var(--fx3);
+  background: var(--bg); color: var(--ink); font: 700 1.6rem/1 var(--serif); text-transform: uppercase; cursor: pointer;
   transition: transform .12s, opacity .12s;
 }
-.tile.two { font-size: 1.1rem; letter-spacing: -1px; }
-/* Con 8 lettere o più le tessere si stringono, così stanno in una riga (con 10 e più vanno su due). */
-.tiles.many { gap: 5px; }
-.tiles.many .tile { width: 38px; height: 46px; font-size: 1.25rem; }
+.tile.two { font-size: 1.2rem; letter-spacing: -1px; }
 .tile.on { opacity: .25; transform: scale(.9); }
 .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tools button { min-height: 42px; padding: 0 10px; border-radius: 999px; }
@@ -290,7 +287,9 @@ function say(text, cls) {
 function renderTiles() {
   const box = $('tiles');
   box.textContent = '';
-  box.classList.toggle('many', game.letters.length >= 8);
+  /* Le tessere stanno in un quadrato (3×3 fino a 9 lettere, 4 colonne oltre), così il dito fa poca strada. */
+  const cols = Math.ceil(Math.sqrt(game.letters.length));
+  box.style.width = (cols * 56 + (cols - 1) * 8) + 'px';
   game.letters.forEach((c, i) => {
     const b = el('button', 'tile' + (c.length > 1 ? ' two' : ''), c);
     b.type = 'button';
