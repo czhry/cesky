@@ -2,7 +2,7 @@
 <html lang="it" data-game="prislovi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-p7tom2W+a9PuCkQ6vK08WUPCAR5eUlkQaN/DEqmreUo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-aV1xYuzs2bM5af+yoQIa3Kn+GUlXCsIXTbvpTNT6eVw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -247,11 +247,9 @@ function renderTexts() {
   res.textContent = '';
   res.append(el('b', '', q.ok ? T('Giusto!') : T('No!')), ' ', el('b', '', q.x.plain));
   if (lang !== 'cs') res.append(el('p', '', trObj(q.x)));
-  if (lang !== 'cs') {
-    const p = el('p', 'mean');
-    p.append(el('b', '', T('Significato:')), ' ', trObj({ it: q.x.sit, uk: q.x.suk, en: q.x.sen }));
-    res.append(p);
-  }
+  const p = el('p', 'mean');
+  p.append(el('b', '', T('Significato:')), ' ', lang === 'cs' ? q.x.scs : trObj({ it: q.x.sit, uk: q.x.suk, en: q.x.sen }));
+  res.append(p);
 }
 
 function nextQuestion() {
