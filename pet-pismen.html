@@ -2,7 +2,7 @@
 <html lang="it" data-game="pet-pismen">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-JGwEqgEdwjGbK2rAs2NbqQ59iY+I+usqYQ7zyTpzKYA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-XNKjU0aNeqjiOIKGUgW97lHEipwSi5fVH9z9akv5hgM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,6 +14,7 @@
 <script src="shared/core.js"></script>
 <script src="shared/sounds.js"></script>
 <script src="shared/punti.js"></script>
+<script src="shared/lex.js"></script>
 <style>
 :root {
   --key: #e7e0d3;
@@ -229,7 +230,12 @@ body.start #hintBtn, body.start #easyBtn { display: none; }
       <legend data-t>Variante</legend>
       <div class="chips" id="modeChips"></div>
     </fieldset>
+    <fieldset>
+      <legend data-t>Parole</legend>
+      <div class="chips" id="strictChips"></div>
+    </fieldset>
     <p class="lead" id="modeInfo"></p>
+    <p class="lead" id="strictInfo"></p>
     <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
   </section>
 
@@ -265,6 +271,7 @@ body.start #hintBtn, body.start #easyBtn { display: none; }
   <p data-t>In ceco S e Š sono lettere diverse. Con <b>Senza ˇ ´</b> contano come uguali e la casella blu ti mostra la grafia giusta.</p>
   <p data-t>Con <b>♥</b> giochi su una riga sola. Le lettere blu restano ferme, quelle arancioni le sposti col dito (oppure le tocchi e poi tocchi un'altra casella), le grigie spariscono. Se in un tentativo non trovi niente di nuovo perdi una vita: 3 vite con 5 lettere, 4 con 6, 5 con 7.</p>
   <p data-t>Con <b>●</b> le lettere non si colorano. Sotto ogni tentativo i pallini blu dicono quante lettere sono al posto giusto, quelli arancioni quante ci sono ma in un altro posto: quali siano lo scopri tu. La tastiera ha solo le lettere della parola e qualche lettera in più; se un tentativo non prende nessun pallino, i suoi tasti diventano grigi. Hai 4 tentativi in più e a fine partita le righe si colorano.</p>
+  <p data-t>Con <b>Solo parole vere</b> ogni tentativo deve essere una parola ceca che esiste, in qualsiasi forma: le parole inventate non contano e non ti costano un tentativo.</p>
   <p data-t>Con la tastiera del computer scrivi la lettera, poi premi <b>'</b> (apostrofo) per aggiungere il segno: e → é → ě.</p>
   <p data-t>Le parole sono forme base: nomi al nominativo, verbi all'infinito, aggettivi al maschile. CH è una lettera sola: tasto CH, oppure C e poi H.</p>
   <button type="button" class="primary" id="helpClose" data-t>Ho capito</button>
@@ -327,6 +334,9 @@ const LIVES = { 5: 3, 6: 4, 7: 5 };
 let easyNext = store.get('easy', false);
 let lenNext = LENGTHS[store.get('len', 5)] ? store.get('len', 5) : 5;
 let modeNext = MODES[store.get('mode', 'righe')] ? store.get('mode', 'righe') : 'righe';
+/* Solo parole vere: i tentativi si controllano sulla lista di tutte le forme (shared/lex.js). */
+const STRICT = { libere: 'Anche inventate', vere: 'Solo parole vere' };
+let strictNext = store.get('strict', false);
 let state = null;
 let cells = [];
 const riga = () => Boolean(state && state.mode === 'riga');
@@ -487,7 +497,7 @@ function newGame() {
   LETTERS = lenNext;
   TRIES = LENGTHS[LETTERS].tries + (modeNext === 'mente' ? MENTE_EXTRA : 0);
   state = {
-    target: pickWord(), easy, row: 0, typed: [], over: false, busy: false, keys: {}, mode: modeNext, guesses: []
+    target: pickWord(), easy, row: 0, typed: [], over: false, busy: false, keys: {}, mode: modeNext, guesses: [], strict: strictNext
   };
   if (mente()) state.decoys = pickDecoys();
   if (riga()) {
@@ -676,6 +686,25 @@ function endDrag(e, drop) {
 gridEl.addEventListener('pointerup', e => endDrag(e, true));
 gridEl.addEventListener('pointercancel', e => endDrag(e, false));
 
+/* Con Solo parole vere: il tentativo è una parola che esiste? Se la lista non è arrivata vale tutto. */
+function realWord(letters) {
+  const w = letters.join('');
+  if (!state.strict || w === state.target.word || (state.easy ? LOOKUP_PLAIN.has(strip(w)) : LOOKUP.has(w))) return true;
+  if (!LEX || !Object.keys(LEX).length) return true;
+  return state.easy ? lexHasPlain(w) : lexHas(w);
+}
+function refuseGuess(letters) {
+  if (!state.strict) return false;
+  if (lexLoading) {
+    say(T('Un momento: carico le parole.'));
+    return true;
+  }
+  if (realWord(letters)) return false;
+  say(T('Non è una parola ceca.'), T('Prova con un\'altra parola: questo tentativo non conta.'));
+  shakeRow();
+  return true;
+}
+
 function submitRiga() {
   const { slots } = state;
   if (slots.some(s => !s.c)) {
@@ -683,6 +712,7 @@ function submitRiga() {
     shakeRow();
     return;
   }
+  if (refuseGuess(slots.map(s => s.c))) return;
   if (state.turns === 0) markUsed();
   state.sel = null;
   const guess = slots.map(s => s.c);
@@ -773,6 +803,7 @@ function submit() {
     shakeRow();
     return;
   }
+  if (refuseGuess(state.typed)) return;
   if (state.row === 0) markUsed();
   const guess = state.typed.join('');
   const answer = pismena(state.target.word);
@@ -940,10 +971,13 @@ function chips(box, name, values, saved) {
 const picked = name => document.querySelector(`input[name="${name}"]:checked`).value;
 chips('lenChips', 'len', Object.keys(LENGTHS), lenNext);
 chips('modeChips', 'mode', Object.keys(MODES), modeNext);
+chips('strictChips', 'strict', Object.keys(STRICT), strictNext ? 'vere' : 'libere');
 
 function renderStart() {
   for (const s of document.querySelectorAll('#lenChips span')) s.textContent = s.dataset.v;
   for (const s of document.querySelectorAll('#modeChips span')) s.textContent = `${MODES[s.dataset.v].icon} ${T(MODES[s.dataset.v].name)}`;
+  for (const s of document.querySelectorAll('#strictChips span')) s.textContent = T(STRICT[s.dataset.v]);
+  $('strictInfo').textContent = picked('strict') === 'vere' ? T('Solo parole vere: ogni tentativo deve essere una parola ceca che esiste, in qualsiasi forma (anche plurali e verbi coniugati).') : '';
   const n = Number(picked('len'));
   const mode = picked('mode');
   $('modeInfo').textContent = mode === 'riga'
@@ -962,6 +996,9 @@ function showView(start) {
 $('startBtn').addEventListener('click', () => {
   lenNext = Number(picked('len'));
   modeNext = picked('mode');
+  strictNext = picked('strict') === 'vere';
+  store.set('strict', strictNext);
+  if (strictNext) loadLex();
   store.set('len', lenNext);
   store.set('mode', modeNext);
   showView(false);

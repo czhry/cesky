@@ -2,7 +2,7 @@
 <html lang="it" data-game="kolo-pismen">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-XlrvVeo6PEaWUw+ULWE+SRaq91IZIy5LPFr5ZQRdIww='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-zh713YHHWQk9Bd1K8d+X0GZuDdXWip+i5ucyz8fkzV4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,6 +14,7 @@
 <script src="shared/core.js"></script>
 <script src="shared/sounds.js"></script>
 <script src="shared/punti.js"></script>
+<script src="shared/lex.js"></script>
 <style>
 :root {
   --accent: #b3364a;
@@ -817,50 +818,8 @@ for (const w of KNOWN) {
   BY_LEN.get(p.length).push({ w, p });
 }
 
-/* Tutte le forme delle parole ceche (data/slova.js, 3 MB): si caricano solo per questa variante.
-   LEX[L] = le parole di L lettere una dopo l'altra, in ordine, con CH scritto '#'. Se il file non
-   arriva (senza rete e senza copia salvata) valgono solo le parole del nostro dizionario. */
-let LEX = null;
-let lexLoading = false;
-function decodeLex() {
-  LEX = {};
-  for (const part of SLOVA_CS.split('|')) {
-    const eq = part.indexOf('=');
-    const L = Number(part.slice(0, eq));
-    const out = [];
-    let prev = '';
-    let i = eq + 1;
-    while (i < part.length) {
-      const keep = part.charCodeAt(i) - 65;
-      let j = i + 1;
-      /* Le maiuscole aprono una parola nuova; # (CH) e le minuscole no. */
-      while (j < part.length && !(part.charCodeAt(j) >= 65 && part.charCodeAt(j) <= 90)) j++;
-      prev = prev.slice(0, keep) + part.slice(i + 1, j);
-      out.push(prev);
-      i = j;
-    }
-    LEX[L] = out.join('');
-  }
-}
-function loadLex() {
-  if (LEX || lexLoading) return;
-  if (typeof SLOVA_CS !== 'undefined') return decodeLex();
-  lexLoading = true;
-  const sc = document.createElement('script');
-  sc.src = 'data/slova.js';
-  const done = () => {
-    lexLoading = false;
-    if (typeof SLOVA_CS !== 'undefined') decodeLex();
-    else LEX = {};
-    if (game && stesti() && !$('spinView').hidden) renderSpin();
-  };
-  sc.onload = done;
-  sc.onerror = done;
-  document.head.append(sc);
-}
-
 /* Una forma di una parola ceca vera (plurale, caso, verbo coniugato...), se la lista è arrivata. */
-const isForm = w => Boolean(LEX && LEX[pismena(w).length]) && matchWords(pismena(w)).includes(w);
+const isForm = w => KNOWN.has(w) || lexHas(w);
 
 /* Le parole che stanno nel modello (lettere, ★ = qualsiasi), prima quelle del nostro dizionario. */
 function matchWords(pat) {
@@ -871,19 +830,7 @@ function matchWords(pat) {
   if (S) {
     const n = S.length / L;
     if (!key.includes(JOKER)) {
-      const w = key.join('');
-      let lo = 0;
-      let hi = n - 1;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        const x = S.substr(mid * L, L);
-        if (x === w) {
-          found.add(w.replace(/#/g, 'ch'));
-          break;
-        }
-        if (x < w) lo = mid + 1;
-        else hi = mid - 1;
-      }
+      if (lexHas(pat.join(''))) found.add(pat.join(''));
     } else {
       for (let i = 0; i < n && found.size < 200; i++) {
         let ok = true;
@@ -950,7 +897,7 @@ function startStesti(level) {
     double: false, spinning: false, score: 0, results: [], used: [], jokerAs: {}
   };
   game.teeth = buildTeeth(level);
-  loadLex();
+  loadLex(() => { if (game && stesti() && !$('spinView').hidden) renderSpin(); });
   $('score').textContent = 0;
   showView('spinView');
   $('fwheel').classList.remove('go');
