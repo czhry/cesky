@@ -2,7 +2,7 @@
 <html lang="it" data-game="kolo-pismen">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-qYjF6Dd/0VeWiFWOipK1Qt3JOnTU7In93OEGH6r2DRs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-RaKkoeTs7kn6NocFXUxFDZTHLg/bSNG64+JHrNcINPA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -117,6 +117,44 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
 #playView.tutte { gap: 8px; justify-content: flex-start; }
 #playView.tutte .wheel { width: min(68vw, 250px); }
 #playView.tutte .slots { min-height: 40px; }
+/* Variante Ruota della fortuna. */
+#spinView { gap: 8px; justify-content: flex-start; }
+#spinStep { margin: 0; font-size: .85rem; color: var(--muted); text-align: center; }
+#spinStep b { color: var(--accent); }
+.fortune { position: relative; width: min(74vw, 290px); aspect-ratio: 1; margin: 0 auto; }
+.fortune .disc { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; box-shadow: 0 3px 10px rgb(0 0 0 / .2); }
+.fortune svg { width: 100%; height: 100%; display: block; }
+.fortune svg.go { transition: transform 2.8s cubic-bezier(.12, .62, .14, 1); }
+.fortune text { font: 700 11px var(--serif); fill: #1d1d24; text-anchor: middle; dominant-baseline: central; }
+.fortune text.two { font-size: 8.5px; }
+.fortune text.dark { fill: #fff; }
+.fortune text.sp { font-size: 14px; }
+.fortune text.sp.two { font-size: 11px; }
+.fortune path { stroke: #fff; stroke-width: .6; }
+.fortune .hub { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
+.fortune .hit { stroke: #fff; stroke-width: 2.2; }
+.pointer {
+  position: absolute; left: 50%; top: -6px; z-index: 1; width: 0; height: 0; margin-left: -12px;
+  border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 24px solid var(--accent);
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / .25));
+}
+#spinMsg { margin: 0; min-height: 1.3em; text-align: center; font-size: .95rem; }
+#spinMsg.bad { color: var(--accent); }
+#fword .slot { cursor: pointer; }
+#fword.empty .slot { opacity: .45; }
+.invbox { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 6px 8px 8px; }
+.invbox small { display: block; text-align: center; color: var(--muted); font-size: .75rem; margin-bottom: 4px; }
+.inv { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; min-height: 40px; }
+.itile {
+  width: 36px; height: 40px; padding: 0; border-radius: 10px; border: 2px solid var(--fx3);
+  background: var(--bg); color: var(--ink); font: 700 1.25rem/1 var(--serif); text-transform: uppercase; cursor: pointer;
+}
+.itile.two { font-size: 1rem; letter-spacing: -1px; }
+.itile.joker { background: #ffe066; border-color: #e0b100; color: #5c4600; }
+.itile.on { opacity: .25; }
+.itile.new { animation: pop .45s ease; }
+.x2 { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #e64980; color: #fff; font-weight: 700; }
+.x2[hidden], #spinBtn[hidden], #fendBtn[hidden] { display: none; }
 #msg { margin: 0; min-height: 1.3em; text-align: center; font-size: .9rem; color: var(--muted); }
 </style>
 <link rel="stylesheet" href="shared/ui.css">
@@ -166,6 +204,20 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
     <button type="button" class="primary" id="nextBtn" hidden></button>
   </section>
 
+  <section class="view" id="spinView" hidden>
+    <p id="spinStep"></p>
+    <div class="fortune"><div class="pointer"></div><div class="disc"><svg id="fwheel" viewBox="-98.5 -98.5 197 197" aria-hidden="true"></svg></div></div>
+    <p id="spinMsg" aria-live="polite"></p>
+    <div class="slots" id="fword"></div>
+    <div class="invbox"><small data-t>Le tue lettere</small><div class="inv" id="inv"></div></div>
+    <div class="tools">
+      <button type="button" class="primary" id="spinBtn" data-t>Gira</button>
+      <button type="button" class="primary" id="fendBtn" hidden data-t>Fine partita</button>
+      <button type="button" class="primary" id="okBtn">OK</button>
+      <button type="button" class="secondary" id="fbackBtn" data-t>Cancella</button>
+    </div>
+  </section>
+
   <section class="view" id="endView" hidden>
     <h2 id="endTitle"></h2>
     <div class="stats">
@@ -195,7 +247,11 @@ const POINTS_PER_LETTER = 10;
 
 /* Variante Tutte le parole: una ruota con le lettere di una parola lunga e le caselle vuote
    di tutte le parole del dizionario che si formano con quelle lettere (conto del 28/11). */
-const MODES = { una: { icon: '🔤', name: 'Una parola' }, tutte: { icon: '🕸️', name: 'Tutte le parole' } };
+const MODES = {
+  una: { icon: '🔤', name: 'Una parola' },
+  tutte: { icon: '🕸️', name: 'Tutte le parole' },
+  stesti: { icon: '🎰', name: 'Ruota della fortuna' }
+};
 const LEVELS_T = {
   1: { min: 5, max: 6, words: 3 },
   2: { min: 6, max: 7, words: 5 },
@@ -222,11 +278,13 @@ const pickedLevel = () => Number(document.querySelector('input[name="level"]:che
 const pickedMode = () => document.querySelector('input[name="mode"]:checked').value;
 const tutte = () => Boolean(game && game.mode === 'tutte');
 const levelsFor = mode => (mode === 'tutte' ? LEVELS_T : LEVELS);
-const bestKey = (mode, level) => (mode === 'tutte' ? 'bestT' : 'best') + level;
+const bestKey = (mode, level) => ({ tutte: 'bestT', stesti: 'bestS' }[mode] || 'best') + level;
+const stesti = () => Boolean(game && game.mode === 'stesti');
 
 function onLang() {
   renderInfo();
   if (game && tutte() && !$('playView').hidden) renderWords();
+  if (game && stesti() && !$('spinView').hidden) renderSpin();
   if (game && !$('endView').hidden) renderEnd();
   if (game && game.done) renderNote();
 }
@@ -270,18 +328,24 @@ function renderInfo() {
     s.textContent = `${MODES[s.dataset.m].icon} ${T(MODES[s.dataset.m].name)}`;
   });
   document.querySelectorAll('#levelChips span').forEach(s => {
+    if (mode === 'stesti') {
+      s.textContent = `${T(LEVELS[s.dataset.l].label)} · ${T('{n} giri', { n: LEVELS_S[s.dataset.l].spins })}`;
+      return;
+    }
     const l = levelsFor(mode)[s.dataset.l];
     s.textContent = `${T(LEVELS[s.dataset.l].label)} · ${l.min}–${l.max}`;
   });
-  $('modeInfo').textContent = mode === 'tutte'
-    ? T('Trova tutte le parole nascoste nella ruota: trascina il dito e lascia, oppure tocca le lettere e premi Controlla.')
-    : T('Una parola per volta: usa tutte le lettere.');
+  $('modeInfo').textContent = mode === 'stesti'
+    ? `${T('Gira la ruota e raccogli le lettere. Con le tue lettere scrivi parole di almeno 4 lettere: più la parola è lunga e più lettere tue usa, più punti prendi.')} ${T('Sulla ruota: 💥 Bankrot (perdi tutte le lettere), ★ jolly (vale qualsiasi lettera), ×2 (la prossima parola vale il doppio).')}`
+    : mode === 'tutte'
+      ? T('Trova tutte le parole nascoste nella ruota: trascina il dito e lascia, oppure tocca le lettere e premi Controlla.')
+      : T('Una parola per volta: usa tutte le lettere.');
   const best = store.get(bestKey(mode, pickedLevel()), 0);
   $('startInfo').textContent = best ? T('Record a questo livello: {n} punti.', { n: best }) : '';
 }
 
 function showView(id) {
-  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  for (const v of ['startView', 'playView', 'spinView', 'endView']) $(v).hidden = v !== id;
   $('hud').hidden = id === 'startView';
   scrollTo(0, 0);
 }
@@ -331,6 +395,7 @@ function startGame() {
   const mode = pickedMode();
   store.set('level', level);
   store.set('mode', mode);
+  if (mode === 'stesti') return startStesti(level);
   if (mode === 'tutte') {
     game = { mode, level, wheels: pickWheels(level), index: 0, score: 0, results: [] };
     $('score').textContent = 0;
@@ -446,6 +511,7 @@ const tileAt = i => $('wheel').querySelector(`.tile[data-i="${i}"]`);
 const built = () => game.chosen.map(i => game.letters[i]).join('');
 
 function render(pointer) {
+  if (!game || !game.chosen) return;
   const slots = $('slots');
   slots.textContent = '';
   (tutte() ? game.chosen : game.letters).forEach((_, k) => {
@@ -471,6 +537,7 @@ function render(pointer) {
 }
 
 function drawLine(pointer) {
+  if (!game || !game.chosen) return;
   const box = $('wheel').getBoundingClientRect();
   const pts = game.chosen.map(i => {
     const r = tileAt(i).getBoundingClientRect();
@@ -504,7 +571,7 @@ function back() {
 }
 
 function clearWord() {
-  if (game.done || game.busy) return;
+  if (!game || game.done || game.busy) return;
   game.chosen = game.chosen.slice(0, game.hints);
 }
 
@@ -675,6 +742,7 @@ function nextWord() {
 }
 
 function endGame() {
+  if (stesti()) return endStesti();
   const key = bestKey(game.mode, game.level);
   game.best = Math.max(store.get(key, 0), game.score);
   game.record = game.score > store.get(key, 0) && game.score > 0;
@@ -688,6 +756,7 @@ function endGame() {
 }
 
 function renderEnd() {
+  if (stesti()) return renderEndStesti();
   if (tutte()) {
     const found = game.results.reduce((n, r) => n + r.found, 0);
     const total = game.results.reduce((n, r) => n + r.total, 0);
@@ -719,6 +788,312 @@ function renderEnd() {
     if (lang !== 'cs' && SLOVNIK[w]) li.append(el('small', '', SLOVNIK[w][lang] || SLOVNIK[w].it));
     list.append(li);
   });
+}
+
+/* Variante Ruota della fortuna: ogni giro dà una lettera; con le lettere raccolte si scrivono
+   parole di almeno 4 lettere. Le lettere usate si consumano. Punti = lettere × 10 × (1 + parte delle
+   proprie lettere usata), quindi una parola che usa tutto vale il doppio. */
+const MIN_LEN_S = 4;
+const LEVELS_S = {
+  1: { spins: 20, joker: 2, bank: 0, x2: 1 },
+  2: { spins: 20, joker: 1, bank: 1, x2: 1 },
+  3: { spins: 16, joker: 1, bank: 2, x2: 1 }
+};
+/* Denti per lettera secondo la frequenza nelle parole del dizionario (conto del 7/12); Q, W, X, Ď, Ť, Ó, Ň fuori. */
+const TEETH = { a: 3, o: 3, e: 2, t: 2, n: 2, k: 2 };
+const SINGLE = ['l', 'r', 's', 'v', 'i', 'p', 'd', 'í', 'u', 'á', 'm', 'z', 'b', 'ý', 'č', 'ř', 'h', 'c', 'ě', 'y', 'š', 'j', 'ž', 'ch'];
+const JOKER = '★';
+const CANDY = ['#ff8fab', '#ffd166', '#8ce99a', '#74c0fc', '#b197fc', '#ffa94d'];
+const SPECIAL = {
+  bank: { label: '💥', fill: '#24242c', dark: true },
+  joker: { label: JOKER, fill: '#ffe066' },
+  x2: { label: '×2', fill: '#e64980', dark: true }
+};
+const BY_LEN = new Map();
+for (const w of KNOWN) {
+  const p = pismena(w);
+  if (p.length < MIN_LEN_S) continue;
+  if (!BY_LEN.has(p.length)) BY_LEN.set(p.length, []);
+  BY_LEN.get(p.length).push({ w, p });
+}
+
+/* Le lettere mescolate senza due uguali vicine, e i denti speciali sparsi a distanza uguale. */
+function buildTeeth(level) {
+  const L = [...Object.entries(TEETH).flatMap(([c, n]) => Array(n).fill(c)), ...SINGLE];
+  let order;
+  for (let k = 0; k < 50; k++) {
+    order = shuffle([...L]);
+    if (order.every((c, i) => c !== order[(i + 1) % order.length])) break;
+  }
+  const { joker, bank, x2 } = LEVELS_S[level];
+  const specials = shuffle([...Array(joker).fill('joker'), ...Array(bank).fill('bank'), ...Array(x2).fill('x2')]);
+  const total = order.length + specials.length;
+  const at = new Map(specials.map((sp, k) => [Math.floor((k + 0.5) * total / specials.length), sp]));
+  const letters = order.map(c => ({ ch: c }));
+  return Array.from({ length: total }, (_, i) => (at.has(i) ? { sp: at.get(i) } : letters.shift()));
+}
+
+function drawFortune() {
+  const svg = $('fwheel');
+  svg.textContent = '';
+  const n = game.teeth.length;
+  const step = 360 / n;
+  const ns = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => {
+    const x = document.createElementNS(ns, tag);
+    for (const [a, v] of Object.entries(attrs)) x.setAttribute(a, v);
+    return x;
+  };
+  const pt = (deg, r) => [r * Math.sin(deg * Math.PI / 180), -r * Math.cos(deg * Math.PI / 180)].map(v => v.toFixed(2));
+  let color = 0;
+  game.teeth.forEach((t, i) => {
+    const a0 = (i - 0.5) * step;
+    const a1 = (i + 0.5) * step;
+    const sp = t.sp && SPECIAL[t.sp];
+    let fill = sp ? sp.fill : CANDY[color++ % CANDY.length];
+    /* L'ultimo colore non deve toccare il primo. */
+    if (!sp && i === n - 1 && fill === CANDY[0]) fill = CANDY[2];
+    const path = mk('path', { d: `M0,0 L${pt(a0, 98)} A98,98 0 0 1 ${pt(a1, 98)} Z`, fill });
+    path.dataset.i = i;
+    svg.append(path);
+    const [x, y] = pt(i * step, 84);
+    const label = sp ? sp.label : t.ch.toUpperCase();
+    const text = mk('text', { x, y, transform: `rotate(${(i * step).toFixed(2)} ${x} ${y})`, class: (label.length > 1 ? 'two' : '') + (sp ? ' sp' : '') + (sp && sp.dark ? ' dark' : '') });
+    text.textContent = label === 'CH' ? 'Ch' : label;
+    svg.append(text);
+  });
+  svg.append(mk('circle', { r: 16, class: 'hub' }));
+  svg.style.transform = `rotate(${game.rot}deg)`;
+}
+
+function startStesti(level) {
+  game = {
+    mode: 'stesti', level, teeth: [], rot: 0, spins: LEVELS_S[level].spins, inv: [], nextId: 0, word: [],
+    double: false, spinning: false, score: 0, results: [], used: []
+  };
+  game.teeth = buildTeeth(level);
+  $('score').textContent = 0;
+  showView('spinView');
+  $('fwheel').classList.remove('go');
+  drawFortune();
+  sayS(T('Gira la ruota per prendere la prima lettera.'));
+  renderSpin();
+}
+
+function sayS(text, bad) {
+  $('spinMsg').textContent = text;
+  $('spinMsg').className = bad ? 'bad' : '';
+}
+
+const invTile = id => game.inv.find(x => x.id === id);
+
+function renderSpin(fresh) {
+  const step = $('spinStep');
+  step.textContent = T('Giri rimasti: {n}', { n: game.spins });
+  if (game.double) step.append(el('span', 'x2', '×2'));
+  /* La parola: le caselle con le lettere scelte, toccarne una la toglie. */
+  const word = $('fword');
+  word.textContent = '';
+  word.className = 'slots' + (game.word.length ? '' : ' empty');
+  const shown = Math.max(game.word.length, MIN_LEN_S);
+  for (let k = 0; k < shown; k++) {
+    const s = el('span', 'slot');
+    const t = invTile(game.word[k]);
+    if (t) {
+      s.textContent = t.ch === 'ch' ? 'ch' : t.ch;
+      s.classList.add('filled');
+      if (t.ch.length > 1) s.classList.add('two');
+      s.addEventListener('click', () => {
+        if (game.spinning) return;
+        game.word.splice(k, 1);
+        renderSpin();
+      });
+    }
+    word.append(s);
+  }
+  const inv = $('inv');
+  inv.textContent = '';
+  for (const t of game.inv) {
+    const b = el('button', 'itile' + (t.ch.length > 1 ? ' two' : '') + (t.ch === JOKER ? ' joker' : '') + (game.word.includes(t.id) ? ' on' : '') + (fresh === t.id ? ' new' : ''), t.ch);
+    b.type = 'button';
+    b.disabled = game.word.includes(t.id) || game.spinning;
+    b.addEventListener('click', () => pickS(t.id));
+    inv.append(b);
+  }
+  const over = game.spins <= 0;
+  $('spinBtn').hidden = over;
+  $('fendBtn').hidden = !over;
+  $('spinBtn').disabled = game.spinning;
+  $('okBtn').disabled = game.spinning || game.word.length < 1;
+  $('fbackBtn').disabled = game.spinning || !game.word.length;
+}
+
+function pickS(id) {
+  if (game.spinning || game.word.includes(id)) return;
+  game.word.push(id);
+  withAudio((c, o, t) => playNote(c, o, hz(voice.root, game.word.length * 2), t, voice.inst, CLICK_VOLUME * 1.5));
+  renderSpin();
+}
+
+function spin() {
+  if (game.spinning || game.spins <= 0) return;
+  game.spinning = true;
+  game.spins--;
+  game.word = [];
+  const n = game.teeth.length;
+  const step = 360 / n;
+  const i = rnd(n);
+  /* Il dente i va sotto la freccia in alto, dopo qualche giro intero e un po' fuori dal centro. */
+  const target = ((-i * step) % 360 + 360) % 360;
+  const now = ((game.rot % 360) + 360) % 360;
+  const jitter = (Math.random() - 0.5) * step * 0.6;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  game.rot += (reduce ? 360 : 360 * (4 + rnd(2))) + ((target - now + 360) % 360) + jitter;
+  const svg = $('fwheel');
+  svg.querySelectorAll('.hit').forEach(p => p.classList.remove('hit'));
+  svg.classList.add('go');
+  svg.style.transitionDuration = reduce ? '.4s' : '';
+  svg.style.transform = `rotate(${game.rot}deg)`;
+  sayS('');
+  renderSpin();
+  setTimeout(() => landed(i), reduce ? 450 : 2850);
+}
+
+function landed(i) {
+  game.spinning = false;
+  const t = game.teeth[i];
+  $('fwheel').querySelector(`path[data-i="${i}"]`)?.classList.add('hit');
+  let fresh = null;
+  if (t.sp === 'bank') {
+    game.inv = [];
+    sfx.bad();
+    sayS(T('Bankrot! Perdi tutte le lettere.'), true);
+  } else if (t.sp === 'x2') {
+    game.double = true;
+    sfx.level();
+    sayS(T('×2: la prossima parola vale il doppio.'));
+  } else {
+    const ch = t.sp === 'joker' ? JOKER : t.ch;
+    fresh = game.nextId++;
+    game.inv.push({ id: fresh, ch });
+    if (t.sp === 'joker') {
+      sfx.level();
+      sayS(T('Jolly: vale come qualsiasi lettera.'));
+    } else {
+      withAudio((c, o, tt) => playNote(c, o, hz(voice.root, 7), tt, voice.inst, CLICK_VOLUME * 3));
+      const big = ch.length > 1 ? ch[0].toUpperCase() + ch.slice(1) : ch.toUpperCase();
+      sayS(T('Hai preso: {c}', { c: big }));
+    }
+  }
+  if (game.spins <= 0) sayS(T('Giri finiti: scrivi ancora una parola o chiudi la partita.'));
+  renderSpin(fresh);
+}
+
+function shakeWord(text) {
+  sfx.bad();
+  sayS(text, true);
+  const w = $('fword');
+  w.classList.add('shake');
+  setTimeout(() => w.classList.remove('shake'), 400);
+}
+
+function checkStesti() {
+  if (game.spinning || !game.word.length) return;
+  const pat = game.word.map(id => invTile(id).ch);
+  if (pat.length < MIN_LEN_S) return shakeWord(T('Almeno {n} lettere.', { n: MIN_LEN_S }));
+  const all = (BY_LEN.get(pat.length) || []).filter(x => x.p.every((c, k) => pat[k] === JOKER || pat[k] === c));
+  const free = all.filter(x => !game.used.includes(x.w));
+  if (!free.length) return shakeWord(T(all.length ? 'Parola già usata.' : 'Non conosco questa parola.'));
+  /* Con i jolly possono andare bene più parole: vale la prima. */
+  const hit = free[0];
+  const len = pat.length;
+  const have = game.inv.length;
+  const pct = Math.round(100 * len / have);
+  const pts = Math.round(len * 10 * (1 + len / have)) * (game.double ? 2 : 1);
+  game.results.push({ w: hit.w, pts, len, have, x2: game.double });
+  game.used.push(hit.w);
+  game.score += pts;
+  game.double = false;
+  $('score').textContent = game.score;
+  game.inv = game.inv.filter(t => !game.word.includes(t.id));
+  game.word = [];
+  if (len === have) sfx.win(); else sfx.good();
+  sparkle($('fword'));
+  const tr = lang !== 'cs' && SLOVNIK[hit.w] ? ` (${SLOVNIK[hit.w][lang] || SLOVNIK[hit.w].it})` : '';
+  sayS(`${hit.w}${tr} · ${T('+{n} punti', { n: pts })} · ${T('{a} lettere su {b}', { a: len, b: have })} (${pct} %)`);
+  renderSpin();
+  if (game.spins <= 0 && !game.inv.length) setTimeout(endGame, 1200);
+}
+
+/* Tastiera: le lettere prendono una tessera libera (senza segni va bene la lettera base, poi il jolly),
+   Invio controlla la parola o gira la ruota, Backspace toglie l'ultima. */
+function keyStesti(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey || game.spinning) return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (game.word.length) checkStesti();
+    else if (game.spins > 0) spin();
+    return;
+  }
+  if (e.key === 'Backspace' || e.key === 'Escape') {
+    e.preventDefault();
+    if (e.key === 'Escape') game.word = [];
+    else game.word.pop();
+    renderSpin();
+    return;
+  }
+  if (e.key.length !== 1) return;
+  const k = e.key.toLowerCase();
+  if (k === 'h' && game.skipH) {
+    game.skipH = false;
+    e.preventDefault();
+    return;
+  }
+  game.skipH = false;
+  const free = game.inv.filter(t => !game.word.includes(t.id));
+  const find = x => (free.find(t => t.ch === x) ?? free.find(t => t.ch !== JOKER && plain(t.ch) === plain(x)))?.id;
+  let id = find(k);
+  if (k === 'c' && id === undefined) {
+    id = find('ch');
+    game.skipH = id !== undefined;
+  }
+  if (k === 'h' && id === undefined && invTile(game.word[game.word.length - 1])?.ch === 'c' && find('ch') !== undefined) {
+    game.word.pop();
+    id = find('ch');
+  }
+  if (id === undefined && /\p{L}/u.test(k)) id = free.find(t => t.ch === JOKER)?.id;
+  if (id === undefined) return;
+  e.preventDefault();
+  pickS(id);
+}
+
+function endStesti() {
+  const key = bestKey(game.mode, game.level);
+  game.best = Math.max(store.get(key, 0), game.score);
+  game.record = game.score > store.get(key, 0) && game.score > 0;
+  store.set(key, game.best);
+  store.set('played', store.get('played', 0) + 1);
+  renderEndStesti();
+  showView('endView');
+  Punti.partita({ giuste: Math.min(game.results.length, 6), totale: 6, livello: game.level });
+  if (game.record) celebrate();
+  else sfx.win();
+}
+
+function renderEndStesti() {
+  $('endTitle').textContent = T(game.record ? 'Nuovo record!' : 'Partita finita');
+  $('endSolved').textContent = game.results.length;
+  $('endScore').textContent = game.score;
+  $('endBest').textContent = game.best;
+  const list = $('endList');
+  list.textContent = '';
+  if (!game.results.length) list.append(el('li', '', T('Nessuna parola')));
+  for (const r of game.results) {
+    const li = el('li');
+    li.append(el('b', '', `${r.w} · ${r.pts}${r.x2 ? ' ×2' : ''}`));
+    li.append(el('small', '', `${lang !== 'cs' && SLOVNIK[r.w] ? (SLOVNIK[r.w][lang] || SLOVNIK[r.w].it) + ' · ' : ''}${r.len}/${r.have}`));
+    list.append(li);
+  }
 }
 
 /* Tocco e trascinamento sulla ruota. */
@@ -776,6 +1151,7 @@ window.addEventListener('resize', () => { if (game && !$('playView').hidden) dra
 
 /* Tastiera: le lettere scelgono una tessera libera; senza accenti va bene la lettera base. */
 document.addEventListener('keydown', e => {
+  if (game && stesti() && !$('spinView').hidden) return keyStesti(e);
   if (!game || $('playView').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   if (game.done) {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -827,6 +1203,17 @@ document.addEventListener('keydown', e => {
 });
 
 $('startBtn').addEventListener('click', startGame);
+$('spinBtn').addEventListener('click', spin);
+$('okBtn').addEventListener('click', () => {
+  $('okBtn').blur();
+  checkStesti();
+});
+$('fbackBtn').addEventListener('click', () => {
+  if (game.spinning) return;
+  game.word.pop();
+  renderSpin();
+});
+$('fendBtn').addEventListener('click', endGame);
 $('shuffleBtn').addEventListener('click', () => {
   const tiles = [...$('wheel').querySelectorAll('.tile')];
   $('wheel').append(...shuffle(tiles));
