@@ -2,7 +2,7 @@
 <html lang="it" data-game="kolo-pismen">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-PlIY95HJ5zVFqIeD1ZpuCU1zt0wKXlHcgNlJxIhpBLQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-OCvsYH2PX+PdI3EIwZIsgOwmy2xWAPdAIdFkCWuubT4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -816,6 +816,81 @@ for (const w of KNOWN) {
   BY_LEN.get(p.length).push({ w, p });
 }
 
+/* Tutte le forme delle parole ceche (data/slova.js, 3 MB): si caricano solo per questa variante.
+   LEX[L] = le parole di L lettere una dopo l'altra, in ordine, con CH scritto '#'. Se il file non
+   arriva (senza rete e senza copia salvata) valgono solo le parole del nostro dizionario. */
+let LEX = null;
+let lexLoading = false;
+function decodeLex() {
+  LEX = {};
+  for (const part of SLOVA_CS.split('|')) {
+    const eq = part.indexOf('=');
+    const L = Number(part.slice(0, eq));
+    const out = [];
+    let prev = '';
+    let i = eq + 1;
+    while (i < part.length) {
+      const keep = part.charCodeAt(i) - 65;
+      let j = i + 1;
+      /* Le maiuscole aprono una parola nuova; # (CH) e le minuscole no. */
+      while (j < part.length && !(part.charCodeAt(j) >= 65 && part.charCodeAt(j) <= 90)) j++;
+      prev = prev.slice(0, keep) + part.slice(i + 1, j);
+      out.push(prev);
+      i = j;
+    }
+    LEX[L] = out.join('');
+  }
+}
+function loadLex() {
+  if (LEX || lexLoading) return;
+  if (typeof SLOVA_CS !== 'undefined') return decodeLex();
+  lexLoading = true;
+  const sc = document.createElement('script');
+  sc.src = 'data/slova.js';
+  const done = () => {
+    lexLoading = false;
+    if (typeof SLOVA_CS !== 'undefined') decodeLex();
+    else LEX = {};
+    if (game && stesti() && !$('spinView').hidden) renderSpin();
+  };
+  sc.onload = done;
+  sc.onerror = done;
+  document.head.append(sc);
+}
+
+/* Le parole che stanno nel modello (lettere, ★ = qualsiasi), prima quelle del nostro dizionario. */
+function matchWords(pat) {
+  const key = pat.map(c => (c === 'ch' ? '#' : c));
+  const L = key.length;
+  const found = new Set((BY_LEN.get(L) || []).filter(x => x.p.every((c, k) => pat[k] === JOKER || pat[k] === c)).map(x => x.w));
+  const S = LEX && LEX[L];
+  if (S) {
+    const n = S.length / L;
+    if (!key.includes(JOKER)) {
+      const w = key.join('');
+      let lo = 0;
+      let hi = n - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        const x = S.substr(mid * L, L);
+        if (x === w) {
+          found.add(w.replace(/#/g, 'ch'));
+          break;
+        }
+        if (x < w) lo = mid + 1;
+        else hi = mid - 1;
+      }
+    } else {
+      for (let i = 0; i < n && found.size < 200; i++) {
+        let ok = true;
+        for (let k = 0; k < L && ok; k++) if (key[k] !== JOKER && S[i * L + k] !== key[k]) ok = false;
+        if (ok) found.add(S.substr(i * L, L).replace(/#/g, 'ch'));
+      }
+    }
+  }
+  return [...found];
+}
+
 /* Le lettere mescolate senza due uguali vicine, e i denti speciali sparsi a distanza uguale. */
 function buildTeeth(level) {
   const L = [...Object.entries(TEETH).flatMap(([c, n]) => Array(n).fill(c)), ...SINGLE];
@@ -868,9 +943,10 @@ function drawFortune() {
 function startStesti(level) {
   game = {
     mode: 'stesti', level, teeth: [], rot: 0, spins: LEVELS_S[level].spins, inv: [], nextId: 0, word: [],
-    double: false, spinning: false, score: 0, results: [], used: []
+    double: false, spinning: false, score: 0, results: [], used: [], jokerAs: {}
   };
   game.teeth = buildTeeth(level);
+  loadLex();
   $('score').textContent = 0;
   showView('spinView');
   $('fwheel').classList.remove('go');
@@ -924,12 +1000,13 @@ function renderSpin(fresh) {
   $('spinBtn').hidden = over;
   $('fendBtn').hidden = !over;
   $('spinBtn').disabled = game.spinning;
-  $('okBtn').disabled = game.spinning || game.word.length < 1;
+  $('okBtn').disabled = game.spinning || game.word.length < 1 || lexLoading;
   $('fbackBtn').disabled = game.spinning || !game.word.length;
 }
 
 function pickS(id) {
   if (game.spinning || game.word.includes(id)) return;
+  delete game.jokerAs[id];
   game.word.push(id);
   withAudio((c, o, t) => playNote(c, o, hz(voice.root, game.word.length * 2), t, voice.inst, CLICK_VOLUME * 1.5));
   renderSpin();
@@ -997,11 +1074,14 @@ function checkStesti() {
   if (game.spinning || !game.word.length) return;
   const pat = game.word.map(id => invTile(id).ch);
   if (pat.length < MIN_LEN_S) return shakeWord(T('Almeno {n} lettere.', { n: MIN_LEN_S }));
-  const all = (BY_LEN.get(pat.length) || []).filter(x => x.p.every((c, k) => pat[k] === JOKER || pat[k] === c));
-  const free = all.filter(x => !game.used.includes(x.w));
+  const all = matchWords(pat);
+  /* Il jolly scritto con la tastiera vale la lettera scritta (anche senza segni). */
+  const want = game.word.map(id => game.jokerAs[id]);
+  const fit = w => pismena(w).reduce((n, c, k) => n + (want[k] && plain(c) === plain(want[k]) ? 1 : 0), 0);
+  const free = all.filter(w => !game.used.includes(w)).sort((a, b) => fit(b) - fit(a));
   if (!free.length) return shakeWord(T(all.length ? 'Parola già usata.' : 'Non conosco questa parola.'));
   /* Con i jolly possono andare bene più parole: vale la prima. */
-  const hit = free[0];
+  const hit = { w: free[0] };
   const len = pat.length;
   const have = game.inv.length;
   const pct = Math.round(100 * len / have);
@@ -1057,10 +1137,15 @@ function keyStesti(e) {
     game.word.pop();
     id = find('ch');
   }
-  if (id === undefined && /\p{L}/u.test(k)) id = free.find(t => t.ch === JOKER)?.id;
+  let as = null;
+  if (id === undefined && /\p{L}/u.test(k)) {
+    id = free.find(t => t.ch === JOKER)?.id;
+    as = k;
+  }
   if (id === undefined) return;
   e.preventDefault();
   pickS(id);
+  if (as) game.jokerAs[id] = as;
 }
 
 function endStesti() {

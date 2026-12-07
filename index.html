@@ -2,7 +2,7 @@
 <html lang="cs" data-game="index">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-c1GlU9XTi1nhyjPfLHFrToXibruvrA2dsYQRwLxgn3I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-E/+sFQ4M24apM7kIY99u8nHVu8N5/OsSM90kLhLU8lk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -271,6 +271,7 @@ const UI = {
       'Racconti e testi di autori di pubblico dominio, da Wikisource o da altre fonti libere: autore e fonte sono indicati in ogni racconto. Le traduzioni sono nostre.',
       'Alcune coppie di contrari (Protiklady) vengono dal Wikislovník (cs.wiktionary.org), con licenza CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Font Baloo 2 e Nunito: SIL Open Font License 1.1.',
+      'Le forme delle parole della Ruota della fortuna (Kolo písmen) vengono dai Czech CC0 dictionaries (gitlab.com/strepon/czech-cc0-dictionaries: dati dell’Università Masaryk di Brno e di Wikidata), licenza CC0.',
       'Le emoji sono quelle del tuo dispositivo. Tutti gli altri testi, disegni e suoni sono fatti per questo progetto.'] },
     bk: { label: 'I miei dati:', save: 'Salva', load: 'Ripristina', ask: 'I punti e i record attuali verranno sostituiti con quelli del file. Continuare?', yes: 'Ripristina', no: 'Annulla', saved: 'File salvato. Tienilo da parte!', done: 'Dati ripristinati.', bad: 'Questo file non è un salvataggio dei Giochi di ceco.' },
     inst: {"btn":"Installa l'app","intro":"Così i giochi hanno la loro icona sullo schermo, si aprono a tutto schermo e funzionano anche senza internet.","ios":["Apri questa pagina in Safari.","Tocca il pulsante Condividi (il quadrato con la freccia verso l'alto; nel Safari nuovo è dentro il menu ≡ o ⋯ della barra dell'indirizzo).","Scegli «Aggiungi alla schermata Home» e poi «Aggiungi»."],"android":["Apri questa pagina in Chrome.","Tocca il menu ⋮ in alto a destra.","Scegli «Installa app» (o «Aggiungi a schermata Home»)."],"desktop":["Apri questa pagina in Chrome o Edge.","Nella barra dell'indirizzo, a destra, clicca l'icona di installazione (un monitor con una freccia).","Conferma con «Installa»."]},
@@ -286,6 +287,7 @@ const UI = {
       'Povídky a texty autorů, jejichž díla jsou volná, z Wikizdrojů nebo jiných volných zdrojů: autor a zdroj jsou uvedeny u každé povídky. Překlady jsou naše.',
       'Některé dvojice protikladů (Protiklady) pocházejí z Wikislovníku (cs.wiktionary.org), licence CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Písma Baloo 2 a Nunito: SIL Open Font License 1.1.',
+      'Tvary slov pro Kolo štěstí (Kolo písmen) pocházejí z Czech CC0 dictionaries (gitlab.com/strepon/czech-cc0-dictionaries: data Masarykovy univerzity v Brně a Wikidat), licence CC0.',
       'Emoji jsou ze tvého zařízení. Všechny ostatní texty, obrázky a zvuky vznikly pro tento projekt.'] },
     bk: { label: 'Moje data:', save: 'Uložit', load: 'Obnovit', ask: 'Současné body a rekordy se nahradí těmi ze souboru. Pokračovat?', yes: 'Obnovit', no: 'Zrušit', saved: 'Soubor je uložený. Dobře si ho schovej!', done: 'Data jsou obnovená.', bad: 'Tento soubor není záloha Her na češtinu.' },
     inst: {"btn":"Nainstalovat aplikaci","intro":"Hry pak mají vlastní ikonu na ploše, otevírají se přes celou obrazovku a fungují i bez internetu.","ios":["Otevři tuto stránku v Safari.","Klepni na tlačítko Sdílet (čtvereček se šipkou nahoru; v novém Safari je v nabídce ≡ nebo ⋯ v adresním řádku).","Vyber „Přidat na plochu“ a pak „Přidat“."],"android":["Otevři tuto stránku v Chromu.","Klepni na nabídku ⋮ vpravo nahoře.","Vyber „Nainstalovat aplikaci“ (nebo „Přidat na plochu“)."],"desktop":["Otevři tuto stránku v Chromu nebo v Edgi.","V adresním řádku vpravo klikni na ikonu instalace (monitor se šipkou).","Potvrď tlačítkem „Nainstalovat“."]},
@@ -301,6 +303,7 @@ const UI = {
       'Оповідання й тексти авторів, чиї твори є суспільним надбанням, з Вікіджерел або інших вільних джерел: автора й джерело зазначено біля кожного оповідання. Переклади наші.',
       'Деякі пари протилежностей (Protiklady) взято з Wikislovník (cs.wiktionary.org), ліцензія CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Шрифти Baloo 2 і Nunito: SIL Open Font License 1.1.',
+      'Форми слів для Колеса фортуни (Kolo písmen) взято з Czech CC0 dictionaries (gitlab.com/strepon/czech-cc0-dictionaries: дані Масарикового університету в Брно та Вікіданих), ліцензія CC0.',
       'Емодзі — з твого пристрою. Усі інші тексти, малюнки й звуки створено для цього проєкту.'] },
     bk: { label: 'Мої дані:', save: 'Зберегти', load: 'Відновити', ask: 'Поточні бали й рекорди буде замінено даними з файлу. Продовжити?', yes: 'Відновити', no: 'Скасувати', saved: 'Файл збережено. Тримай його в надійному місці!', done: 'Дані відновлено.', bad: 'Цей файл не є збереженням Ігор з чеської.' },
     inst: {"btn":"Встановити застосунок","intro":"Тоді ігри матимуть власну іконку на екрані, відкриватимуться на весь екран і працюватимуть навіть без інтернету.","ios":["Відкрий цю сторінку в Safari.","Торкнися кнопки «Поділитися» (квадрат зі стрілкою вгору; у новому Safari вона в меню ≡ або ⋯ в адресному рядку).","Вибери «На початковий екран», а потім «Додати»."],"android":["Відкрий цю сторінку в Chrome.","Торкнися меню ⋮ угорі праворуч.","Вибери «Установити додаток» (або «Додати на головний екран»)."],"desktop":["Відкрий цю сторінку в Chrome або Edge.","В адресному рядку праворуч натисни значок установлення (монітор зі стрілкою).","Підтвердь кнопкою «Установити»."]},
@@ -316,6 +319,7 @@ const UI = {
       'Stories and texts by public domain authors, from Wikisource or other free sources: the author and source are shown with each story. The translations are ours.',
       'Some pairs of opposites (Protiklady) come from Wikislovník (cs.wiktionary.org), licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
       'Fonts Baloo 2 and Nunito: SIL Open Font License 1.1.',
+      'The word forms in the Wheel of fortune (Kolo písmen) come from the Czech CC0 dictionaries (gitlab.com/strepon/czech-cc0-dictionaries: data from Masaryk University in Brno and Wikidata), licensed CC0.',
       'Emoji come from your device. All other texts, drawings and sounds were made for this project.'] },
     bk: { label: 'My data:', save: 'Save', load: 'Restore', ask: 'Your current points and records will be replaced with the ones in the file. Continue?', yes: 'Restore', no: 'Cancel', saved: 'File saved. Keep it somewhere safe!', done: 'Data restored.', bad: 'This file is not a Czech games save.' },
     inst: {"btn":"Install the app","intro":"The games then get their own icon on your screen, open full screen and work even without the internet.","ios":["Open this page in Safari.","Tap the Share button (the square with an arrow pointing up; in the new Safari it is inside the ≡ or ⋯ menu in the address bar).","Choose \"Add to Home Screen\", then \"Add\"."],"android":["Open this page in Chrome.","Tap the ⋮ menu at the top right.","Choose \"Install app\" (or \"Add to Home screen\")."],"desktop":["Open this page in Chrome or Edge.","In the address bar, on the right, click the install icon (a monitor with an arrow).","Confirm with \"Install\"."]},
