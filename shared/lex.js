@@ -71,6 +71,26 @@ function lexHas(w) {
   return false;
 }
 
+/* Le forme vere scritte come w senza segni (zena → žena, ženě...). Le mappe si fanno una volta per lunghezza. */
+const lexPlainMaps = {};
+function lexFindPlain(w) {
+  const key = lexPlain(lexKey(w));
+  const L = key.length;
+  const S = LEX && LEX[L];
+  if (!S) return [];
+  if (!lexPlainMaps[L]) {
+    const map = new Map();
+    for (let i = 0; i < S.length; i += L) {
+      const form = S.substr(i, L);
+      const p = lexPlain(form);
+      if (map.has(p)) map.get(p).push(form);
+      else map.set(p, [form]);
+    }
+    lexPlainMaps[L] = map;
+  }
+  return (lexPlainMaps[L].get(key) || []).map(x => x.replace(/#/g, 'ch'));
+}
+
 /* Senza segni: s e š contano uguali. Gli insiemi si fanno una volta per lunghezza. */
 const lexPlainSets = {};
 const lexPlain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');

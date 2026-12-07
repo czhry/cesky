@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="it" data-game="retez-slov">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-8meMOeFnrFm8Ymn4bz1yWHyzCRB11uBvr2aZlfz7bxs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3364a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<title>Řetěz slov</title>
+<link rel="stylesheet" href="shared/core.css">
+<link rel="stylesheet" href="shared/themes.css">
+<script src="shared/core.js"></script>
+<script src="shared/sounds.js"></script>
+<script src="shared/punti.js"></script>
+<script src="shared/lex.js"></script>
+<style>
+:root {
+  --accent: #b3364a;
+  --ok: #1f7a58;
+  --ok-soft: #d6eee2;
+  --blue: #2f6fd0;
+  --red: #c8394f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --accent: #ec7f90;
+    --ok: #63c9a2;
+    --ok-soft: #24503f;
+    --blue: #7aa8f0;
+    --red: #f08396;
+  }
+}
+html, body { min-height: 100%; margin: 0; }
+.app { max-width: 640px; margin: 0 auto; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; }
+header { display: flex; align-items: center; gap: 8px; }
+h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
+#menuLink { color: inherit; font-size: .85rem; white-space: nowrap; }
+.hud { display: flex; gap: 12px; font-variant-numeric: tabular-nums; }
+.hud[hidden] { display: none; }
+.langs { display: flex; justify-content: flex-end; }
+.view { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+#playView { justify-content: flex-start; }
+h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
+
+/* Chi gioca, le vite. */
+.turn { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; }
+.turn .side { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 2px solid transparent; }
+.turn .side.on { border-color: currentColor; background: var(--panel); }
+.turn .blue { color: var(--blue); }
+.turn .red { color: var(--red); }
+.turn .me { color: var(--ink); }
+.hearts { letter-spacing: 1px; font-size: .9rem; }
+
+/* La catena: le ultime parole, l'ultima lettera colorata. */
+.chain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 6px; min-height: 40px; }
+.link { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 10px; text-align: center; line-height: 1.15; }
+.link b { font: 700 1.1rem var(--serif); }
+.link b i { font-style: normal; color: var(--accent); }
+.link small { display: block; font-size: .72rem; color: var(--muted); }
+.link.blue { border-color: var(--blue); }
+.link.red { border-color: var(--red); }
+.link.pc { border-style: dashed; }
+.link.new { animation: pop .45s ease; }
+@keyframes pop { 40% { transform: scale(1.12); } }
+.arrow { color: var(--muted); }
+
+.need { text-align: center; }
+.need small { display: block; color: var(--muted); font-size: .85rem; }
+.need b {
+  display: inline-grid; place-items: center; min-width: 64px; height: 64px; margin-top: 4px; padding: 0 8px; border-radius: 18px;
+  background: var(--fx3); color: var(--ink); font: 700 2.4rem/1 var(--serif); text-transform: uppercase;
+}
+.timer { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.timer i { display: block; height: 100%; width: 100%; background: var(--ok); transform-origin: left; }
+.timer i.low { background: var(--accent); }
+
+form.write { display: flex; gap: 8px; }
+form.write input {
+  flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--line);
+  background: var(--panel); color: var(--ink); font: 700 1.25rem var(--serif);
+}
+form.write input:focus { outline: none; border-color: var(--fx3); }
+form.write button { flex: 0 0 auto; width: auto; min-width: 80px; margin: 0; border-radius: 14px; }
+form.write.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+#msg { margin: 0; min-height: 1.3em; text-align: center; font-size: .95rem; }
+#msg.bad { color: var(--accent); }
+#msg.ok { color: var(--ok); }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.list { margin: 0; padding: 10px 14px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; max-height: 40vh; overflow: auto; }
+.list li { padding: 4px 0; display: flex; justify-content: space-between; gap: 10px; }
+.list li + li { border-top: 1px solid var(--line); }
+.list b { font-family: var(--serif); }
+.list .blue { color: var(--blue); }
+.list .red { color: var(--red); }
+.list small { color: var(--muted); text-align: right; }
+.primary[hidden], .secondary[hidden] { display: none; }
+</style>
+<link rel="stylesheet" href="shared/ui.css">
+<script>window.goatcounter = { path: () => { const s = new URLSearchParams(location.search).get('story'); return location.pathname + (s ? '?story=' + s : ''); } };</script>
+<script data-goatcounter="https://czhry.goatcounter.com/count" async src="shared/goatcounter.js"></script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a id="menuLink" href="index.html" data-t>← Menu</a>
+    <h1>Řetěz slov</h1>
+    <div class="hud" id="hud" hidden><span><small data-t>Parole</small> <b id="score">0</b></span></div>
+    <button type="button" class="icon" id="soundBtn" data-ta aria-label="Suoni">🔊</button>
+  </header>
+
+  <section class="view" id="startView">
+    <div class="langs" id="langs" role="group" aria-label="Language"></div>
+    <h2 data-t>Catena di parole</h2>
+    <p class="lead" data-t>Scrivi una parola ceca che comincia con l'ultima lettera della parola di prima. Vale ogni parola vera, in qualsiasi forma, ma non due volte nella stessa partita. Se il tempo finisce perdi una vita.</p>
+    <fieldset>
+      <legend data-t>Variante</legend>
+      <div class="chips" id="modeChips"></div>
+    </fieldset>
+    <fieldset>
+      <legend data-t>Livello</legend>
+      <div class="chips" id="levelChips"></div>
+    </fieldset>
+    <p class="lead" id="modeInfo"></p>
+    <button type="button" class="primary" id="startBtn" data-t>Gioca</button>
+    <p class="lead" id="startInfo"></p>
+  </section>
+
+  <section class="view" id="playView" hidden>
+    <div class="turn" id="turn"></div>
+    <div class="chain" id="chain" aria-live="polite"></div>
+    <div class="need"><small id="needText"></small><b id="need"></b></div>
+    <div class="timer" aria-hidden="true"><i id="bar"></i></div>
+    <form class="write" id="write" autocomplete="off">
+      <input id="word" type="text" inputmode="text" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" lang="cs" aria-label="Parola">
+      <button type="submit" class="primary" id="okBtn">OK</button>
+    </form>
+    <p id="msg" aria-live="polite"></p>
+  </section>
+
+  <section class="view" id="endView" hidden>
+    <h2 id="endTitle"></h2>
+    <div class="stats" id="endStats">
+      <div><b id="endA">0</b><small id="endAL"></small></div>
+      <div><b id="endB">0</b><small id="endBL"></small></div>
+      <div><b id="endC">0</b><small id="endCL"></small></div>
+    </div>
+    <ul class="list" id="endList"></ul>
+    <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+    <button type="button" class="secondary" id="levelBtn" data-t>Cambia livello</button>
+  </section>
+</div>
+
+<script src="data/slovnik.js"></script>
+<script src="data/retez-slov.js"></script>
+<script>
+'use strict';
+
+/* Livelli: lunghezza minima della parola e secondi per rispondere. */
+const LEVELS = {
+  1: { label: 'Facile', min: 3, secs: 30 },
+  2: { label: 'Medio', min: 4, secs: 20 },
+  3: { label: 'Difficile', min: 5, secs: 12 }
+};
+const MODES = { pc: { icon: '🤖', name: 'Contro il computer' }, due: { icon: '👥', name: 'In due' } };
+const LIVES = 3;
+const SHOWN = 6;
+
+const store = makeStore('retezslov.');
+const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/* Le parole del nostro dizionario: le usa il computer, e valgono anche quelle di 3 lettere. */
+const KNOWN = new Set(Object.keys(SLOVNIK).filter(w => /^\p{Ll}+$/u.test(w)));
+const PC_WORDS = [...KNOWN].filter(w => SLOVNIK[w].it && !/!$|^(del|dei|degli|della|delle) /.test(SLOVNIK[w].it));
+const KNOWN_PLAIN = new Map();
+for (const w of KNOWN) {
+  const p = plain(w);
+  if (KNOWN_PLAIN.has(p)) KNOWN_PLAIN.get(p).push(w);
+  else KNOWN_PLAIN.set(p, [w]);
+}
+
+/* Con che lettera si comincia: le vocali lunghe valgono come corte, Ď Ť Ň come D T N.
+   Nessuna parola comincia con Y: si prende la lettera prima (kocky → K). CH è una lettera sola. */
+const START = { á: 'a', é: 'e', ě: 'e', í: 'i', ó: 'o', ú: 'u', ů: 'u', ý: 'y', ď: 'd', ť: 't', ň: 'n' };
+const startOf = c => START[c] || c;
+const NO_START = new Set(['y', 'q', 'w', 'x']);
+function nextLetter(word) {
+  const p = pismena(word);
+  for (let i = p.length - 1; i >= 0; i--) {
+    const c = startOf(p[i]);
+    if (!NO_START.has(c)) return c;
+  }
+  return 'a';
+}
+const firstOf = w => startOf(pismena(w)[0]);
+const big = c => (c === 'ch' ? 'Ch' : c.toUpperCase());
+
+let game = null;
+let tick = null;
+
+const pickedLevel = () => Number(document.querySelector('input[name="level"]:checked').value);
+const pickedMode = () => document.querySelector('input[name="mode"]:checked').value;
+const due = () => Boolean(game && game.mode === 'due');
+const trOf = w => (lang !== 'cs' && SLOVNIK[w] ? SLOVNIK[w][lang] || SLOVNIK[w].it : '');
+
+function onLang() {
+  renderInfo();
+  if (game && !$('playView').hidden) renderPlay();
+  if (game && !$('endView').hidden) renderEnd();
+}
+
+function buildStart() {
+  buildLangs();
+  setupSound();
+  const chips = (box, name, values, saved) => {
+    for (const v of values) {
+      const label = el('label');
+      const radio = el('input');
+      radio.type = 'radio';
+      radio.name = name;
+      radio.value = v;
+      radio.checked = String(v) === String(saved);
+      radio.addEventListener('change', renderInfo);
+      const s = el('span');
+      s.dataset.v = v;
+      label.append(radio, s);
+      $(box).append(label);
+    }
+  };
+  const mode = store.get('mode', 'pc');
+  chips('modeChips', 'mode', Object.keys(MODES), MODES[mode] ? mode : 'pc');
+  chips('levelChips', 'level', Object.keys(LEVELS), store.get('level', 1));
+}
+
+function renderInfo() {
+  document.querySelectorAll('#modeChips span').forEach(s => {
+    s.textContent = `${MODES[s.dataset.v].icon} ${T(MODES[s.dataset.v].name)}`;
+  });
+  document.querySelectorAll('#levelChips span').forEach(s => {
+    const l = LEVELS[s.dataset.v];
+    s.textContent = `${T(l.label)} · ${l.min}+ · ${l.secs} s`;
+  });
+  const l = LEVELS[pickedLevel()];
+  $('modeInfo').textContent = pickedMode() === 'due'
+    ? T('In due sullo stesso telefono, a turno. Ognuno ha {v} vite: vince chi resta in gioco.', { v: LIVES })
+    : T('Tu scrivi una parola, il computer risponde. Parole di almeno {n} lettere, {s} secondi per rispondere, {v} vite.', { n: l.min, s: l.secs, v: LIVES });
+  const best = store.get('best' + pickedLevel(), 0);
+  $('startInfo').textContent = pickedMode() === 'pc' && best ? T('Record a questo livello: {n} parole.', { n: best }) : '';
+}
+
+function showView(id) {
+  for (const v of ['startView', 'playView', 'endView']) $(v).hidden = v !== id;
+  $('hud').hidden = id !== 'playView' || due();
+  scrollTo(0, 0);
+}
+
+function startGame() {
+  const level = pickedLevel();
+  const mode = pickedMode();
+  store.set('level', level);
+  store.set('mode', mode);
+  loadLex();
+  /* La prima parola la dà il computer, così c'è subito una lettera. */
+  const first = any(PC_WORDS.filter(w => pismena(w).length >= 4 && pismena(w).length <= 6 && SLOVNIK[w].lvl !== 3));
+  game = {
+    mode, level, chain: [{ w: first, who: 'pc' }], used: new Set([first]), turn: mode === 'due' ? 'blue' : 'me',
+    lives: { me: LIVES, blue: LIVES, red: LIVES }, words: { me: 0, blue: 0, red: 0 }, busy: false, over: false
+  };
+  game.need = nextLetter(first);
+  $('score').textContent = 0;
+  showView('playView');
+  say('');
+  renderPlay(true);
+  startTurn();
+}
+
+function say(text, cls) {
+  $('msg').textContent = text;
+  $('msg').className = cls || '';
+}
+
+function renderPlay(fresh) {
+  /* Chi gioca e le vite. */
+  const turn = $('turn');
+  turn.textContent = '';
+  const side = (key, name) => {
+    const s = el('span', `side ${key}` + (game.turn === key ? ' on' : ''));
+    s.append(el('span', '', name), el('span', 'hearts', '♥'.repeat(game.lives[key]) + '♡'.repeat(LIVES - game.lives[key])));
+    return s;
+  };
+  if (due()) turn.append(side('blue', `🔵 ${T('Blu')}`), side('red', `🔴 ${T('Rosso')}`));
+  else turn.append(side('me', T('Tu')), el('span', '', ''));
+  /* Le ultime parole della catena. */
+  const chain = $('chain');
+  chain.textContent = '';
+  const last = game.chain.slice(-SHOWN);
+  last.forEach((x, k) => {
+    if (k) chain.append(el('span', 'arrow', '→'));
+    const box = el('span', `link ${x.who}` + (fresh && k === last.length - 1 ? ' new' : ''));
+    const b = el('b');
+    const p = pismena(x.w);
+    /* La lettera che passa alla parola dopo è colorata. */
+    let at = -1;
+    if (k === last.length - 1) for (let i = p.length - 1; i >= 0; i--) if (!NO_START.has(startOf(p[i]))) { at = i; break; }
+    p.forEach((c, i) => (i === at ? b.append(el('i', '', c)) : b.append(c)));
+    box.append(b);
+    const t = trOf(x.w);
+    if (t) box.append(el('small', '', t));
+    chain.append(box);
+  });
+  $('needText').textContent = due()
+    ? T('{p}: una parola con', { p: T(game.turn === 'blue' ? 'Blu' : 'Rosso') })
+    : T('Una parola con');
+  $('need').textContent = big(game.need);
+}
+
+/* Il tempo per rispondere: una barra che si svuota. */
+function startTurn() {
+  clearInterval(tick);
+  game.busy = false;
+  const secs = LEVELS[game.level].secs;
+  game.end = Date.now() + secs * 1000;
+  const bar = $('bar');
+  const input = $('word');
+  input.value = '';
+  input.disabled = false;
+  $('okBtn').disabled = false;
+  input.focus();
+  const draw = () => {
+    const left = Math.max(0, game.end - Date.now());
+    bar.style.transform = `scaleX(${left / (secs * 1000)})`;
+    bar.classList.toggle('low', left < 5000);
+    if (!left) timeUp();
+  };
+  draw();
+  tick = setInterval(draw, 100);
+}
+
+function timeUp() {
+  clearInterval(tick);
+  if (game.over) return;
+  sfx.bad();
+  game.lives[game.turn]--;
+  say(T('Tempo scaduto! Perdi una vita.'), 'bad');
+  renderPlay();
+  if (game.lives[game.turn] <= 0) return setTimeout(endGame, 900);
+  game.busy = true;
+  $('word').disabled = true;
+  $('okBtn').disabled = true;
+  /* Contro il computer: risponde lui e ti dà una lettera nuova. In due: tocca all'altro, stessa lettera. */
+  setTimeout(() => {
+    if (due()) {
+      game.turn = game.turn === 'blue' ? 'red' : 'blue';
+      renderPlay();
+      startTurn();
+    } else pcMove();
+  }, 1100);
+}
+
+/* La parola scritta, con i segni giusti: zena → žena. Prima le parole del nostro dizionario. */
+function resolve(typed) {
+  const w = typed.trim().toLowerCase();
+  if (!/^\p{L}+$/u.test(w)) return { err: 'Solo lettere, una parola.' };
+  const n = pismena(w).length;
+  if (n < LEVELS[game.level].min) return { err: 'Almeno {n} lettere.' };
+  let forms = [];
+  if (KNOWN.has(w) || lexHas(w)) forms = [w];
+  else forms = [...(KNOWN_PLAIN.get(plain(w)) || []), ...lexFindPlain(w)];
+  forms = [...new Set(forms)];
+  if (!forms.length) {
+    if (lexLoading) return { err: 'Un momento: carico le parole.' };
+    return { err: 'Non conosco questa parola.' };
+  }
+  const good = forms.filter(f => firstOf(f) === game.need);
+  if (!good.length) return { err: 'Deve cominciare con {c}.' };
+  const free = good.filter(f => !game.used.has(f));
+  if (!free.length) return { err: 'Questa parola c’è già nella catena.' };
+  free.sort((a, b) => (KNOWN.has(b) ? 1 : 0) - (KNOWN.has(a) ? 1 : 0));
+  return { w: free[0] };
+}
+
+function submit(e) {
+  e.preventDefault();
+  if (!game || game.busy || game.over) return;
+  const input = $('word');
+  if (!input.value.trim()) return;
+  const r = resolve(input.value);
+  if (r.err) {
+    sfx.bad();
+    say(T(r.err, { n: LEVELS[game.level].min, c: big(game.need) }), 'bad');
+    const f = $('write');
+    f.classList.add('shake');
+    setTimeout(() => f.classList.remove('shake'), 400);
+    input.select();
+    return;
+  }
+  clearInterval(tick);
+  addWord(r.w, game.turn);
+  game.words[game.turn]++;
+  if (!due()) $('score').textContent = game.words.me;
+  sfx.good();
+  sparkle($('chain'));
+  say(T('Bene! +1'), 'ok');
+  if (due()) {
+    game.turn = game.turn === 'blue' ? 'red' : 'blue';
+    renderPlay(true);
+    startTurn();
+    return;
+  }
+  game.busy = true;
+  input.disabled = true;
+  $('okBtn').disabled = true;
+  renderPlay(true);
+  setTimeout(pcMove, 900);
+}
+
+function addWord(w, who) {
+  game.chain.push({ w, who });
+  game.used.add(w);
+  game.need = nextLetter(w);
+}
+
+/* Il computer risponde con una parola del nostro dizionario. A Difficile sceglie quelle che
+   lasciano una lettera scomoda; se non ne trova, hai vinto la catena e ricomincia lui. */
+const HARD = new Set(['ř', 'ž', 'f', 'g', 'ch', 'c', 'č', 'š', 'j', 'u', 'i', 'e']);
+function pcMove() {
+  if (game.over) return;
+  const min = LEVELS[game.level].min;
+  const cand = PC_WORDS.filter(w => firstOf(w) === game.need && !game.used.has(w) && pismena(w).length >= Math.min(min, 4) && pismena(w).length <= 8);
+  if (!cand.length) {
+    say(T('Il computer non trova una parola con {c}: ricomincia da un’altra.', { c: big(game.need) }), 'ok');
+    const fresh = any(PC_WORDS.filter(w => !game.used.has(w) && pismena(w).length >= 4 && pismena(w).length <= 6));
+    addWord(fresh, 'pc');
+  } else {
+    let pool = cand;
+    if (game.level === 3) {
+      const hard = cand.filter(w => HARD.has(nextLetter(w)));
+      if (hard.length) pool = hard;
+    } else if (game.level === 1) {
+      const easy = cand.filter(w => !HARD.has(nextLetter(w)) && SLOVNIK[w].lvl !== 3);
+      if (easy.length) pool = easy;
+    }
+    addWord(any(pool), 'pc');
+  }
+  game.turn = 'me';
+  renderPlay(true);
+  startTurn();
+}
+
+function endGame() {
+  clearInterval(tick);
+  game.over = true;
+  if (!due()) {
+    const key = 'best' + game.level;
+    game.best = Math.max(store.get(key, 0), game.words.me);
+    game.record = game.words.me > store.get(key, 0) && game.words.me > 0;
+    store.set(key, game.best);
+  }
+  store.set('played', store.get('played', 0) + 1);
+  renderEnd();
+  showView('endView');
+  const mine = due() ? Math.max(game.words.blue, game.words.red) : game.words.me;
+  Punti.partita({ giuste: Math.min(mine, 10), totale: 10, livello: game.level });
+  if (game.record || due()) celebrate();
+  else sfx.win();
+}
+
+function renderEnd() {
+  if (due()) {
+    const win = game.lives.blue > 0 ? 'Blu' : 'Rosso';
+    $('endTitle').textContent = T('Vince {p}!', { p: T(win) });
+    $('endA').textContent = game.words.blue;
+    $('endAL').textContent = `🔵 ${T('Blu')}`;
+    $('endB').textContent = game.chain.length;
+    $('endBL').textContent = T('catena');
+    $('endC').textContent = game.words.red;
+    $('endCL').textContent = `🔴 ${T('Rosso')}`;
+  } else {
+    $('endTitle').textContent = T(game.record ? 'Nuovo record!' : 'Partita finita');
+    $('endA').textContent = game.words.me;
+    $('endAL').textContent = T('parole tue');
+    $('endB').textContent = game.chain.length;
+    $('endBL').textContent = T('catena');
+    $('endC').textContent = game.best;
+    $('endCL').textContent = T('record');
+  }
+  const list = $('endList');
+  list.textContent = '';
+  for (const x of game.chain) {
+    const li = el('li');
+    li.append(el('b', x.who, x.w));
+    li.append(el('small', '', [trOf(x.w), x.who === 'pc' ? '🤖' : ''].filter(Boolean).join(' · ')));
+    list.append(li);
+  }
+}
+
+$('startBtn').addEventListener('click', startGame);
+$('write').addEventListener('submit', submit);
+$('againBtn').addEventListener('click', startGame);
+$('levelBtn').addEventListener('click', () => {
+  clearInterval(tick);
+  game = null;
+  renderInfo();
+  showView('startView');
+});
+
+buildStart();
+applyLang();
+</script>
+</body>
+</html>
