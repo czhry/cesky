@@ -2,7 +2,7 @@
 <html lang="it" data-game="krizovky">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-Tq7Eo058nSaJA8gtV5sEbhfp8eOAzHATi8zff+4zCUg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-ovg8lxNvXgcv9BiDCnr1edvkVJG9Ver4Argt6T2N1SE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -997,11 +997,12 @@ const MAKERS = {
     const h = fromList('hidden');
     return {
       type: 'skryvacka',
-      intro: 'In questa frase si nasconde una parola, a cavallo fra due parole vicine. Trovala.',
+      intro: 'In questa frase si nasconde una parola, a cavallo fra parole vicine. Trovala.',
       build(card) {
         card.append(el('div', 'clue', h.cs));
         if (game.level === 1 && lang !== 'cs') card.append(el('div', 'gloss', trObj(h)));
-        card.append(el('div', 'gloss', T('Cerca: {k}', { k: inLang(HIDE_KINDS[h.k]) })));
+        /* A Difficile niente categoria. */
+        if (game.level < 3) card.append(el('div', 'gloss', T('Cerca: {k}', { k: inLang(HIDE_KINDS[h.k]) })));
       },
       answer: h.w, fixed: [], decoys: decoyCount() + 1,
       meaning: lang === 'cs' ? '' : trObj(h), learn: [h.w]

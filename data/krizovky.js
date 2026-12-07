@@ -576,7 +576,9 @@ const HIDE_KINDS = {
   vec: { cs: 'věc', it: 'un oggetto', uk: 'річ', en: 'an object' },
   telo: { cs: 'část těla', it: 'una parte del corpo', uk: 'частина тіла', en: 'a part of the body' },
   priroda: { cs: 'něco v přírodě', it: 'qualcosa in natura', uk: 'щось у природі', en: 'something in nature' },
-  cislo: { cs: 'číslo', it: 'un numero', uk: 'число', en: 'a number' }
+  cislo: { cs: 'číslo', it: 'un numero', uk: 'число', en: 'a number' },
+  clovek: { cs: 'člověk nebo postava', it: 'una persona o un personaggio', uk: 'людина або персонаж', en: 'a person or a character' },
+  misto: { cs: 'místo', it: 'un luogo', uk: 'місце', en: 'a place' }
 };
 
 /* English */
@@ -827,7 +829,7 @@ Object.assign(TR.cs, {
   'Una parola nascosta fra le parole di una frase.': 'Slovo schované mezi slovy věty.',
   'Tocca le lettere che nella griglia compaiono due volte per cancellarle. Quelle che restano, lette riga per riga, formano una parola.': 'Ťukáním vyškrtej písmena, která jsou v mřížce dvakrát. Zbylá písmena dají po řádcích slovo.',
   'Rimetti in ordine i pezzi di due lettere: ne viene fuori un proverbio ceco.': 'Seřaď kousky po dvou písmenech: vyjde české přísloví.',
-  'In questa frase si nasconde una parola, a cavallo fra due parole vicine. Trovala.': 'V této větě se skrývá slovo, rozdělené mezi dvě sousední slova. Najdi ho.',
+  'In questa frase si nasconde una parola, a cavallo fra parole vicine. Trovala.': 'V této větě se skrývá slovo, rozdělené mezi sousední slova. Najdi ho.',
   'Cerca: {k}': 'Hledej: {k}',
   'Tajenka: la colonna colorata': 'Tajenka: barevný sloupec',
   'Ogni riga è una parola: leggi l’indizio e scrivila. Nella colonna colorata, dall’alto in basso, si legge la tajenka.': 'Každý řádek je jedno slovo: přečti nápovědu a napiš ho. V barevném sloupci shora dolů čteš tajenku.'
@@ -840,7 +842,7 @@ Object.assign(TR.uk, {
   'Una parola nascosta fra le parole di una frase.': 'Слово, сховане між словами речення.',
   'Tocca le lettere che nella griglia compaiono due volte per cancellarle. Quelle che restano, lette riga per riga, formano una parola.': 'Торкайся літер, які трапляються в сітці двічі, щоб викреслити їх. Ті, що залишаться, рядок за рядком утворять слово.',
   'Rimetti in ordine i pezzi di due lettere: ne viene fuori un proverbio ceco.': 'Розстав шматочки по дві літери: вийде чеське прислів’я.',
-  'In questa frase si nasconde una parola, a cavallo fra due parole vicine. Trovala.': 'У цьому реченні сховане слово, розділене між двома сусідніми словами. Знайди його.',
+  'In questa frase si nasconde una parola, a cavallo fra parole vicine. Trovala.': 'У цьому реченні сховане слово, розділене між сусідніми словами. Знайди його.',
   'Cerca: {k}': 'Шукай: {k}',
   'Tajenka: la colonna colorata': 'Таємне слово: кольоровий стовпець',
   'Ogni riga è una parola: leggi l’indizio e scrivila. Nella colonna colorata, dall’alto in basso, si legge la tajenka.': 'Кожен рядок — це слово: прочитай підказку й напиши його. У кольоровому стовпці згори вниз читається таємне слово (tajenka).'
@@ -853,7 +855,7 @@ Object.assign(TR.en, {
   'Una parola nascosta fra le parole di una frase.': 'A word hidden between the words of a sentence.',
   'Tocca le lettere che nella griglia compaiono due volte per cancellarle. Quelle che restano, lette riga per riga, formano una parola.': 'Tap the letters that appear twice in the grid to cross them out. The ones left, read row by row, make a word.',
   'Rimetti in ordine i pezzi di due lettere: ne viene fuori un proverbio ceco.': 'Put the two-letter pieces in order: they make a Czech proverb.',
-  'In questa frase si nasconde una parola, a cavallo fra due parole vicine. Trovala.': 'A word is hiding in this sentence, split across two neighbouring words. Find it.',
+  'In questa frase si nasconde una parola, a cavallo fra parole vicine. Trovala.': 'A word is hiding in this sentence, split across neighbouring words. Find it.',
   'Cerca: {k}': 'Look for: {k}',
   'Tajenka: la colonna colorata': 'Hidden word: the coloured column',
   'Ogni riga è una parola: leggi l’indizio e scrivila. Nella colonna colorata, dall’alto in basso, si legge la tajenka.': 'Each row is a word: read the clue and write it. The coloured column, read from top to bottom, spells the hidden word (tajenka).'
@@ -1514,7 +1516,7 @@ for (const [l, t, a, w, it, ai, uk, uka, en, ena] of MORE_RIDDLES) {
 DATA.hidden.push(
   { w: 'myš', k: 'zvire', cs: 'Naše mámy šly spolu do kina.', it: 'Le nostre mamme sono andate insieme al cinema.', uk: 'Наші мами пішли разом у кіно.', en: 'Our mums went to the cinema together.' },
   { w: 'sova', k: 'zvire', cs: 'Dnes ovanul město teplý vítr.', it: 'Oggi un vento caldo ha soffiato sulla città.', uk: 'Сьогодні місто обвіяв теплий вітер.', en: 'Today a warm wind blew over the town.' },
-  { w: 'osel', k: 'zvire', cs: 'Kolo selhalo hned na začátku.', it: 'La bicicletta si è guastata subito all’inizio.', uk: 'Велосипед зламався одразу на початку.', en: 'The bike broke down right at the start.' },
+  { w: 'osel', k: 'zvire', cs: 'Bylo to selhání techniky.', it: 'È stato un guasto tecnico.', uk: 'Це була технічна несправність.', en: 'It was a technical failure.' },
   { w: 'orel', k: 'zvire', cs: 'Náš doktor elegantně tančí.', it: 'Il nostro medico balla con eleganza.', uk: 'Наш лікар елегантно танцює.', en: 'Our doctor dances elegantly.' },
   { w: 'slon', k: 'zvire', cs: 'Náš pes loni utekl z domu.', it: 'L’anno scorso il nostro cane è scappato di casa.', uk: 'Торік наш пес утік з дому.', en: 'Last year our dog ran away from home.' },
   { w: 'voda', k: 'jidlo', cs: 'Dědeček slovo dal a dodržel ho.', it: 'Il nonno ha dato la sua parola e l’ha mantenuta.', uk: 'Дідусь дав слово й дотримав його.', en: 'Grandpa gave his word and kept it.' },
@@ -1532,6 +1534,110 @@ DATA.hidden.push(
   { w: 'dva', k: 'cislo', cs: 'Kočka spí pod vanou.', it: 'Il gatto dorme sotto la vasca.', uk: 'Кішка спить під ванною.', en: 'The cat sleeps under the bathtub.' },
   { w: 'šest', k: 'cislo', cs: 'Naše stará kočka spí.', it: 'La nostra vecchia gatta dorme.', uk: 'Наша стара кішка спить.', en: 'Our old cat is sleeping.' }
 );
+
+/* Frasi nuove (7/12). Il livello lo decide la lunghezza della parola: vedi sotto. */
+DATA.hidden.push(
+  /* 3 lettere: Facile */
+  { w: 'nit', k: 'vec', cs: 'Ani tam nebyl.', it: 'Non c’è nemmeno stato.', uk: 'Він там навіть не був.', en: 'He wasn’t even there.' },
+  { w: 'meč', k: 'vec', cs: 'Máme čas do večera.', it: 'Abbiamo tempo fino a stasera.', uk: 'Маємо час до вечора.', en: 'We have time until the evening.' },
+  { w: 'luk', k: 'vec', cs: 'Pavlu koupíme psa.', it: 'A Pavel compriamo un cane.', uk: 'Павлові купимо собаку.', en: 'We’ll buy Pavel a dog.' },
+  { w: 'sud', k: 'vec', cs: 'Nesu dárek babičce.', it: 'Porto un regalo alla nonna.', uk: 'Я несу подарунок бабусі.', en: 'I’m taking a present to Grandma.' },
+  { w: 'vak', k: 'vec', cs: 'Dva kocouři spí na gauči.', it: 'Due gatti dormono sul divano.', uk: 'Два коти сплять на дивані.', en: 'Two tomcats are sleeping on the sofa.' },
+  { w: 'mop', k: 'vec', cs: 'V zoo hledám opici.', it: 'Allo zoo cerco la scimmia.', uk: 'У зоопарку я шукаю мавпу.', en: 'At the zoo I’m looking for the monkey.' },
+  { w: 'muž', k: 'clovek', cs: 'Táta mu žehlí košili.', it: 'Papà gli stira la camicia.', uk: 'Тато прасує йому сорочку.', en: 'Dad is ironing his shirt for him.' },
+  { w: 'duch', k: 'clovek', cs: 'Jdu chytat ryby.', it: 'Vado a pescare.', uk: 'Я йду ловити рибу.', en: 'I’m going fishing.' },
+  { w: 'obr', k: 'clovek', cs: 'Míč letěl do brány.', it: 'Il pallone è volato in porta.', uk: 'М’яч полетів у ворота.', en: 'The ball flew into the goal.' },
+  { w: 'sob', k: 'zvire', cs: 'Babička přišla s obědem.', it: 'La nonna è arrivata col pranzo.', uk: 'Бабуся прийшла з обідом.', en: 'Grandma came with lunch.' },
+  { w: 'los', k: 'zvire', cs: 'Kolo stojí venku.', it: 'La bici è fuori.', uk: 'Велосипед стоїть надворі.', en: 'The bike is outside.' },
+  { w: 'dub', k: 'priroda', cs: 'Jdu brzy domů.', it: 'Vado a casa presto.', uk: 'Я рано піду додому.', en: 'I’m going home early.' },
+  { w: 'mech', k: 'priroda', cs: 'Vidíme chlapce na hřišti.', it: 'Vediamo i ragazzi al campo giochi.', uk: 'Ми бачимо хлопців на майданчику.', en: 'We can see the boys at the playground.' },
+  { w: 'byt', k: 'misto', cs: 'To by tě bavilo.', it: 'Questo ti piacerebbe.', uk: 'Тобі б це сподобалося.', en: 'You would enjoy that.' },
+
+  /* 4 lettere: Medio */
+  { w: 'kolo', k: 'vec', cs: 'Bylo to jako loni.', it: 'È stato come l’anno scorso.', uk: 'Було як торік.', en: 'It was like last year.' },
+  { w: 'stan', k: 'vec', cs: 'Pes tančí na zadních.', it: 'Il cane balla sulle zampe di dietro.', uk: 'Пес танцює на задніх лапах.', en: 'The dog dances on its hind legs.' },
+  { w: 'mapa', k: 'vec', cs: 'Sama pak šla domů.', it: 'Poi è andata a casa da sola.', uk: 'Потім вона сама пішла додому.', en: 'Then she went home on her own.' },
+  { w: 'lupa', k: 'vec', cs: 'Pavlu pamatuju ze školy.', it: 'Pavel me lo ricordo dalla scuola.', uk: 'Павла я пам’ятаю зі школи.', en: 'I remember Pavel from school.' },
+  { w: 'vana', k: 'vec', cs: 'Zítra jdou dva na hory.', it: 'Domani due di loro vanno in montagna.', uk: 'Завтра двоє йдуть у гори.', en: 'Tomorrow two of them are going to the mountains.' },
+  { w: 'pila', k: 'vec', cs: 'Kup i lahůdky na večer.', it: 'Compra anche qualcosa di buono per stasera.', uk: 'Купи й смаколики на вечір.', en: 'Buy some treats for tonight too.' },
+  { w: 'kost', k: 'telo', cs: 'Ta bunda vypadá jako stará.', it: 'Quella giacca sembra vecchia.', uk: 'Ця куртка виглядає як стара.', en: 'That jacket looks old.' },
+  { w: 'pata', k: 'telo', cs: 'Mapa tam ležela.', it: 'La cartina era lì.', uk: 'Мапа там лежала.', en: 'The map was lying there.' },
+  { w: 'pivo', k: 'jidlo', cs: 'Kup i vodu, prosím.', it: 'Compra anche l’acqua, per favore.', uk: 'Купи й воду, будь ласка.', en: 'Buy some water too, please.' },
+  { w: 'kaše', k: 'jidlo', cs: 'Babička šetří peníze.', it: 'La nonna risparmia i soldi.', uk: 'Бабуся заощаджує гроші.', en: 'Grandma saves money.' },
+  { w: 'káva', k: 'jidlo', cs: 'Venku čeká vaše auto.', it: 'Fuori aspetta la vostra macchina.', uk: 'Надворі чекає ваша машина.', en: 'Your car is waiting outside.' },
+  { w: 'olej', k: 'jidlo', cs: 'Ve škole je teplo.', it: 'A scuola fa caldo.', uk: 'У школі тепло.', en: 'It’s warm at school.' },
+  { w: 'lama', k: 'zvire', cs: 'Pavla mapu nenašla.', it: 'Pavla non ha trovato la cartina.', uk: 'Павла не знайшла мапу.', en: 'Pavla couldn’t find the map.' },
+  { w: 'bobr', k: 'zvire', cs: 'Bob rád plave.', it: 'A Bob piace nuotare.', uk: 'Боб любить плавати.', en: 'Bob likes swimming.' },
+  { w: 'kapr', k: 'zvire', cs: 'Taška praská ve švech.', it: 'La borsa si sta scucendo.', uk: 'Сумка тріщить по швах.', en: 'The bag is bursting at the seams.' },
+  { w: 'kuře', k: 'zvire', cs: 'Táta venku řeže dřevo.', it: 'Papà fuori taglia la legna.', uk: 'Тато надворі ріже дрова.', en: 'Dad is cutting wood outside.' },
+  { w: 'tele', k: 'zvire', cs: 'Jste lepší než my.', it: 'Siete più bravi di noi.', uk: 'Ви кращі за нас.', en: 'You’re better than us.' },
+  { w: 'ovce', k: 'zvire', cs: 'Kolik slov celkem znáš?', it: 'Quante parole conosci in tutto?', uk: 'Скільки слів ти знаєш загалом?', en: 'How many words do you know in total?' },
+  { w: 'teta', k: 'clovek', cs: 'Jste tak hodní!', it: 'Siete così gentili!', uk: 'Ви такі добрі!', en: 'You’re so kind!' },
+  { w: 'dítě', k: 'clovek', cs: 'Děda sedí těsně u okna.', it: 'Il nonno è seduto proprio accanto alla finestra.', uk: 'Дідусь сидить біля самого вікна.', en: 'Grandpa is sitting right by the window.' },
+  { w: 'žena', k: 'clovek', cs: 'Vím, že nakonec přijde.', it: 'So che alla fine verrà.', uk: 'Я знаю, що врешті-решт він прийде.', en: 'I know he’ll come in the end.' },
+  { w: 'víla', k: 'clovek', cs: 'Vlasta mluví laskavě.', it: 'Vlasta parla con gentilezza.', uk: 'Власта говорить лагідно.', en: 'Vlasta speaks kindly.' },
+  { w: 'drak', k: 'clovek', cs: 'Vezmi hadr a kbelík.', it: 'Prendi lo straccio e il secchio.', uk: 'Візьми ганчірку й відро.', en: 'Take the rag and the bucket.' },
+  { w: 'čert', k: 'clovek', cs: 'Večer tam bylo veselo.', it: 'La sera lì c’era allegria.', uk: 'Увечері там було весело.', en: 'In the evening it was lively there.' },
+  { w: 'mrak', k: 'priroda', cs: 'Tom raketu vyrobil sám.', it: 'Tom il razzo l’ha costruito da solo.', uk: 'Том зробив ракету сам.', en: 'Tom built the rocket by himself.' },
+  { w: 'nebe', k: 'priroda', cs: 'Ne, bez cukru, prosím.', it: 'No, senza zucchero, per favore.', uk: 'Ні, без цукру, будь ласка.', en: 'No, without sugar, please.' },
+  { w: 'lípa', k: 'priroda', cs: 'Co si myslí pan učitel?', it: 'Che cosa ne pensa il maestro?', uk: 'Що думає пан учитель?', en: 'What does the teacher think?' },
+  { w: 'moře', k: 'priroda', cs: 'Mám ořechy a rozinky.', it: 'Ho noci e uvetta.', uk: 'У мене є горіхи й родзинки.', en: 'I have nuts and raisins.' },
+  { w: 'vítr', k: 'priroda', cs: 'Mluví trochu česky.', it: 'Parla un po’ di ceco.', uk: 'Він трохи говорить чеською.', en: 'He speaks a little Czech.' },
+  { w: 'déšť', k: 'priroda', cs: 'Lidé šťastně tančili.', it: 'La gente ballava felice.', uk: 'Люди щасливо танцювали.', en: 'People danced happily.' },
+  { w: 'most', k: 'misto', cs: 'Mám ostrý nůž.', it: 'Ho un coltello affilato.', uk: 'У мене гострий ніж.', en: 'I have a sharp knife.' },
+  { w: 'kino', k: 'misto', cs: 'Koupil dárek i nové boty.', it: 'Ha comprato un regalo e anche scarpe nuove.', uk: 'Він купив подарунок і нові черевики.', en: 'He bought a present and new shoes too.' },
+  { w: 'sedm', k: 'cislo', cs: 'Soused má nové auto.', it: 'Il vicino ha una macchina nuova.', uk: 'Сусід має нову машину.', en: 'The neighbour has a new car.' },
+
+  /* 5 lettere e più: Difficile (anche a cavallo di tre parole, senza la categoria) */
+  { w: 'sešit', k: 'vec', cs: 'Teta se šitím živí.', it: 'La zia vive del cucito.', uk: 'Тітка заробляє шиттям.', en: 'My aunt makes a living by sewing.' },
+  { w: 'kytara', k: 'vec', cs: 'Byly tam taky tarantule.', it: 'C’erano anche le tarantole.', uk: 'Там були й тарантули.', en: 'There were tarantulas too.' },
+  { w: 'rádio', k: 'vec', cs: 'Máme rádi ovoce.', it: 'Ci piace la frutta.', uk: 'Ми любимо фрукти.', en: 'We like fruit.' },
+  { w: 'budík', k: 'vec', cs: 'Mám rád hudbu díky tátovi.', it: 'La musica mi piace grazie a papà.', uk: 'Я люблю музику завдяки татові.', en: 'I like music thanks to Dad.' },
+  { w: 'kladivo', k: 'vec', cs: 'Utekla divoká kočka.', it: 'È scappato un gatto selvatico.', uk: 'Утекла дика кішка.', en: 'A wild cat ran away.' },
+  { w: 'kniha', k: 'vec', cs: 'Řekni Haně, ať přijde.', it: 'Di’ ad Hana che venga.', uk: 'Скажи Гані, хай прийде.', en: 'Tell Hana to come.' },
+  { w: 'batoh', k: 'vec', cs: 'Třeba toho psa znáš.', it: 'Forse quel cane lo conosci.', uk: 'Може, ти знаєш того пса.', en: 'Maybe you know that dog.' },
+  { w: 'mýdlo', k: 'vec', cs: 'Ten známý dlouho nevolal.', it: 'Quel conoscente non chiama da tanto.', uk: 'Той знайомий довго не дзвонив.', en: 'That acquaintance hasn’t called for a long time.' },
+  { w: 'zebra', k: 'zvire', cs: 'Udělám kaši ze brambor.', it: 'Faccio il purè di patate.', uk: 'Я зроблю пюре з картоплі.', en: 'I’ll make mashed potatoes.' },
+  { w: 'komár', k: 'zvire', cs: 'Vojta je vysoký jako Mára.', it: 'Vojta è alto come Mára.', uk: 'Войта такий високий, як Мара.', en: 'Vojta is as tall as Mára.' },
+  { w: 'liška', k: 'zvire', cs: 'Nemám příliš kamarádů.', it: 'Non ho molti amici.', uk: 'У мене не так багато друзів.', en: 'I don’t have many friends.' },
+  { w: 'kohout', k: 'zvire', cs: 'Musím někoho utěšit.', it: 'Devo consolare qualcuno.', uk: 'Мені треба когось утішити.', en: 'I have to comfort someone.' },
+  { w: 'jelen', k: 'zvire', cs: 'Bratr je lenivý.', it: 'Il fratello è pigro.', uk: 'Брат лінивий.', en: 'My brother is lazy.' },
+  { w: 'medvěd', k: 'zvire', cs: 'Kdo snědl med, vědí všichni.', it: 'Chi ha mangiato il miele lo sanno tutti.', uk: 'Хто з’їв мед, знають усі.', en: 'Everyone knows who ate the honey.' },
+  { w: 'sokol', k: 'zvire', cs: 'Drak letí vysoko, lidé tleskají.', it: 'L’aquilone vola alto, la gente applaude.', uk: 'Повітряний змій летить високо, люди плескають.', en: 'The kite flies high and people clap.' },
+  { w: 'štika', k: 'zvire', cs: 'Na hřišti každý den hrajeme.', it: 'Al campo giochi giochiamo tutti i giorni.', uk: 'На майданчику ми граємо щодня.', en: 'We play at the playground every day.' },
+  { w: 'máslo', k: 'jidlo', cs: 'Teď má slovo ředitel.', it: 'Ora ha la parola il direttore.', uk: 'Тепер слово має директор.', en: 'Now the director has the floor.' },
+  { w: 'kokos', k: 'jidlo', cs: 'Chce létat jako kosmonaut.', it: 'Vuole volare come un astronauta.', uk: 'Він хоче літати, як космонавт.', en: 'He wants to fly like an astronaut.' },
+  { w: 'ananas', k: 'jidlo', cs: 'Hana na saních sjela kopec.', it: 'Hana è scesa dalla collina con lo slittino.', uk: 'Гана з’їхала з гірки на санчатах.', en: 'Hana sledged down the hill.' },
+  { w: 'vejce', k: 'jidlo', cs: 'Podívej, celý dort je pryč.', it: 'Guarda, la torta è sparita tutta.', uk: 'Дивись, увесь торт зник.', en: 'Look, the whole cake is gone.' },
+  { w: 'těsto', k: 'jidlo', cs: 'Potřebuju ještě sto korun.', it: 'Mi servono ancora cento corone.', uk: 'Мені потрібно ще сто крон.', en: 'I need another hundred crowns.' },
+  { w: 'ovoce', k: 'jidlo', cs: 'Řekni to slovo celé.', it: 'Di’ la parola intera.', uk: 'Скажи це слово повністю.', en: 'Say the whole word.' },
+  { w: 'mouka', k: 'jidlo', cs: 'Jdu s mou kamarádkou do kina.', it: 'Vado al cinema con la mia amica.', uk: 'Я йду в кіно з моєю подругою.', en: 'I’m going to the cinema with my friend.' },
+  { w: 'ostrov', k: 'priroda', cs: 'Jdeme přes most rovnou domů.', it: 'Passiamo il ponte e andiamo dritti a casa.', uk: 'Ми йдемо через міст прямо додому.', en: 'We cross the bridge and go straight home.' },
+  { w: 'houba', k: 'priroda', cs: 'S druhou babičkou pečeme koláč.', it: 'Con l’altra nonna facciamo un dolce.', uk: 'З другою бабусею ми печемо пиріг.', en: 'We bake a cake with my other grandma.' },
+  { w: 'kámen', k: 'priroda', cs: 'Ta taška je těžká, menší je lepší.', it: 'Quella borsa è pesante, quella più piccola è meglio.', uk: 'Ця сумка важка, менша краща.', en: 'That bag is heavy, the smaller one is better.' },
+  { w: 'louka', k: 'priroda', cs: 'Snědl celou kaši.', it: 'Ha mangiato tutta la pappa.', uk: 'Він з’їв усю кашу.', en: 'He ate all the porridge.' },
+  { w: 'skála', k: 'priroda', cs: 'Pražská lanovka jezdí na Petřín.', it: 'La funicolare di Praga va sul Petřín.', uk: 'Празький фунікулер їздить на Петршин.', en: 'The Prague funicular goes up Petřín hill.' },
+  { w: 'písek', k: 'priroda', cs: 'Děda si koupí sekeru.', it: 'Il nonno si compra un’ascia.', uk: 'Дідусь купить собі сокиру.', en: 'Grandpa is going to buy an axe.' },
+  { w: 'listí', k: 'priroda', cs: 'Sedíme tady kvůli stínu.', it: 'Stiamo seduti qui per l’ombra.', uk: 'Ми сидимо тут через тінь.', en: 'We’re sitting here because of the shade.' },
+  { w: 'vlasy', k: 'telo', cs: 'Pavla syna vychovává sama.', it: 'Pavla cresce il figlio da sola.', uk: 'Павла виховує сина сама.', en: 'Pavla is raising her son alone.' },
+  { w: 'koleno', k: 'telo', cs: 'Na kole nosí helmu.', it: 'In bici porta il casco.', uk: 'На велосипеді він носить шолом.', en: 'He wears a helmet on his bike.' },
+  { w: 'pilot', k: 'clovek', cs: 'Koupil otci dárek.', it: 'Ha comprato un regalo al papà.', uk: 'Він купив батькові подарунок.', en: 'He bought his father a present.' },
+  { w: 'anděl', k: 'clovek', cs: 'Jan dělá úkoly.', it: 'Jan fa i compiti.', uk: 'Ян робить уроки.', en: 'Jan is doing his homework.' },
+  { w: 'bratr', k: 'clovek', cs: 'Musím si vybrat rychle.', it: 'Devo scegliere in fretta.', uk: 'Мені треба швидко вибрати.', en: 'I have to choose quickly.' },
+  { w: 'sestra', k: 'clovek', cs: 'Pes se strašně bojí bouřky.', it: 'Il cane ha una paura terribile del temporale.', uk: 'Пес страшенно боїться грози.', en: 'The dog is terribly afraid of storms.' },
+  { w: 'soused', k: 'clovek', cs: 'Kde jsou sedadla?', it: 'Dove sono i posti a sedere?', uk: 'Де сидіння?', en: 'Where are the seats?' },
+  { w: 'hotel', k: 'misto', cs: 'Táta dnes měl mnoho telefonátů.', it: 'Oggi papà ha avuto molte telefonate.', uk: 'Сьогодні тато мав багато дзвінків.', en: 'Dad had a lot of phone calls today.' },
+  { w: 'škola', k: 'misto', cs: 'Proč máš kola v pokoji?', it: 'Perché hai le bici in camera?', uk: 'Чому в тебе велосипеди в кімнаті?', en: 'Why do you have bikes in your room?' },
+  { w: 'metro', k: 'misto', cs: 'Jsme trochu unavení.', it: 'Siamo un po’ stanchi.', uk: 'Ми трохи втомлені.', en: 'We’re a bit tired.' },
+  { w: 'zahrada', k: 'misto', cs: 'Šli jsme za hrad a pak k řece.', it: 'Siamo andati dietro il castello e poi al fiume.', uk: 'Ми пішли за замок, а потім до річки.', en: 'We went behind the castle and then to the river.' },
+  { w: 'deset', k: 'cislo', cs: 'Kde se tady prodávají lístky?', it: 'Dove si vendono i biglietti qui?', uk: 'Де тут продають квитки?', en: 'Where are tickets sold here?' },
+  { w: 'devět', k: 'cislo', cs: 'Zítra bude větrno.', it: 'Domani ci sarà vento.', uk: 'Завтра буде вітряно.', en: 'It will be windy tomorrow.' }
+);
+/* Livelli: 3 lettere Facile, 4 Medio, 5 e più Difficile (CH conta una lettera). */
+DATA.hidden = (all => {
+  const n = h => [...h.w.replace(/ch/g, '#')].length;
+  return { 1: all.filter(h => n(h) <= 3), 2: all.filter(h => n(h) === 4), 3: all.filter(h => n(h) >= 5) };
+})(DATA.hidden);
 
 /* Přísuvka: coppie scritte a mano (le parole stanno nel dizionario). */
 DATA.adds[1].push(['had', 'hlad'], ['pes', 'ples'], ['lak', 'vlak'], ['vak', 'vlak'], ['pán', 'plán'], ['bok', 'blok'], ['dát', 'drát'], ['hra', 'hrad']);
