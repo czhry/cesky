@@ -2,7 +2,7 @@
 /* Service worker: salva tutti i file del sito per giocare anche senza rete.
    VERSION e FILES li scrive tools/pwa.mjs: non modificarli a mano. */
 
-const VERSION = '8157b11360';
+const VERSION = '21c3a54630';
 const FILES = [
   './',
   'casovani.html',
@@ -33,6 +33,7 @@ const FILES = [
   'sedmikraska.html',
   'sklonovani.html',
   'slovni-ping-pong.html',
+  'slovo-ze-slova.html',
   'slovosled.html',
   'smik.html',
   'souboj-slov.html',
@@ -86,6 +87,7 @@ const FILES = [
   'data/slovni-ping-pong-vere.js',
   'data/slovni-ping-pong.js',
   'data/slovnik.js',
+  'data/slovo-ze-slova.js',
   'data/slovosled.js',
   'data/smik.js',
   'data/souboj-slov.js',

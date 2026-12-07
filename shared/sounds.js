@@ -49,6 +49,7 @@ const GAME_SOUNDS = {
   cisla: { inst: 'marimba', root: 392, step: 0.09, click: [1350, 'tick'], good: [[0, 2, 4], [4, 2, 0, 7], [0, 4, 9]], win: [0, 2, 4, 7, 9, 7, 12], bad: [-6, -18] },
   ypsilon: { inst: 'pluck', root: 587.33, step: 0.07, click: [1700, 'wood'], good: [[0, 5], [5, 0, 12], [0, 12]], win: [0, 5, 12, 5, 12, 17, 24], bad: [-3, -15] },
   poslech: { inst: 'flute', root: 523.25, step: 0.12, click: [900, 'tick'], good: [[0, 7, 12], [5, 9], [0, 4, 7, 12]], win: [0, 4, 7, 9, 12, 16], bad: [-2, -14] },
+  'slovo-ze-slova': { inst: 'kalimba', root: 659.25, step: 0.07, click: [1300, 'tick'], good: [[0, 4], [0, 7], [4, 11]], win: [0, 4, 7, 11, 14, 19], bad: [-5, -10] },
   'retez-slov': { inst: 'pluck', root: 587.33, step: 0.07, click: [1100, 'wood'], good: [[0, 5], [0, 7], [5, 12]], win: [0, 5, 7, 12, 17], bad: [-7, -12] },
   'slovni-ping-pong': { inst: 'block', root: 392, step: 0.06, click: [700, 'tock'], good: [[0, 12], [0, 7, 0], [12, 7]], win: [0, 4, 7, 12, 7, 12, 19], bad: [-8, -20] },
   protiklady: { inst: 'bell', root: 830.61, step: 0.075, click: [1150, 'wood'], good: [[0, 12, 7], [9, 2], [-5, 4, 11]], win: [0, 7, 0, 7, 12, 19], bad: [-7, -9] },

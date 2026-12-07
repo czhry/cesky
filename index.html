@@ -2,7 +2,7 @@
 <html lang="cs" data-game="index">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-VDzv0n2ykW5t4iq5ChnVX9/73e5FZUdpEUummm+QdjI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-VFqGj2ZIPDlnGqHkxJD4OsWJOphdD3cXQmBWZNNYdl4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -374,6 +374,11 @@ const GAMES = [
     cs: 'Řetěz slov: každé začíná posledním písmenem toho předchozího. Proti počítači nebo ve dvou.',
     uk: 'Ланцюжок слів: кожне починається з останньої літери попереднього. Проти комп’ютера або удвох.',
     en: 'Word chain: each word starts with the last letter of the previous one. Against the computer or two players.' } },
+  { file: 'slovo-ze-slova.html', icon: '🧩', section: 'words', name: 'Slovo ze slova', isNew: true, desc: {
+    it: 'Con le lettere di una parola lunga trova più parole che puoi, prima che finisca il tempo.',
+    cs: 'Z písmen dlouhého slova najdi co nejvíc slov, než vyprší čas.',
+    uk: 'З літер довгого слова знайди якомога більше слів, поки не закінчиться час.',
+    en: 'Find as many words as you can in the letters of a long word before time runs out.' } },
   { file: 'slovni-ping-pong.html', players: '2', icon: '🏓', section: 'words', name: 'Slovní ping-pong', desc: {
     it: 'In due: colpisci la parola scritta giusta, la pallina va sempre più veloce.',
     cs: 'Ve dvou: odpal správně napsané slovo, míček letí čím dál rychleji.',
