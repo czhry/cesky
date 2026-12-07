@@ -2,7 +2,7 @@
 <html lang="it" data-game="smik">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-gRKdro8BtJEvRBFt/KJYdfnWEG49EeiCY7bTbNpcz7E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-3oZgjiTFcqT2T2GUeEGJ/l1kjF57JGhEP8obDVnwx+M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -27,6 +27,8 @@
   --b4: #f9e1e0;
   --b5: #ebe3f5;
   --b-line: #8c8678;
+  --gold: #ffd35c;
+  --gold-line: #b88a12;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -41,6 +43,8 @@
     --b4: #503034;
     --b5: #413653;
     --b-line: #8d909a;
+    --gold: #7a5d12;
+    --gold-line: #e0b84a;
   }
 }
 html, body { height: 100%; margin: 0; }
@@ -167,9 +171,15 @@ select {
 @media (max-width: 420px) {
   h1 { display: none; }
   .hud { gap: 10px; margin-right: auto; }
+  #lives { font-size: 1.02rem; letter-spacing: 0; }
   .category b { font-size: 1.25rem; }
 }
 .langs { display: flex; justify-content: flex-end; }
+#rescueS { font: 700 1.4rem/1.25 var(--serif); color: var(--ink); text-align: center; margin: 4px 0 14px; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opts button { margin: 0; font-size: 1.02rem; }
+.opts button.ok { border-color: var(--ok); color: var(--ok); font-weight: 700; }
+.opts button.bad { border-color: var(--accent); color: var(--accent); }
 </style>
 <link rel="stylesheet" href="shared/ui.css">
 <script>window.goatcounter = { path: () => { const s = new URLSearchParams(location.search).get('story'); return location.pathname + (s ? '?story=' + s : ''); } };</script>
@@ -181,7 +191,7 @@ select {
     <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
     <h1>Šmik!</h1>
     <div class="hud">
-      <span id="lives" role="img" aria-label="Vite" data-ta>♥♥♥</span>
+      <span id="lives" role="img" aria-label="Vite" data-ta>♥♥♥♥♥</span>
       <span><small data-t>Punti</small> <b id="score">0</b></span>
       <span><small data-t>Livello</small> <b id="level">1</b></span>
     </div>
@@ -200,11 +210,11 @@ select {
       <div class="card">
         <div class="langs" id="langs" role="group" aria-label="Language"></div>
         <h2 data-t>Taglia le parole giuste</h2>
-        <p data-t>In alto vedi una categoria. Con un tratto del dito o del mouse taglia solo le parole che ne fanno parte. Hai tre cuori: ne perdi uno se tagli una parola sbagliata o se una parola giusta cade giù senza che tu la tagli. Quando i cuori finiscono, finisce la partita. Tre parole giuste in un solo tratto ti ridanno un cuore.</p>
+        <p data-t>In alto vedi una categoria. Con un tratto del dito o del mouse taglia solo le parole che ne fanno parte. Hai cinque cuori: ne perdi uno se tagli una parola sbagliata o se una parola giusta cade giù senza che tu la tagli. Riprendi un cuore quando sali di livello, con 8 parole giuste di fila, con tre parole in un solo tratto e tagliando una bolla d’oro giusta. Quando i cuori finiscono hai una seconda possibilità: una domanda sul tuo ultimo errore.</p>
         <label class="check only-tr"><input type="checkbox" id="showTrans"> <span data-t>Mostra la traduzione nelle bolle</span></label>
         <button type="button" class="primary" id="startBtn" data-t>Gioca con le categorie</button>
         <button type="button" class="primary" id="startVetyBtn" data-t>Gioca con le frasi</button>
-        <p id="modeHint" data-t>Con le frasi le parole arrivano a gruppi. Taglia quella che continua bene la frase: deve andare d’accordo con le parole che hai già scelto. Se ce ne sono due giuste, scegli tu.</p>
+        <p id="modeHint" data-t>Con le frasi le parole arrivano a gruppi. Taglia quella che continua bene la frase: deve andare d’accordo con le parole che hai già scelto. Se ce ne sono due giuste, scegli tu. Una frase senza errori ti ridà un cuore.</p>
       </div>
     </section>
 
@@ -214,6 +224,16 @@ select {
         <p data-t>Le bolle restano sospese.</p>
         <button type="button" class="primary" id="resumeBtn" data-t>Riprendi</button>
         <button type="button" class="secondary" id="quitBtn" data-t>Termina partita</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="rescueView" hidden>
+      <div class="card">
+        <h2 data-t>Seconda possibilità</h2>
+        <p data-t>Rispondi giusto e riparti con un cuore.</p>
+        <p id="rescueQ"></p>
+        <p id="rescueS"></p>
+        <div class="opts" id="rescueOpts"></div>
       </div>
     </section>
 
@@ -251,7 +271,10 @@ const FAIR_TIME = 1;
 const COMBO_WINDOW = 0.6;
 const PER_LEVEL = 10;
 const PER_LEVEL_SENT = 3;
-const BASE_HEARTS = 3;
+const BASE_HEARTS = 5;
+const STREAK_HEART = 8;
+const GOLD_CHANCE = 0.18;
+const GOLD_CHANCE_SENT = 0.12;
 
 /* Frasi: ogni frase è una fila di gruppi, ogni gruppo una lista di alternative con lo stesso numero di parole.
    [a b|c d|*esca] = alternative (con * le esche); {giusta|esca|esca} = una parola giusta e parole esca che lì non hanno senso;
@@ -306,7 +329,7 @@ function readColors() {
   const v = n => s.getPropertyValue(n).trim();
   colors = {
     ink: v('--ink'), muted: v('--muted'), line: v('--b-line'), trail: v('--trail'),
-    ok: v('--ok'), bad: v('--accent'), fills: ['--b1', '--b2', '--b3', '--b4', '--b5'].map(v)
+    ok: v('--ok'), bad: v('--accent'), gold: v('--gold'), goldLine: v('--gold-line'), fills: ['--b1', '--b2', '--b3', '--b4', '--b5'].map(v)
   };
 }
 function resize() {
@@ -341,12 +364,12 @@ const flightTime = lvl => Math.max(2.1, 3.3 - 0.12 * (lvl - 1));
 const waveSize = lvl => Math.min(5, 1 + Math.floor((lvl + 1) / 2) + (Math.random() < 0.4 ? 1 : 0));
 
 function showView(id) {
-  for (const v of ['startView', 'pauseView', 'endView']) $(v).hidden = v !== id;
+  for (const v of ['startView', 'pauseView', 'rescueView', 'endView']) $(v).hidden = v !== id;
 }
 
 function renderHud() {
   const full = Math.max(0, game.lives);
-  $('lives').textContent = '♥'.repeat(full) + '♡'.repeat(Math.max(0, BASE_HEARTS - full));
+  $('lives').textContent = '♥'.repeat(full) + '♡'.repeat(Math.max(0, MAX_LIVES - full));
   $('score').textContent = game.score;
   $('level').textContent = game.level;
   const per = game.sent ? PER_LEVEL_SENT : PER_LEVEL;
@@ -408,7 +431,7 @@ function startGame(choice = lastChoice) {
     lives: BASE_HEARTS, score: 0, level: 1, right: 0, wrong: 0,
     bubbles: [], fx: [], bags: {}, errors: new Map(),
     waveIn: 1.2, pendingLevel: false,
-    comboCount: 0, comboLeft: 0, holdFeedback: 0,
+    comboCount: 0, comboLeft: 0, holdFeedback: 0, streak: 0, rescued: false, lastErr: null,
     sent: null, sentBag: [], sentDone: 0, step: null,
     paused: false, ending: false, lastT: performance.now()
   };
@@ -426,7 +449,7 @@ function startGame(choice = lastChoice) {
 function newSentence() {
   if (!game.sentBag.length) game.sentBag = shuffle([...SENTS.keys()]);
   const { parts, pool, tr: meaning } = SENTS[game.sentBag.pop()];
-  game.sent = { parts, pool, meaning, gi: 0, pos: 0, chosen: [], words: [] };
+  game.sent = { parts, pool, meaning, gi: 0, pos: 0, chosen: [], words: [], clean: true };
 }
 
 /* Le alternative del gruppo corrente ancora coerenti con le parole scelte. */
@@ -481,9 +504,12 @@ function launchStep() {
   const good = shuffle([...c.valid]).slice(0, 3 - bad.length);
   const words = shuffle([...good, ...bad]);
   const slots = shuffle([...words.keys()]);
-  game.step = { valid: c.valid, bait: c.bait };
+  game.step = { valid: c.valid, bait: c.bait, wrong: c.wrong };
+  const gold = game.lives < MAX_LIVES && Math.random() < GOLD_CHANCE_SENT ? rnd(words.length) : -1;
   words.forEach((w, i) => {
-    game.bubbles.push(makeBubble({ word: w, valid: c.valid.includes(w) }, slots[i], words.length));
+    const b = makeBubble({ word: w, valid: c.valid.includes(w) }, slots[i], words.length);
+    b.gold = i === gold;
+    game.bubbles.push(b);
   });
 }
 
@@ -500,8 +526,10 @@ function finishSentence() {
   showBanner(text);
   $('catCs').textContent = text;
   game.step = null;
+  if (game.sent.clean) gainLife(W / 2, H * 0.45, T('senza errori ♥'));
   if (game.sentDone % PER_LEVEL_SENT === 0) {
     game.level++;
+    gainLife(W / 2, H * 0.3);
     setTimeout(() => { if (game && !game.ending) { showBanner(T('Livello {n}', { n: game.level })); sfx.level(); } }, 1400);
   }
   newSentence();
@@ -571,6 +599,10 @@ function launchWave() {
     const cat = i < targets ? game.cat : otherCategory();
     game.bubbles.push(makeBubble(drawWord(cat), slots[i], n));
   }
+  if (game.lives < MAX_LIVES && Math.random() < GOLD_CHANCE) {
+    const k = Math.random() < 0.7 ? rnd(targets) : rnd(n);
+    game.bubbles[game.bubbles.length - n + k].gold = true;
+  }
 }
 
 /* Un cuore in meno, ben visibile: i cuori tremano, il bordo lampeggia, "−♥" dove è successo. */
@@ -578,6 +610,8 @@ function hurt(x, y, text, sub) {
   game.lives--;
   game.wrong++;
   game.comboCount = 0;
+  game.streak = 0;
+  if (game.sent) game.sent.clean = false;
   game.holdFeedback = performance.now() + 3000;
   setFeedback('bad', text, sub);
   sfx.bad();
@@ -586,14 +620,105 @@ function hurt(x, y, text, sub) {
   renderHud();
   if (game.lives <= 0 && !game.ending) {
     game.ending = true;
-    setTimeout(endGame, 900);
+    setTimeout(() => { if (!offerRescue()) endGame(); }, 900);
   } else if (game.lives === 1) {
     showBanner(T('Ultimo cuore!'));
   }
 }
 
+/* Un cuore in più; con i cuori già pieni, punti al posto del cuore. */
+function gainLife(x, y, label = '+♥') {
+  if (game.lives < MAX_LIVES) {
+    game.lives++;
+    addFloat(x, y, label, colors.bad);
+  } else {
+    const p = 20 * game.level;
+    game.score += p;
+    addFloat(x, y, `+${p}`, colors.ok);
+  }
+  renderHud();
+}
+
+/* Categorie che si somigliano (il pane sta anche in cucina): mai insieme nella seconda possibilità. */
+const NEAR = [[0, 5, 16, 19], [5, 8, 12, 14, 16], [1, 7], [6, 14], [17, 18, 19]];
+const near = (a, b) => NEAR.some(g => g.includes(a) && g.includes(b));
+
+/* Seconda possibilità, una volta per partita: una domanda sull'ultimo errore, risposte in ceco. */
+function rescueQuestion(e) {
+  if (e.kind === 'cat') {
+    const c = CATEGORIES[e.entry.cat];
+    const far = CATEGORIES.filter(x => x !== c && !near(x.id, c.id));
+    const same = far.filter(x => posOf(x) === posOf(c));
+    const others = same.length >= 3 ? same : far;
+    const options = shuffle([c.cs, ...shuffle(others).slice(0, 3).map(x => x.cs)]);
+    return { ask: T('In quale categoria va?'), subject: e.entry.word.toLocaleLowerCase('cs'), right: c.cs, options };
+  }
+  const right = any(e.valid);
+  const wrong = shuffle(uniq(e.wrong.filter(w => !e.valid.includes(w)))).slice(0, 3);
+  const subject = e.before.length ? `${sentenceText(e.before)} …` : '…';
+  return { ask: T('Come continua la frase?'), subject, right, options: shuffle([right, ...wrong]) };
+}
+
+function offerRescue() {
+  if (!game || game.rescued || !game.lastErr) return false;
+  const q = rescueQuestion(game.lastErr);
+  if (q.options.length < 2) return false;
+  game.rescued = true;
+  game.paused = true;
+  cancelAnimationFrame(rafId);
+  $('rescueQ').textContent = q.ask;
+  $('rescueS').textContent = q.subject;
+  const box = $('rescueOpts');
+  box.textContent = '';
+  for (const o of q.options) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'secondary';
+    btn.textContent = o;
+    btn.addEventListener('click', () => answerRescue(btn, o === q.right, q.right));
+    box.append(btn);
+  }
+  showView('rescueView');
+  return true;
+}
+
+function answerRescue(btn, ok, right) {
+  for (const b of $('rescueOpts').children) {
+    b.disabled = true;
+    if (b.textContent === right) b.classList.add('ok');
+  }
+  if (!ok) {
+    btn.classList.add('bad');
+    sfx.bad();
+    setTimeout(endGame, 1400);
+    return;
+  }
+  sfx.combo();
+  setTimeout(() => {
+    if (!game) return;
+    game.lives = 1;
+    game.bubbles = [];
+    game.step = null;
+    game.waveIn = 1;
+    game.ending = false;
+    game.paused = false;
+    game.lastT = performance.now();
+    showView(null);
+    setFeedback('good', T('Si riparte!'));
+    showBanner(T('Si riparte!'));
+    renderHud();
+    schedule();
+  }, 900);
+}
+
+/* L'errore nelle frasi, per la seconda possibilità. */
+function sentErr() {
+  game.lastErr = { kind: 'sent', before: [...game.sent.words], valid: game.step.valid, wrong: game.step.wrong };
+}
+
 function loseLife(entry, lead, x, y) {
   game.errors.set(entry.word, entry);
+  game.lastErr = { kind: 'cat', entry };
   const c = CATEGORIES[entry.cat];
   hurt(x, y, `${T(lead)}: ${gloss(entry)}`, T('Categoria: {c}', { c: catLine(c) }));
 }
@@ -629,6 +754,9 @@ function cut(b, angle) {
   game.score += points;
   addFloat(b.x, b.y, `+${points}`, colors.ok);
   sfx.good();
+  if (b.gold) gainLife(b.x, b.y - 52);
+  game.streak++;
+  if (game.streak % STREAK_HEART === 0) gainLife(b.x, b.y - 76, T('{n} di fila ♥', { n: game.streak }));
   if (performance.now() > game.holdFeedback) {
     setFeedback('good', gloss(b.entry));
   }
@@ -651,6 +779,7 @@ function cutWord(b) {
   const w = b.entry.word;
   if (!b.target) {
     const fix = game.step.valid.join(' / ');
+    sentErr();
     if (game.step.bait.includes(w)) {
       const before = game.sent.words.join(' ');
       game.errors.set(`${before} ${w}`, { word: `${before ? `${before} ` : ''}${w}`, fix });
@@ -668,6 +797,7 @@ function cutWord(b) {
   game.score += points;
   addFloat(b.x, b.y, `+${points}`, colors.ok);
   sfx.good();
+  if (b.gold) gainLife(b.x, b.y - 28);
   clearStep();
   game.waveIn = 0.35;
   renderCategory();
@@ -688,6 +818,7 @@ function applyLevel() {
     showBanner(T('Livello {n}', { n: game.level }));
   }
   sfx.level();
+  gainLife(W / 2, H * 0.3);
   game.waveIn = 1.4;
   renderHud();
 }
@@ -756,6 +887,7 @@ function updateSentence(gone, t) {
       const fix = game.step.valid.join(' / ');
       const last = game.sent.words[game.sent.words.length - 1];
       game.errors.set(`${last} ? ${fix}`, { word: `${last || '…'} + ?`, fix });
+      sentErr();
       clearStep();
       hurt(gone[0].x, H - 24, T('Ti è sfuggita'), T('Qui andava: {w}', { w: fix }));
       game.waveIn = 0.9;
@@ -824,11 +956,18 @@ function bubblePath(b) {
 
 function paintBubble(b) {
   bubblePath(b);
-  ctx.fillStyle = b.fill;
+  ctx.fillStyle = b.gold ? colors.gold : b.fill;
   ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = colors.line;
+  ctx.lineWidth = b.gold ? 3.5 : 2;
+  ctx.strokeStyle = b.gold ? colors.goldLine : colors.line;
   ctx.stroke();
+  if (b.gold) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 18px system-ui, sans-serif';
+    ctx.fillStyle = colors.bad;
+    ctx.fillText('♥', b.x, b.y - b.r);
+  }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = colors.ink;
