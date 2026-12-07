@@ -2,7 +2,7 @@
 <html lang="it" data-game="kolo-pismen">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-RaKkoeTs7kn6NocFXUxFDZTHLg/bSNG64+JHrNcINPA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-PlIY95HJ5zVFqIeD1ZpuCU1zt0wKXlHcgNlJxIhpBLQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -336,7 +336,7 @@ function renderInfo() {
     s.textContent = `${T(LEVELS[s.dataset.l].label)} · ${l.min}–${l.max}`;
   });
   $('modeInfo').textContent = mode === 'stesti'
-    ? `${T('Gira la ruota e raccogli le lettere. Con le tue lettere scrivi parole di almeno 4 lettere: più la parola è lunga e più lettere tue usa, più punti prendi.')} ${T('Sulla ruota: 💥 Bankrot (perdi tutte le lettere), ★ jolly (vale qualsiasi lettera), ×2 (la prossima parola vale il doppio).')}`
+    ? `${T('Gira la ruota e raccogli le lettere. Con le tue lettere scrivi parole di almeno 4 lettere: più la parola è lunga e più lettere tue usa, più punti prendi.')} ${T('Sulla ruota: ★ jolly (vale qualsiasi lettera), ×2 (la prossima parola vale il doppio).')}`
     : mode === 'tutte'
       ? T('Trova tutte le parole nascoste nella ruota: trascina il dito e lascia, oppure tocca le lettere e premi Controlla.')
       : T('Una parola per volta: usa tutte le lettere.');
@@ -795,9 +795,9 @@ function renderEnd() {
    proprie lettere usata), quindi una parola che usa tutto vale il doppio. */
 const MIN_LEN_S = 4;
 const LEVELS_S = {
-  1: { spins: 20, joker: 2, bank: 0, x2: 1 },
-  2: { spins: 20, joker: 1, bank: 1, x2: 1 },
-  3: { spins: 16, joker: 1, bank: 2, x2: 1 }
+  1: { spins: 20, joker: 2, x2: 1 },
+  2: { spins: 20, joker: 1, x2: 1 },
+  3: { spins: 16, joker: 1, x2: 1 }
 };
 /* Denti per lettera secondo la frequenza nelle parole del dizionario (conto del 7/12); Q, W, X, Ď, Ť, Ó, Ň fuori. */
 const TEETH = { a: 3, o: 3, e: 2, t: 2, n: 2, k: 2 };
@@ -805,7 +805,6 @@ const SINGLE = ['l', 'r', 's', 'v', 'i', 'p', 'd', 'í', 'u', 'á', 'm', 'z', 'b
 const JOKER = '★';
 const CANDY = ['#ff8fab', '#ffd166', '#8ce99a', '#74c0fc', '#b197fc', '#ffa94d'];
 const SPECIAL = {
-  bank: { label: '💥', fill: '#24242c', dark: true },
   joker: { label: JOKER, fill: '#ffe066' },
   x2: { label: '×2', fill: '#e64980', dark: true }
 };
@@ -825,8 +824,8 @@ function buildTeeth(level) {
     order = shuffle([...L]);
     if (order.every((c, i) => c !== order[(i + 1) % order.length])) break;
   }
-  const { joker, bank, x2 } = LEVELS_S[level];
-  const specials = shuffle([...Array(joker).fill('joker'), ...Array(bank).fill('bank'), ...Array(x2).fill('x2')]);
+  const { joker, x2 } = LEVELS_S[level];
+  const specials = shuffle([...Array(joker).fill('joker'), ...Array(x2).fill('x2')]);
   const total = order.length + specials.length;
   const at = new Map(specials.map((sp, k) => [Math.floor((k + 0.5) * total / specials.length), sp]));
   const letters = order.map(c => ({ ch: c }));
@@ -895,7 +894,8 @@ function renderSpin(fresh) {
   const word = $('fword');
   word.textContent = '';
   word.className = 'slots' + (game.word.length ? '' : ' empty');
-  const shown = Math.max(game.word.length, MIN_LEN_S);
+  /* Una casella per ogni lettera che hai, almeno 4: si vede subito quanto può essere lunga la parola. */
+  const shown = Math.max(game.inv.length, MIN_LEN_S);
   for (let k = 0; k < shown; k++) {
     const s = el('span', 'slot');
     const t = invTile(game.word[k]);
@@ -964,11 +964,7 @@ function landed(i) {
   const t = game.teeth[i];
   $('fwheel').querySelector(`path[data-i="${i}"]`)?.classList.add('hit');
   let fresh = null;
-  if (t.sp === 'bank') {
-    game.inv = [];
-    sfx.bad();
-    sayS(T('Bankrot! Perdi tutte le lettere.'), true);
-  } else if (t.sp === 'x2') {
+  if (t.sp === 'x2') {
     game.double = true;
     sfx.level();
     sayS(T('×2: la prossima parola vale il doppio.'));
