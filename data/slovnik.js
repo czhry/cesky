@@ -2612,7 +2612,7 @@ const SLOVNIK = {
   "vina": {"it":"colpa","uk":"провина","en":"guilt","def":"odpovědnost za něco špatného"},
   "vinice": {"it":"vigna","uk":"виноградник","en":"vineyard"},
   "víno": {"it":"vino","uk":"вино","en":"wine","img":"🍷","lvl":1,"def":"nápoj z hroznů"},
-  "violončelo": {"it":"violoncello","uk":"віолончель","en":"cello"},
+  "violoncello": {"it":"violoncello","uk":"віолончель","en":"cello"},
   "vír": {"it":"vortice","uk":"вир","en":"whirlpool","def":"voda, která se točí dokola"},
   "víra": {"it":"fede","uk":"віра","en":"faith","def":"když člověk věří v Boha"},
   "vítěz": {"it":"vincitore","uk":"переможець","en":"winner"},

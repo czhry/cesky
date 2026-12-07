@@ -2,7 +2,7 @@
 <html lang="it" data-game="slovni-ping-pong">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-fRG5+IShB8jgoXnYujFpNP+9vZyvYOfqEmPH5uxL9rk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-UpW6D4UOxeSjnSKStNNyDNPhH7SkVHrKNvNRzvKUl/w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -163,6 +163,7 @@ h2 { font: 700 1.5rem/1.15 var(--serif); margin: 0; }
 
 <script src="data/slovnik.js"></script>
 <script src="data/slovni-ping-pong.js"></script>
+<script src="data/slovni-ping-pong-vere.js"></script>
 <script>
 'use strict';
 
@@ -197,7 +198,8 @@ const OBVIOUS = {
 function misspell(w) {
   const p = pismena(w);
   const out = new Map();
-  const put = (s, kind, at) => { if (s !== w && !SLOVNIK[s] && !out.has(s)) out.set(s, { s, kind, at }); };
+  /* PP_VERE: errori finti che sono parole vere (data/slovni-ping-pong-vere.js). */
+  const put = (s, kind, at) => { if (s !== w && !SLOVNIK[s] && !PP_VERE.has(s) && !out.has(s)) out.set(s, { s, kind, at }); };
   for (let i = 1; i < p.length - 1; i++) {
     for (const [kind, map] of [['subtle', SUBTLE], ['obvious', OBVIOUS]]) {
       /* ě si scrive solo dopo b, p, v, f, m, d, t, n: altrove l'errore si vedrebbe troppo. */

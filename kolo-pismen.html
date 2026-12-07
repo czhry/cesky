@@ -2,7 +2,7 @@
 <html lang="it" data-game="kolo-pismen">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-OCvsYH2PX+PdI3EIwZIsgOwmy2xWAPdAIdFkCWuubT4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-XlrvVeo6PEaWUw+ULWE+SRaq91IZIy5LPFr5ZQRdIww='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -391,6 +391,7 @@ function pickWheels(level) {
 }
 
 function startGame() {
+  loadLex();
   const level = pickedLevel();
   const mode = pickedMode();
   store.set('level', level);
@@ -578,7 +579,7 @@ function clearWord() {
 function check() {
   if (tutte()) return checkTutte();
   const w = built();
-  if (w === game.word || KNOWN.has(w)) return solve(w, true);
+  if (w === game.word || KNOWN.has(w) || isForm(w)) return solve(w, true);
   game.busy = true;
   sfx.bad();
   const slots = $('slots');
@@ -649,7 +650,7 @@ function checkTutte() {
     say(T('Già trovata'));
     return after(['shake'], 400);
   }
-  if (KNOWN.has(w) && pismena(w).length >= MIN_LEN_T && !game.bonus.includes(w)) {
+  if ((KNOWN.has(w) || isForm(w)) && pismena(w).length >= MIN_LEN_T && !game.bonus.includes(w)) {
     game.bonus.push(w);
     game.score += BONUS_T;
     $('score').textContent = game.score;
@@ -857,6 +858,9 @@ function loadLex() {
   sc.onerror = done;
   document.head.append(sc);
 }
+
+/* Una forma di una parola ceca vera (plurale, caso, verbo coniugato...), se la lista è arrivata. */
+const isForm = w => Boolean(LEX && LEX[pismena(w).length]) && matchWords(pismena(w)).includes(w);
 
 /* Le parole che stanno nel modello (lettere, ★ = qualsiasi), prima quelle del nostro dizionario. */
 function matchWords(pat) {

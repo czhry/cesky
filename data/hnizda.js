@@ -216,7 +216,7 @@ const GROUPS = [
     w: 'sobota raketa kostel hadr pestrý sleva molo vůle myšlenka krabice posel levný' },
   { cs: 'SKRYTÁ ČÁST TĚLA', it: 'nascondono una parte del corpo', uk: 'ховають частину тіла', en: 'they hide a part of the body', t: 4,
     rule: 'hide', tok: TOK_BODY,
-    w: 'lopata violončelo záruka cigareta uchopit okolo nosič prsten hluboký' },
+    w: 'lopata velikost záruka cigareta uchopit okolo nosič prsten hluboký' },
   { cs: 'SKRYTÉ ČÍSLO', it: 'nascondono un numero', uk: 'ховають число', en: 'they hide a number', t: 4,
     rule: 'hide', tok: TOK_NUMBERS,
     w: 'město místo opět zpět těsto střih jistota sedmikráska kosmos' },
