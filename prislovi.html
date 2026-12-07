@@ -2,7 +2,7 @@
 <html lang="it" data-game="prislovi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-tDg7B1epAfwrxOzS6BpbzFe4TuMR4ifl7cNIkgRODPM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-ye67jutFY6P4CL3h/dFXiEoTvoDD4FGGJx3C9wKN23w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -138,8 +138,20 @@ function parse(x) {
 }
 const ALL = PROVERBS.map(parse);
 
+/* Il mazzo di proverbi non ancora usciti resta salvato per livello: uno torna solo dopo tutti gli altri. */
+function draw(level) {
+  const byKey = new Map(ALL.filter(x => level !== 1 || x.f).map(x => [x.p, x]));
+  const bags = store.get('bags', {});
+  let bag = (bags[level] || []).filter(k => byKey.has(k));
+  if (bag.length < ROUND) bag = shuffle([...byKey.keys()]);
+  const picked = bag.splice(0, ROUND);
+  bags[level] = bag;
+  store.set('bags', bags);
+  return picked.map(k => byKey.get(k));
+}
+
 function makeRound(level) {
-  const pool = shuffle(ALL.filter(x => level !== 1 || x.f)).slice(0, ROUND);
+  const pool = draw(level);
   return pool.map(x => {
     if (level === 3) {
       const others = shuffle(ALL.filter(y => y !== x)).slice(0, 3).map(y => y.second);
