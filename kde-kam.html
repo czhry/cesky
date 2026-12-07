@@ -2,7 +2,7 @@
 <html lang="it" data-game="kde-kam">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-YBz6yd9dOEDBUJQA8gYEdtFlPA/LKjwW6s0j0HeaeCk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-N7tGW2nqwUeE8fJi6GFtKAs8fTMCFB/bgOyDX9Um25Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -160,6 +160,31 @@ function wrongs(p, ask) {
   return [out, mixed];
 }
 
+/* Esca v ↔ na: «na Slovensku / ve Slovensku», «do Slovenska / na Slovensko», «v obchodě / na obchodě».
+   Fuori i luoghi dove anche l'altra forma è ceco vero: na škole, na městě, na bazén, na pokoji, na hotelu,
+   na vlak, na divadlo, na banku, na koupelně, v úřadě, v zahradě / do zahrady, v chatě / do chaty,
+   do stadionu, v Ukrajině. */
+const NO_TRAP = ['škola', 'město', 'bazén', 'pokoj', 'hotel', 'vlak', 'divadlo', 'banka', 'koupelna',
+  'úřad', 'zahrada', 'chata', 'stadion', 'Ukrajina'];
+const vPrep = w => /^[vfVF]/.test(w) || /^[sšzžSŠZŽ][^aeiouyáéíóúůýě]/.test(w) ? 've' : 'v';
+function traps(p, ask) {
+  if (p.type === 'u' || NO_TRAP.includes(p.n)) return [[], []];
+  const loc = split(p.kde)[1], gen = split(p.odkud)[1];
+  let still, move;
+  if (split(p.kde)[0] === 'na') {
+    still = `${vPrep(loc)} ${loc}`;
+    move = `do ${gen}`;
+  } else {
+    still = `na ${loc}`;
+    /* Accusativo: škola → školu, restaurace → restauraci, Itálie → Itálii, park → park. */
+    move = `na ${p.n.replace(/a$/, 'u').replace(/[eě]$/, 'i')}`;
+  }
+  const forms = ASK.map(a => p[a]);
+  const ok = x => !forms.includes(x);
+  const main = ask === 'kam' ? move : still, other = ask === 'kam' ? still : move;
+  return [[main].filter(ok), [other].filter(ok)];
+}
+
 function fill(right, lists, n) {
   const opts = [right];
   for (const list of lists) for (const x of shuffle([...new Set(list)])) {
@@ -177,7 +202,8 @@ function makeQuestion(level, seen) {
     if (seen.has(p.n + ask)) continue;
     const [same, mixed] = wrongs(p, ask);
     const n = OPTION_COUNT[level];
-    const options = fill(p[ask], [same, mixed], n);
+    const [trap, trap2] = traps(p, ask);
+    const options = fill(p[ask], [trap, same, trap2, mixed], n);
     if (!options) continue;
     seen.add(p.n + ask);
     return { p, ask, answer: p[ask], options, rule: p.type };
