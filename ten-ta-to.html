@@ -2,7 +2,7 @@
 <html lang="it" data-game="ten-ta-to">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-bRBbPo2zBJdp4xm4jpPDRdQDhs+nitKzzzvSkH5Xpo0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-2s86qcZ7iD95XF0o2Ryvx+iToJw2q6xDBYeVpGEDdTE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -181,8 +181,11 @@ legend { padding: 0; margin-bottom: 4px; font-size: .85rem; color: var(--muted);
   text-align: center; white-space: nowrap;
   font: 600 1.1rem/1.1 var(--serif); color: var(--ink);
   pointer-events: none;
+  /* Un alone del colore della forma: la scritta si legge anche sopra i bordi delle altre. */
+  text-shadow: 0 0 3px var(--tile), 0 0 3px var(--tile), 0 0 6px var(--tile);
 }
-.piece.adj .lbl { font-style: italic; }
+.piece.adj .lbl { font-style: italic; text-shadow: 0 0 3px var(--adj), 0 0 3px var(--adj), 0 0 6px var(--adj); }
+.piece.sel .lbl { text-shadow: none; }
 .piece .lbl small { display: block; font: 400 .7rem/1.2 system-ui, sans-serif; font-style: normal; color: var(--muted); }
 .piece.sel .shp { fill: var(--sel); stroke: var(--sel); stroke-dasharray: none; }
 .piece.sel .lbl, .piece.sel .lbl small { color: var(--sel-ink); }
@@ -982,11 +985,12 @@ function spawnShape(t) {
   }
   body.x = x;
   body.y = -R;
-  body.a = (Math.random() - 0.5) * 0.8;
-  body.w = (Math.random() - 0.5) * 1.2;
+  /* Scendendo girano poco, così la scritta dritta resta dentro la forma. */
+  body.a = (Math.random() - 0.5) * 0.5;
+  body.w = (Math.random() - 0.5) * 0.3;
   body.kin = true;
   pose(body);
-  const item = { t, node, word, body, svg, lab, R, state: 'fall', high: 0 };
+  const item = { t, node, word, body, svg, lab, R, state: 'fall', high: 0, lw: lab.offsetWidth / 2, lh: lab.offsetHeight / 2 };
   body.item = item;
   node.item = item;
   game.items.push(item);
@@ -1003,7 +1007,10 @@ function drawPiece(it) {
   const oy = s * b.lab[0] + c * b.lab[1];
   it.node.style.transform = `translate(${(b.x - it.R).toFixed(1)}px, ${(b.y - it.R).toFixed(1)}px)`;
   it.svg.style.transform = `rotate(${b.a.toFixed(3)}rad)`;
-  it.lab.style.transform = `translate(-50%, -50%) translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
+  /* La scritta non esce mai dal campo: contro le pareti si sposta un po' verso l'interno. */
+  const lx = Math.max(it.lw + 2, Math.min(stageW - it.lw - 2, b.x + ox));
+  const ly = Math.min(stageH - it.lh - 2, b.y + oy);
+  it.lab.style.transform = `translate(-50%, -50%) translate(${(lx - b.x).toFixed(1)}px, ${(ly - b.y).toFixed(1)}px)`;
 }
 
 /* Un passo della variante Forme. Restituisce false quando la partita finisce. */
