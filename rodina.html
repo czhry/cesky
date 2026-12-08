@@ -2,7 +2,7 @@
 <html lang="it" data-game="rodina">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-eGVQ0KzvU5q8wgngeh8mOTmkxMKVqmTDVVsSXfVUpPA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-T778Tk6waua1S+PcjiSc7DZki6ZII4eIzpXmcGRJ714='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -48,7 +48,7 @@ h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
 .tab .badge.hot { background: var(--arc-bad); color: #fff; }
 .tab.blink { animation: tabBlink .5s steps(2, jump-none) infinite; }
 @keyframes tabBlink { from { border-color: var(--arc-gold); background: #39447a; } to { border-color: #fff; background: var(--arc-bad); } }
-.hud { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font: 700 .85rem/1 ui-monospace, Consolas, monospace; }
+.hud { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: 700 .85rem/1 ui-monospace, Consolas, monospace; }
 .hud .clock { font-size: 1.05rem; color: var(--arc-gold); }
 .hud .spacer { margin-left: auto; }
 .stockbtn { border-radius: 8px; border: 2px solid var(--arc-line); background: var(--arc-panel); color: var(--arc-ink); font: 700 .85rem/1 system-ui, sans-serif; height: 30px; padding: 0 10px; cursor: pointer; }
@@ -69,6 +69,8 @@ h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
 .flash { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: var(--arc-bad); color: #fff; font: 700 .85rem/1.2 ui-monospace, Consolas, monospace; padding: 6px 10px; border-radius: 6px; pointer-events: none; max-width: 90%; text-align: center; }
 .flash.good { background: #2f6b45; }
 .flash.info { background: var(--arc-gold); color: #1d2440; }
+.flash.day { top: auto; bottom: 14px; padding: 14px 20px; font-size: 1.25rem; line-height: 1.3; background: rgba(29, 36, 64, .92); color: var(--arc-gold); border: 3px solid var(--arc-gold); border-radius: 12px; }
+.flash.day small { display: block; font-size: .8rem; color: var(--arc-ink); font-weight: 600; }
 .bottom { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .side { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
 .mapbtn { border-radius: 10px; border: 2px solid var(--arc-line); background: var(--arc-panel); color: var(--arc-ink); font: 700 .9rem/1.2 system-ui, sans-serif; padding: 9px 10px; cursor: pointer; text-align: left; }
@@ -79,6 +81,10 @@ h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
 .travel .opt small { color: var(--arc-soft); font-size: .8rem; }
 .travel .opt .jobs { margin-left: auto; background: var(--arc-gold); color: #1d2440; border-radius: 8px; padding: 1px 7px; font-size: .8rem; }
 .travel .opt.here { border-color: var(--arc-gold); }
+#tOpts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#tOpts .opt { padding: 7px 8px; font-size: .88rem; }
+#tOpts .opt small { flex-basis: 100%; font-size: .74rem; }
+#tOpts .opt .jobs { margin-left: 0; }
 .setinfo { color: var(--arc-soft); font-size: .8rem; line-height: 1.35; }
 .speeds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .speeds .opt { text-align: center; padding: 8px 4px; }
@@ -96,7 +102,7 @@ h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
 .pad .right { grid-column: 3; grid-row: 2; }
 .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font: 600 .75rem/1.3 ui-monospace, Consolas, monospace; color: var(--arc-soft); }
 .log li:first-child { color: var(--arc-ink); }
-.bigbtn { margin-left: 6px; border-radius: 8px; border: 2px solid var(--arc-line); background: var(--arc-panel); color: var(--arc-ink); font: 700 1rem/1 system-ui, sans-serif; width: 34px; height: 30px; cursor: pointer; }
+.bigbtn { margin-left: 2px; border-radius: 8px; border: 2px solid var(--arc-line); background: var(--arc-panel); color: var(--arc-ink); font: 700 .95rem/1 system-ui, sans-serif; width: 32px; height: 30px; padding: 0; cursor: pointer; }
 
 /* Tutto schermo: il gioco copre la pagina e la mappa si ingrandisce. */
 body.big { overflow: hidden; }
@@ -146,6 +152,53 @@ body.big .log li + li { display: none; }
 .list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .list li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .list small { display: block; color: var(--muted); margin-top: 2px; }
+
+/* Settimana: livelli, giorni, quaderno, quiz nuovi */
+.sub { margin: 4px 0 0; font-size: 1rem; }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.levels button { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font: 700 .95rem/1.2 system-ui, sans-serif; }
+.levels button small { font-weight: 500; color: var(--muted); font-size: .78rem; line-height: 1.3; }
+.levels button.on { border-color: var(--btn); box-shadow: 0 0 0 2px var(--btn) inset; }
+@media (max-width: 460px) { .levels { grid-template-columns: 1fr; } }
+.daychips { display: flex; flex-wrap: wrap; gap: 6px; }
+.daychips button { padding: 6px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; font: 700 .85rem/1.1 system-ui, sans-serif; }
+.daychips button small { display: block; font-weight: 500; color: var(--muted); }
+.tabs.n5 { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.bookbody { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; }
+.bookbody h4 { margin: 6px 0 0; color: var(--arc-gold); font: 700 .85rem/1.2 ui-monospace, Consolas, monospace; }
+.bookbody .row { font: 600 .88rem/1.35 system-ui, sans-serif; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.bookbody .row small { color: var(--arc-soft); font-weight: 500; flex-basis: 100%; }
+.bookbody .row b { margin-left: auto; font-family: ui-monospace, Consolas, monospace; color: var(--arc-gold); }
+.bookbody .row.done b { color: var(--arc-ok); }
+.bookbody .empty { color: var(--arc-soft); font-size: .82rem; }
+.listen { display: flex; gap: 8px; }
+.listen .tr.speaking { border-color: var(--arc-gold); color: var(--arc-gold); }
+.gap { font: 700 1.1rem/1.4 var(--serif); background: var(--arc-bg); border-radius: 8px; padding: 8px 10px; min-height: 1.4em; letter-spacing: .02em; }
+.gap .hole { color: var(--arc-gold); }
+.gap ol { margin: 0; padding-left: 20px; font: 600 .92rem/1.4 system-ui, sans-serif; }
+.tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.tiles button { min-width: 38px; padding: 8px 10px; border-radius: 9px; border: 2px solid var(--arc-line); background: var(--arc-bg); color: var(--arc-ink); font: 700 1rem/1.1 system-ui, sans-serif; cursor: pointer; }
+.tiles.words button { font-size: .92rem; }
+.tiles.sents button { text-align: left; flex-basis: 100%; font-weight: 600; font-size: .9rem; }
+.tiles button.used { visibility: hidden; }
+.tiles button.coin { border-radius: 50%; width: 52px; height: 52px; padding: 0; background: #c9a227; color: #1d2440; border-color: #8a6d12; font-size: .85rem; }
+.tiles button.coin.note { border-radius: 8px; width: 64px; height: 40px; background: #8fbf8f; border-color: #4e7d4e; }
+.tilebar { display: flex; justify-content: space-between; gap: 8px; }
+.pex { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pex button { min-height: 52px; border-radius: 9px; border: 2px solid var(--arc-line); background: var(--arc-panel); color: var(--arc-ink); font: 700 .85rem/1.15 system-ui, sans-serif; cursor: pointer; padding: 4px; }
+.pex button.open { background: var(--arc-bg); }
+.pex button.gone { border-color: var(--arc-ok); color: var(--arc-ok); background: var(--arc-bg); }
+.pex button .ic { font-size: 1.5rem; }
+.review { text-align: left; padding: 12px; }
+.review .who { font: 700 .8rem/1 ui-monospace, Consolas, monospace; color: var(--arc-gold); }
+.review .task { color: var(--arc-soft); font-size: .88rem; }
+.review .say { font: 600 1.05rem/1.35 var(--serif); }
+.goals2 li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.goals2 li .gname { flex: 1; min-width: 150px; }
+.goals2 li button { width: auto; flex: none; padding: 7px 14px; border-radius: 999px; font-size: .88rem; cursor: pointer; }
+.weekstars { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.weekstars span { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; font: 700 .85rem/1.3 ui-monospace, Consolas, monospace; }
+.hud .day { color: var(--arc-ink); }
 </style>
 <link rel="stylesheet" href="shared/ui.css">
 <script>window.goatcounter = { path: () => { const s = new URLSearchParams(location.search).get('story'); return location.pathname + (s ? '?story=' + s : ''); } };</script>
@@ -162,11 +215,17 @@ body.big .log li + li { display: none; }
   <section class="view" id="startView">
     <div class="langs" id="langs" role="group" aria-label="Language"></div>
     <div class="portraits" id="portraits"></div>
-    <p class="lead" data-t>Una giornata della famiglia Novák, dalle 7:30 alle 18:00. Giochi tutti e quattro, uno alla volta: cambi persona con i ritratti in alto. Il tempo passa per tutti: chi non giochi va avanti da solo, col pilota automatico 🤖. Quello che fa uno crea lavoro per gli altri.</p>
-    <p class="lead" data-t>Frecce o WASD per muoverti, oppure tocca il punto dove andare. Con il pulsante della mappa cambi posto: la scuola, il negozio, l’ospedale… Tasti 1–4 per cambiare persona. Vai da chi ha il punto esclamativo.</p>
+    <p class="lead" data-t>Una settimana della famiglia Novák, da lunedì a sabato, il giorno della festa del paese. Giochi tutti e cinque, uno alla volta: cambi persona con le linguette in alto. Il tempo passa per tutti: chi non giochi va avanti da solo, col pilota automatico 🤖.</p>
+    <p class="lead" data-t>Frecce o WASD per muoverti, oppure tocca il punto dove andare. Con il pulsante della mappa cambi posto. Tasti 1–5 per cambiare persona. Vai da chi ha il punto esclamativo. Nel quaderno 📒 trovi gli obiettivi, gli amici, gli indizi e la raccolta.</p>
+    <h3 class="sub" data-t>Livello</h3>
+    <div class="levels" id="levels"></div>
     <p class="lead" id="record"></p>
-    <button type="button" class="primary" id="resumeBtn" hidden>▶ <span data-t>Continua la partita salvata</span></button>
-    <button type="button" class="primary" id="startBtn" data-t>Inizia la giornata</button>
+    <button type="button" class="primary" id="resumeBtn" hidden></button>
+    <button type="button" class="primary" id="startBtn" data-t>Inizia la settimana</button>
+    <div id="replayBox" hidden>
+      <h3 class="sub" data-t>Rigioca un giorno</h3>
+      <div class="daychips" id="dayChips"></div>
+    </div>
   </section>
 
   <section class="view" id="playView" hidden>
@@ -177,6 +236,7 @@ body.big .log li + li { display: none; }
         <span id="cash">0 Kč</span>
         <span class="spacer"></span>
         <button type="button" class="stockbtn" id="stockBtn" hidden>📦 <span data-t>Scorte</span></button>
+        <button type="button" class="bigbtn" id="bookBtn" title="Quaderno" aria-label="Quaderno" data-ta="Quaderno">📒</button>
         <button type="button" class="bigbtn" id="setBtn" title="Impostazioni" aria-label="Impostazioni" data-ta="Impostazioni">⚙️</button>
         <button type="button" class="bigbtn" id="bigBtn" title="Tutto schermo" aria-label="Tutto schermo" data-ta="Tutto schermo">⛶</button>
       </div>
@@ -185,6 +245,7 @@ body.big .log li + li { display: none; }
       <div class="screen">
         <canvas id="board" width="190" height="230"></canvas>
         <div class="flash" id="flash" hidden></div>
+        <div class="flash day" id="dayCard" hidden></div>
       </div>
       <div class="dialog travel" id="travel" hidden>
         <span class="who" data-t>Dove vai?</span>
@@ -201,23 +262,39 @@ body.big .log li + li { display: none; }
         </div>
         <span class="task" data-t>Lingua delle spiegazioni e dei pulsanti (le frasi da imparare restano in ceco)</span>
         <div class="speeds" id="setLangs"></div>
-        <span class="task" data-t>Scuola di Klárka</span>
-        <span class="setinfo" data-t>Cambia le domande della verifica e quanti bambini ci sono in classe.</span>
-        <div class="opts" id="setSchool"></div>
         <span class="task" data-t>Vista</span>
         <div class="speeds two" id="setView"></div>
         <span class="task" data-t>Velocità del tempo</span>
         <div class="speeds" id="speeds"></div>
+        <span class="task" data-t>Musica</span>
+        <div class="speeds two" id="setMusic"></div>
         <button type="button" class="opt" id="restartBtn"></button>
         <button type="button" class="next" id="setClose" data-t>Chiudi</button>
+      </div>
+      <div class="dialog travel" id="book" hidden>
+        <span class="who" data-t>Quaderno</span>
+        <div class="bookbody" id="bookBody"></div>
+        <button type="button" class="next" id="bookClose" data-t>Chiudi il quaderno</button>
       </div>
       <div class="dialog" id="dialog" hidden>
         <span class="who" id="dWho"></span>
         <span class="say" id="dSay"></span>
+        <div class="listen" id="dListen" hidden>
+          <button type="button" class="tr" id="dPlay">🔊 <span data-t>Ascolta</span></button>
+          <button type="button" class="tr" id="dSlow">🐢 <span data-t>Piano</span></button>
+        </div>
         <span class="it" id="dIt" hidden></span>
         <button type="button" class="tr" id="dTr" data-t>Traduci</button>
         <span class="task" id="dTask"></span>
         <div class="opts" id="dOpts"></div>
+        <div class="gap" id="dGap" hidden></div>
+        <div class="tiles" id="dTiles" hidden></div>
+        <div class="tilebar" id="dTileBar" hidden>
+          <button type="button" class="tr" id="dDel" data-t>Cancella</button>
+          <button type="button" class="tr" id="dHint" title="Aiuto" aria-label="Aiuto" data-ta="Aiuto">💡</button>
+          <button type="button" class="tr" id="dDone" data-t>Fatto</button>
+        </div>
+        <div class="pex" id="dPex" hidden></div>
         <div class="cards" id="dCards" hidden></div>
         <div class="tip" id="dTip" hidden></div>
         <button type="button" class="next" id="dNext" hidden data-t>Avanti</button>
@@ -238,19 +315,44 @@ body.big .log li + li { display: none; }
   </section>
 
   <section class="view result" id="endView" hidden>
-    <h2 data-t>Fine della giornata</h2>
+    <h2 id="endTitle"></h2>
     <div class="big" id="endStars"></div>
     <div class="stats" id="endStats"></div>
+    <div id="weekBlock" hidden>
+      <h3 data-t>Stelle della settimana</h3>
+      <div class="weekstars" id="weekStars"></div>
+      <p class="lead" id="weekInfo"></p>
+    </div>
     <ul class="list" id="storyList"></ul>
+    <div class="arcade review" id="revBlock" hidden>
+      <span class="who" data-t>Ripasso della sera</span>
+      <span class="task" id="revLead"></span>
+      <span class="say" id="revSay"></span>
+      <div class="opts" id="revOpts"></div>
+      <div class="tip" id="revTip" hidden></div>
+    </div>
+    <div id="goalBlock">
+      <h3 data-t>Obiettivi</h3>
+      <p class="lead" id="goalMoney"></p>
+      <ul class="list goals2" id="goalList"></ul>
+    </div>
     <div id="errBlock">
       <h3 data-t>Da ripassare</h3>
       <ul class="list" id="errList"></ul>
     </div>
-    <button type="button" class="primary" id="againBtn" data-t>Gioca ancora</button>
+    <button type="button" class="primary" id="nextDayBtn"></button>
+    <button type="button" class="secondary" id="againBtn" data-t>Torna all’inizio</button>
   </section>
 </div>
 
 <script src="data/rodina.js"></script>
+<script src="data/rodina-tyden.js"></script>
+<script src="data/rodina-po.js"></script>
+<script src="data/rodina-ut.js"></script>
+<script src="data/rodina-st.js"></script>
+<script src="data/rodina-ct.js"></script>
+<script src="data/rodina-pa.js"></script>
+<script src="data/rodina-so.js"></script>
 <script>
 'use strict';
 
@@ -258,7 +360,7 @@ const store = makeStore('rodina.');
 const TILE = 16;
 let VIEW_W = 190;
 let VIEW_H = 230;
-const SOLID = new Set(['T', 'A', '~', '#', ':', 'C', 'S', 'B', 'F', 'R', 'H', 'W', 'K', 'L']);
+const SOLID = new Set(['T', 'A', '~', '#', ':', 'C', 'S', 'B', 'F', 'R', 'H', 'W', 'K', 'L', 'X', 'O', 'N', 'V']);
 const sceneById = id => SCENES.find(s => s.id === id);
 const mapOf = id => sceneById(id).map;
 /* Il nome di un posto: in ceco, e tradotto se il gioco non è in ceco. */
@@ -268,7 +370,8 @@ const board = $('board');
 const ctx = board.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
-const L3 = a => (typeof a === 'string' ? a : lang === 'cs' ? a[1] : itUk(a[0], a[2]));
+/* [it, cs, uk] (l'inglese da TR.en) oppure [it, cs, uk, en]. */
+const L3 = a => (typeof a === 'string' ? a : lang === 'cs' ? a[1] : lang === 'en' && a[3] !== undefined ? a[3] : itUk(a[0], a[2]));
 /* [italiano, ucraino] oppure [italiano, ucraino, inglese] per i testi composti dal codice. */
 const L2 = a => (lang === 'en' && a[2] !== undefined ? a[2] : itUk(a[0], a[1]));
 const hhmm = m => `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
@@ -304,12 +407,13 @@ const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 /* Pavimenti: dove si cammina (o l'acqua e i campi, che si vedono ma non si attraversano). */
 const INSIDE = new Set([',', '_', 'G', 'M', 'D']);
-const FLOOR_COL = { '.': '#7cc35b', '=': '#8a8d91', '+': '#c8c1b4', ':': '#9a6b3f', '~': '#3f8fd1', '_': '#c99a62', 'D': '#8d6e63', 'M': '#3f7fd1' };
+const FLOOR_COL = { '.': '#7cc35b', '=': '#8a8d91', '+': '#c8c1b4', ':': '#9a6b3f', '~': '#3f8fd1', '_': '#c99a62', 'D': '#8d6e63', 'M': '#3f7fd1', 'X': '#8d8378' };
 
 function floorOf(map, x, y) {
   const ch = map[y][x];
-  if ('#SLCKW'.includes(ch)) return ',';
-  if ('TAFHR'.includes(ch)) return '.';
+  if ('#SLCKWO'.includes(ch)) return ',';
+  if ('TAFHRN'.includes(ch)) return '.';
+  if (ch === 'V') return '+';
   if (ch === 'B') {
     const n = [map[y][x - 1], map[y][x + 1], (map[y - 1] || '')[x], (map[y + 1] || '')[x]];
     return n.find(k => k === '_' || k === ',' || k === 'G') || '.';
@@ -345,6 +449,15 @@ function drawFloor(c, map, x, y) {
     if (x % 4 === 0) box(c, cx - 1, cy - 1, 2, 2, '#c62828');
   } else if (f === 'M') {
     box(c, cx - 4, cy - 1, 8, 1, '#90caf9');
+  } else if (f === 'X') {
+    /* Binari: due rotaie lungo la riga e le traversine. */
+    for (const k of [0.3, 0.7]) {
+      const a = isoP(map, x, y + k);
+      const b = isoP(map, x + 1, y + k);
+      for (let i = 0; i < 6; i++) { const [px, py] = lerp(a, b, i / 6); box(c, px, py, 3, 1, '#4e4a46'); }
+    }
+    const [tx0, ty0] = lerp(isoP(map, x + 0.5, y + 0.2), isoP(map, x + 0.5, y + 0.8), 0.5);
+    box(c, tx0 - 3, ty0 - 1, 6, 2, '#6d4c41');
   }
 }
 
@@ -365,6 +478,9 @@ function blockOf(map, x, y) {
     case 'B': return { h: 6, top: '#a1887f', left: '#8d6e63', right: '#6d4c41' };
     case 'F': return { h: 6, top: '#efe7d2', left: '#d7ccc8', right: '#bcaaa4' };
     case 'T': case 'A': return { tree: true, fruit: ch === 'A', small: x === map[0].length - 1 || y === map.length - 1 };
+    case 'O': return { h: 7, top: '#c0504d', left: '#a33f3c', right: '#8a3331' };
+    case 'N': return { h: 3, top: '#6d4c41', left: '#5d4037', right: '#4e342e', flowers: true };
+    case 'V': return { h: 14, top: '#e53935', left: '#fafafa', right: '#e0e0e0', stripes: true };
     default: return null;
   }
 }
@@ -411,6 +527,14 @@ function drawBlock(c, map, x, y, b) {
       box(c, px - 3, py - 18, 6, 15, '#e3f2fd');
       for (let r = 0; r < 3; r++) box(c, px - 2, py - 16 + r * 5, 4, 2, GOODS[(h >> r) % GOODS.length]);
     }
+  }
+  if (b.flowers) {
+    const [cx, cy] = lerp(up(N), up(S), 0.5);
+    for (const [a, d, col] of [[-6, -1, '#e91e63'], [-1, -3, '#ffeb3b'], [4, -1, '#ab47bc'], [0, 1, '#ff7043']]) box(c, cx + a, cy + d, 2, 2, col);
+  }
+  if (b.stripes) {
+    const [cx, cy] = lerp(up(N), up(S), 0.5);
+    for (let i = -6; i < 6; i += 4) box(c, cx + i, cy - 2, 2, 4, '#fafafa');
   }
   if (b.burners) {
     const [cx, cy] = lerp(up(N), up(S), 0.5);
@@ -555,6 +679,27 @@ function drawTopTile(c, map, x, y) {
       box(c, X, Y, TILE, TILE, '#3f7fd1');
       box(c, X + 2, Y + 7, 12, 1, '#90caf9');
       break;
+    case 'X':
+      box(c, X, Y, TILE, TILE, '#8d8378');
+      for (let i = 1; i < TILE; i += 4) box(c, X + i, Y + 3, 2, 10, '#6d4c41');
+      box(c, X, Y + 5, TILE, 1, '#4e4a46');
+      box(c, X, Y + 10, TILE, 1, '#4e4a46');
+      break;
+    case 'O':
+      floor();
+      box(c, X + 1, Y + 3, 14, 11, '#a33f3c');
+      box(c, X + 1, Y + 3, 14, 3, '#c0504d');
+      break;
+    case 'N':
+      grass();
+      box(c, X + 1, Y + 1, 14, 14, '#6d4c41');
+      for (const [a, b2, col] of [[3, 3, '#e91e63'], [9, 4, '#ffeb3b'], [5, 9, '#ab47bc'], [11, 10, '#ff7043']]) box(c, X + a, Y + b2, 2, 2, col);
+      break;
+    case 'V':
+      box(c, X, Y, TILE, TILE, '#c8c1b4');
+      box(c, X, Y + 2, TILE, 10, '#e53935');
+      for (let i = 0; i < TILE; i += 4) box(c, X + i, Y + 2, 2, 10, '#fafafa');
+      break;
     default: grass();
   }
 }
@@ -600,7 +745,27 @@ const LOOKS = {
   pupil4: { kid: true, hair: '#222', style: 'short', shirt: '#8e44ad', pants: '#2c3e50' },
   pupil5: { kid: true, hair: '#8d6e63', style: 'bun', shirt: '#e91e63', pants: '#455a64', skirt: true },
   pupil6: { kid: true, hair: '#b5651d', style: 'cap', hat: '#2980b9', shirt: '#ecf0f1', pants: '#34495e' },
-  doglady: { hair: '#4e342e', style: 'bun', shirt: '#26a69a', pants: '#37474f', skirt: true }
+  doglady: { hair: '#4e342e', style: 'bun', shirt: '#26a69a', pants: '#37474f', skirt: true },
+  tomas: { hair: '#3b2a1a', style: 'short', shirt: '#2e8b57', pants: '#34495e', hood: '#256f46' },
+  postwoman: { hair: '#c0392b', style: 'cap', hat: '#f9a825', shirt: '#f9a825', pants: '#37474f', skirt: true },
+  mayor: { hair: '#9e9e9e', style: 'short', shirt: '#37474f', pants: '#263238', tie: '#c62828', glasses: true },
+  clerk: { hair: '#5d4037', style: 'bun', shirt: '#b39ddb', pants: '#455a64', skirt: true, glasses: true },
+  clerk2: { hair: '#212121', style: 'long', shirt: '#80cbc4', pants: '#37474f', skirt: true },
+  innkeeper: { hair: '#6d4c41', style: 'bald', shirt: '#eeeeee', pants: '#3e2723', apron: '#795548', beard: '#6d4c41' },
+  oldman3: { hair: '#e0e0e0', style: 'cap', hat: '#455a64', shirt: '#8d6e63', pants: '#3e2723', beard: '#e0e0e0' },
+  railman: { hair: '#4e342e', style: 'cap', hat: '#c62828', shirt: '#1a237e', pants: '#1a237e' },
+  railman2: { hair: '#212121', style: 'cap', hat: '#1a237e', shirt: '#283593', pants: '#1a237e', tie: '#c62828' },
+  fisherman: { hair: '#bdbdbd', style: 'cap', hat: '#558b2f', shirt: '#7cb342', pants: '#33691e', beard: '#bdbdbd' },
+  hunter: { hair: '#5d4037', style: 'cap', hat: '#33691e', shirt: '#558b2f', pants: '#3e2723' },
+  professor: { hair: '#757575', style: 'bald', shirt: '#6d4c41', pants: '#3e2723', glasses: true, tie: '#1565c0' },
+  teen2: { hair: '#f4c542', style: 'short', shirt: '#1e88e5', pants: '#263238' },
+  teen3: { hair: '#5d2a1a', style: 'pony', shirt: '#ab47bc', pants: '#263238' },
+  fireman: { hair: '#212121', style: 'cap', hat: '#c62828', shirt: '#263238', pants: '#263238', tie: '#fdd835' },
+  granny4: { hair: '#d7ccc8', style: 'bun', shirt: '#ad1457', pants: '#4a148c', skirt: true, glasses: true },
+  guide: { hair: '#ffb300', style: 'long', shirt: '#ef5350', pants: '#263238', skirt: true },
+  vendor: { hair: '#3e2723', style: 'short', shirt: '#ff7043', pants: '#455a64', apron: '#ffe082' },
+  vendor2: { hair: '#212121', style: 'cap', hat: '#7b1fa2', shirt: '#ffca28', pants: '#4527a0' },
+  police: { hair: '#424242', style: 'cap', hat: '#1a237e', shirt: '#cfd8dc', pants: '#1a237e', tie: '#1a237e' }
 };
 
 function drawPerson(c, x, y, look, frame) {
@@ -660,6 +825,9 @@ function drawPerson(c, x, y, look, frame) {
       box(c, x + 11, top + 1, 1, 2, hair);
   }
   if (look.glasses) box(c, x + 5, top + 3, 6, 1, '#4a4a4a');
+  if (look.beard) box(c, x + 5, top + 5, 6, 2, look.beard);
+  if (look.tie) box(c, x + 7, top + 6, 2, 4, look.tie);
+  if (look.hood) { box(c, x + 4, top + 6, 8, 1, look.hood); box(c, x + 7, top + 7, 2, 3, look.hood); }
 }
 
 function drawThing(c, kind, x, y, frame, flip) {
@@ -744,6 +912,116 @@ function drawThing(c, kind, x, y, frame, flip) {
       box(c, x + 5, y + 4, 6, 2, '#ffffff');
       box(c, x + 6, y + 4, 1, 2, '#1e88e5');
       break;
+    case 'cat':
+      box(c, x + 3, y + 9, 9, 5, '#8d8d8d');
+      box(c, x + 10, y + 6, 5, 5, '#8d8d8d');
+      box(c, x + 10, y + 5, 1, 1, '#8d8d8d');
+      box(c, x + 14, y + 5, 1, 1, '#8d8d8d');
+      box(c, x + 11, y + 8, 1, 1, '#c6ff00');
+      box(c, x + 13, y + 8, 1, 1, '#c6ff00');
+      for (let i = 0; i < 3; i++) box(c, x + 5 + i * 3, y + 9, 1, 5, '#5f5f5f');
+      box(c, x + 1, y + 7 + (frame ? 1 : 0), 2, 5, '#8d8d8d');
+      box(c, x + 4, y + 14, 1, 2, '#5f5f5f');
+      box(c, x + 10, y + 14, 1, 2, '#5f5f5f');
+      break;
+    case 'dog':
+      box(c, x + 2, y + 8, 10, 5, '#a1887f');
+      box(c, x + 11, y + 5, 4, 5, '#a1887f');
+      box(c, x + 11, y + 5, 2, 3, '#6d4c41');
+      box(c, x + 14, y + 7, 1, 1, '#222');
+      box(c, x + 1, y + 7, 1, 3, '#a1887f');
+      box(c, x + 3, y + 13, 2, 3 - (frame ? 1 : 0), '#8d6e63');
+      box(c, x + 9, y + 13, 2, 2 + (frame ? 1 : 0), '#8d6e63');
+      break;
+    case 'duck':
+      box(c, x + 4, y + 10, 8, 4, '#fafafa');
+      box(c, x + 10, y + 7, 3, 4, '#2e7d32');
+      box(c, x + 13, y + 8, 2, 1, '#f9a825');
+      break;
+    case 'mailbox':
+      box(c, x + 4, y + 4, 8, 7, '#f9a825');
+      box(c, x + 5, y + 6, 6, 1, '#1d2440');
+      box(c, x + 7, y + 11, 2, 5, '#555');
+      break;
+    case 'parcel':
+      box(c, x + 3, y + 8, 10, 7, '#c8a06a');
+      box(c, x + 7, y + 8, 2, 7, '#8d6e63');
+      box(c, x + 3, y + 11, 10, 1, '#8d6e63');
+      break;
+    case 'keg':
+      box(c, x + 4, y + 5, 8, 10, '#8d6e63');
+      box(c, x + 4, y + 7, 8, 1, '#455a64');
+      box(c, x + 4, y + 12, 8, 1, '#455a64');
+      box(c, x + 3, y + 9, 10, 2, '#795548');
+      break;
+    case 'board':
+      box(c, x + 2, y + 2, 12, 9, '#6d4c41');
+      box(c, x + 3, y + 3, 10, 7, '#fff8e1');
+      box(c, x + 4, y + 4, 4, 2, '#e53935');
+      box(c, x + 9, y + 5, 3, 3, '#1e88e5');
+      box(c, x + 4, y + 7, 5, 1, '#555');
+      box(c, x + 4, y + 11, 1, 5, '#4e342e');
+      box(c, x + 11, y + 11, 1, 5, '#4e342e');
+      break;
+    case 'stall':
+      box(c, x + 1, y + 2, 14, 3, '#e53935');
+      for (let i = 1; i < 15; i += 4) box(c, x + i, y + 2, 2, 3, '#fafafa');
+      box(c, x + 2, y + 5, 1, 8, '#6d4c41');
+      box(c, x + 13, y + 5, 1, 8, '#6d4c41');
+      box(c, x + 1, y + 10, 14, 4, '#a1887f');
+      box(c, x + 3, y + 8, 3, 2, '#ffca28');
+      box(c, x + 8, y + 8, 4, 2, '#8d6e63');
+      break;
+    case 'stage':
+      box(c, x, y + 10, 16, 5, '#8d6e63');
+      box(c, x, y + 9, 16, 1, '#a1887f');
+      box(c, x + 2, y + 3, 1, 7, '#555');
+      box(c, x + 1, y + 2, 3, 2, '#333');
+      break;
+    case 'clock':
+      box(c, x + 4, y + 1, 8, 8, '#fafafa');
+      box(c, x + 7, y + 3, 1, 3, '#222');
+      box(c, x + 8, y + 5, 2, 1, '#222');
+      box(c, x + 7, y + 9, 2, 7, '#555');
+      break;
+    case 'flagcz':
+      box(c, x + 3, y + 1, 1, 15, '#555');
+      box(c, x + 4, y + 2, 9, 3, '#fafafa');
+      box(c, x + 4, y + 5, 9, 3, '#d32f2f');
+      box(c, x + 4, y + 2, 4, 6, '#1565c0');
+      break;
+    case 'flags':
+      for (let i = 0; i < 4; i++) box(c, x + i * 4, y + 3 + (i % 2), 3, 3, ['#e53935', '#fdd835', '#1e88e5', '#43a047'][i]);
+      box(c, x, y + 2, 16, 1, '#555');
+      break;
+    case 'carousel':
+      box(c, x + 1, y + 1, 14, 3, '#ab47bc');
+      box(c, x + 7, y + 4, 2, 9, '#fdd835');
+      box(c, x + 2, y + 6 + (frame ? 1 : 0), 3, 3, '#e53935');
+      box(c, x + 11, y + 7 - (frame ? 1 : 0), 3, 3, '#1e88e5');
+      box(c, x + 1, y + 13, 14, 2, '#8d6e63');
+      break;
+    case 'statue':
+      box(c, x + 4, y + 11, 8, 5, '#9e9e9e');
+      box(c, x + 6, y + 3, 4, 8, '#78909c');
+      box(c, x + 6, y + 1, 4, 3, '#90a4ae');
+      box(c, x + 7, y - 1, 2, 1, '#fdd835');
+      break;
+    case 'tram':
+      box(c, x, y + 3, 16, 10, '#d32f2f');
+      box(c, x, y + 6, 16, 3, '#fafafa');
+      for (let i = 1; i < 16; i += 5) box(c, x + i, y + 4, 3, 2, '#90caf9');
+      box(c, x + 7, y, 1, 3, '#555');
+      box(c, x + 2, y + 13, 3, 2, '#222');
+      box(c, x + 11, y + 13, 3, 2, '#222');
+      break;
+    case 'train':
+      box(c, x - 6, y + 2, 28, 11, '#1565c0');
+      box(c, x - 6, y + 7, 28, 2, '#fdd835');
+      for (let i = -4; i < 22; i += 6) box(c, x + i, y + 4, 4, 3, '#bbdefb');
+      box(c, x - 4, y + 13, 4, 2, '#222');
+      box(c, x + 16, y + 13, 4, 2, '#222');
+      break;
     default:
   }
   if (flip) c.restore();
@@ -768,8 +1046,10 @@ const groundsTop = {};
 const blocks = {};
 /* Vista: 'iso' (isometrica) o 'top' (dall'alto), scelta nelle impostazioni. */
 let viewMode = store.get('view', 'iso') === 'top' ? 'top' : 'iso';
-/* La scuola di Klárka (impostazioni): cambia l'aula, i compagni e la verifica. */
-let school = SCHOOL[store.get('school', 'mid')] ? store.get('school', 'mid') : 'mid';
+/* Il livello (schermata iniziale): la verifica di Klárka, la pazienza dei clienti, i giri dei minigiochi. */
+let level = LEVELS[store.get('level', 'mid')] ? store.get('level', 'mid') : 'mid';
+const LV = () => LEVELS[level];
+let school = LV().school;
 function setSchoolRoom() {
   const L = SCHOOL[school];
   const map = mapOf('skola');
@@ -825,20 +1105,93 @@ const clockOf = () => G.clock;
 const npcById = id => NPCS.find(p => p.id === id);
 const placeById = id => PLACES.find(p => p.id === id);
 
-function startDay() {
+/* ---------- La settimana ----------
+   WK: quello che resta da un giorno all'altro: soldi, amici, indizi, raccolta, obiettivi comprati, quaderno. */
+let WK = null;
+const newWeek = () => ({ day: 0, money: 0, hearts: {}, clues: [], coll: [], bought: [], notebook: [], flags: {}, stars: [], done: 0, total: 0 });
+const clone = o => JSON.parse(JSON.stringify(o));
+const dayDef = () => DAYS[WK ? WK.day : 0];
+const today = x => !x.days || x.days.includes(dayDef().id);
+const sceneOpen = sc => !sc.days || sc.days.includes(dayDef().id);
+const bought = id => Boolean(WK && WK.bought.includes(id));
+const dayShort = d => d.name[1].slice(0, 2);
+/* Le storie di oggi: del giorno giusto, con gli obiettivi e gli indizi che servono. */
+const storyToday = def => (def.day || 'po') === dayDef().id && (!def.needs || bought(def.needs)) && (!def.unless || !bought(def.unless)) &&
+  (!def.wflag || WK.flags[def.wflag]) && (!def.noflag || !WK.flags[def.noflag]);
+
+function startDay(fresh = true) {
+  const d = dayDef();
+  DAY.start = d.start;
+  DAY.end = d.end;
+  SHOP.patience = LV().patience;
+  if (fresh) {
+    /* Com'era la settimana all'inizio del giorno: si può rigiocare da qui. */
+    const starts = store.get('starts', {});
+    starts[WK.day] = clone(WK);
+    store.set('starts', starts);
+    store.set('week', WK);
+  }
   G = {
     sel: 0, paused: false, over: false, clock: DAY.start, auto: {}, shopAt: 0,
     members: FAMILY.map(f => ({ id: f.id, scene: f.scene, x: f.x * TILE, y: f.y * TILE, frame: 0, step: 0, flip: false, path: [] })),
     stock: Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, v.start])),
-    money: 0, flags: {}, stories: [], customers: [], nextShopper: DAY.start + 15, chatted: [], lastItem: null,
-    asked: 0, first: 0, errors: [], lost: 0, log: [], flashT: 0, hitCool: 0, holds: [], tf: 1,
-    movers: MOVERS.map(m => ({ ...m, t: Math.random() }))
+    money: WK.money, startMoney: WK.money, flags: {}, stories: [], customers: [], nextShopper: DAY.start + 15, chatted: [], lastItem: null,
+    asked: 0, first: 0, errors: [], lost: 0, log: [], flashT: 0, hitCool: 0, holds: [], tf: 1, chainMiss: false,
+    movers: MOVERS.filter(today).map(m => ({ ...m, t: Math.random() }))
   };
   $('log').textContent = '';
+  $('tabs').classList.toggle('n5', FAMILY.length > 4);
   showView('playView');
   fitBoard();
   renderTabs();
   renderHud();
+  if (fresh) {
+    note(`${dayShort(d)} · ${L3(d.name)} ${WEATHER_ICON[d.weather]}`, 'info', true);
+    collect(`p_${sel().scene}`, true);
+    /* Il cartello del giorno: il nome in ceco, grande, e sotto la traduzione e quante storie ci sono. */
+    const f = $('dayCard');
+    f.textContent = '';
+    const n = STORIES.filter(storyToday).length;
+    f.append(`${WEATHER_ICON[d.weather]} ${d.name[1]}`, el('small', '', [lang === 'cs' ? '' : L3(d.name), T('{n} storie nuove', { n })].filter(Boolean).join(' · ')));
+    f.hidden = false;
+    clearTimeout(f.timer);
+    f.timer = setTimeout(() => { f.hidden = true; }, 4500);
+  }
+}
+
+/* ---------- Ricompense: amici, indizi, raccolta ---------- */
+function addHeart(id) {
+  const h = Math.min(HEART_MAX, (WK.hearts[id] || 0) + 1);
+  if (h === WK.hearts[id]) return;
+  WK.hearts[id] = h;
+  const n = npcById(id);
+  note(T('Nuovo amico: {n} ❤ {h}', { n: n ? n.name : id, h }), 'good');
+}
+function addClue(id) {
+  if (WK.clues.includes(id)) return;
+  WK.clues.push(id);
+  note(`🔎 ${T('Nuovo indizio! Guarda nel quaderno.')}`, 'info');
+}
+function collect(id, quiet) {
+  const it = COLLECTION.find(c => c.id === id);
+  if (!it || WK.coll.includes(id)) return;
+  WK.coll.push(id);
+  note(`${KIND_ICON[it.kind]} ${T('Nella raccolta: {x}', { x: it.cs })}`, 'good', quiet);
+}
+/* Quello che cambia con una risposta giusta (o col pilota automatico): soldi, merce, indizi, raccolta. */
+function applyFx(c) {
+  let extra = '';
+  if (c.pay) { G.money -= c.pay; extra = ` −${c.pay} Kč`; }
+  if (c.earn) { G.money += c.earn; extra = ` +${c.earn} Kč`; }
+  if (c.sell) G.stock[c.sell] = Math.max(0, G.stock[c.sell] - 1);
+  if (c.outOf) {
+    const def = RESTOCK.find(r => r.item === c.outOf);
+    if (!G.stories.some(s => s.def === def && s.state === 'active')) startStory(def);
+  }
+  if (c.clue) addClue(c.clue);
+  if (c.collect) collect(c.collect);
+  if (c.wflag) Object.assign(WK.flags, c.wflag);
+  return extra;
 }
 
 function showView(id) {
@@ -908,18 +1261,20 @@ function tickHold(dt) {
 
 function checkTriggers() {
   for (const def of STORIES) {
-    if (G.stories.some(s => s.def === def)) continue;
+    if (!storyToday(def) || G.stories.some(s => s.def === def)) continue;
     const trig = def.trigger;
-    let go = false;
+    let go = true;
     if (trig.at !== undefined) go = clockOf(def.steps[0].who) >= trig.at;
     if (trig.after) {
       const o = storyById(trig.after);
-      go = Boolean(o && o.state === 'done');
+      go = go && Boolean(o && o.state === 'done');
     }
     if (trig.afterStep) {
       const o = storyById(trig.afterStep[0]);
-      go = Boolean(o && (o.step > trig.afterStep[1] || o.state === 'done'));
+      go = go && Boolean(o && (o.step > trig.afterStep[1] || o.state === 'done'));
     }
+    if (trig.friend) go = go && (WK.hearts[trig.friend[0]] || 0) >= trig.friend[1];
+    if (trig.clues) go = go && WK.clues.length >= trig.clues;
     if (go) startStory(def);
   }
   /* Scadenze: chi arriva tardi manda a monte la storia. */
@@ -935,10 +1290,14 @@ function failStory(s) {
   renderTabs();
 }
 
-function advance(s) {
+function advance(s, played) {
   const st = stepOf(s);
-  if (st.effect && st.effect.stock) for (const [k, v] of Object.entries(st.effect.stock)) G.stock[k] = Math.max(0, G.stock[k] + v);
-  if (st.effect && st.effect.flag) Object.assign(G.flags, st.effect.flag);
+  const fx = st.effect || {};
+  if (fx.stock) for (const [k, v] of Object.entries(fx.stock)) G.stock[k] = Math.max(0, G.stock[k] + v);
+  if (fx.flag) Object.assign(G.flags, fx.flag);
+  applyFx({ earn: fx.earn, clue: fx.clue, collect: fx.collect, wflag: fx.wflag });
+  /* Chi risponde sempre giusto al primo colpo diventa più amico di chi gli parla. */
+  if (played && st.target.npc && !G.chainMiss) addHeart(st.target.npc);
   s.step++;
   s.spawned = false;
   if (s.step >= s.def.steps.length) {
@@ -985,12 +1344,19 @@ function updateShop(dt) {
     if (spawnCustomer({ name: who.name, look: who.look, run: who.run, story: s })) s.spawned = true;
   }
   const mc = clockOf('mama');
-  if (mc >= G.nextShopper && mc < DAY.end - 30) {
+  if (mc >= G.nextShopper && mc < (dayDef().shopUntil || DAY.end) - 30) {
     /* Qualcuno compra la merce che finisce, gli altri il resto del negozio; mai due volte di fila la stessa cosa. */
     const [name, look, g] = any(SHOPPERS);
-    const pool = Object.keys(Math.random() < 0.4 ? ITEMS : CATALOG).filter(k => k !== G.lastItem);
+    /* Merce di stagione: ombrelli quando piove, gelati col sole, tè col freddo. */
+    const pool = Object.keys(Math.random() < 0.4 ? ITEMS : CATALOG).filter(k => k !== G.lastItem && (!CATALOG[k] || !CATALOG[k].w || CATALOG[k].w.includes(dayDef().weather)));
     const item = any(pool);
-    if (spawnCustomer({ name, look, g, item, ask: rnd(ASKS[g].length), pf: rnd(PRICE_FORMS.length), chat: Math.random() < 0.6 })) {
+    /* Qualcuno paga con una banconota: poi c'è da dare il resto. */
+    const price = (ITEMS[item] || CATALOG[item]).price;
+    const bills = PAYS.map((p, i) => [p, i]).filter(([p]) => p[0] > price);
+    const pay = Math.random() < 0.4 && bills.length ? any(bills)[1] : -1;
+    /* «Dal bych si…» va bene per mangiare e bere, non per un ombrello. */
+    const asks = CATALOG[item] && CATALOG[item].thing ? [0, 2, 3] : [0, 1, 2, 3];
+    if (spawnCustomer({ name, look, g, item, pay, ask: any(asks), pf: rnd(PRICE_FORMS.length), chat: Math.random() < 0.6 })) {
       G.lastItem = item;
       G.nextShopper = mc + 12 + rnd(14);
     }
@@ -1043,7 +1409,7 @@ function shopperNode(c) {
       task: `${T('Il cliente chiede: {x}', { x: it.icon })} ${T('Costa {n} corone.', { n: it.price })}`,
       ch: [
         { t: say(right), tr: [pf[1].replace('{p}', it.price), pf[2].replace('{p}', it.price), lang === 'en' ? toEn(pf[1]).replace('{p}', it.price) : undefined], ok: true, earn: it.price, sell: stocked ? c.item : null,
-          why: few ? T('Con 2, 3 e 4 si usa koruny.') : T('Da cinque in su si usa korun (genitivo plurale).') },
+          why: few ? T('Con 2, 3 e 4 si usa koruny.') : T('Da cinque in su si usa korun (genitivo plurale).'), next: c.pay >= 0 && PAYS[c.pay] ? coinsNode(c, it.price) : undefined },
         { t: say(w1), why: few ? T('Korun si usa da cinque in su.') : T('Koruny si usa solo con 2, 3 e 4.') },
         { t: say(w2), why: T('Korunu è l’accusativo singolare: «una corona».') }
       ]
@@ -1060,12 +1426,22 @@ function shopperNode(c) {
   };
 }
 
+/* Il resto: il cliente dice con che cosa paga, tu dai le monete. */
+function coinsNode(c, price) {
+  const [paid, say, tr] = PAYS[c.pay];
+  return { kind: 'coins', who: c.name, say, it: tr, price, paid, task: T('Il conto è {n} Kč. Leggi quanto ti dà il cliente e dai il resto con le monete.', { n: price }) };
+}
+
+/* Le chiacchiere adatte a oggi: il tempo che fa e il giorno (il sabato niente scuola). */
+const talkFits = x => (!x.w || x.w.includes(dayDef().weather)) && (!x.notDays || !x.notDays.includes(dayDef().id)) && (!x.days || x.days.includes(dayDef().id));
+
 /* Prima due chiacchiere (ogni volta un argomento nuovo), poi l'acquisto. */
 function customerNode(c) {
   const buy = shopperNode(c);
   if (!c.chat) return buy;
-  const fresh = SMALLTALK.filter(x => !G.chatted.includes(x));
-  const st = any(fresh.length ? fresh : SMALLTALK);
+  const fits = SMALLTALK.filter(talkFits);
+  const fresh = fits.filter(x => !G.chatted.includes(x));
+  const st = any(fresh.length ? fresh : fits);
   G.chatted.push(st);
   return { ...st, who: c.name, ch: st.ch.map(x => (x.ok ? { ...x, next: buy } : x)) };
 }
@@ -1163,16 +1539,11 @@ const nodeOf = id => NODES[id === 'd_q1' ? SCHOOL[school].quiz : id];
 
 function autoSolve(node, depth = 0) {
   const n = typeof node === 'string' ? nodeOf(node) : node;
-  if (!n || !n.ch || depth > 6) return;
-  const c = n.ch.find(x => x.ok);
+  if (!n || depth > 8) return;
+  /* Nei dialoghi a scelta conta la risposta giusta; negli altri giochi, il nodo stesso. */
+  const c = n.ch ? n.ch.find(x => x.ok) : n;
   if (!c) return;
-  if (c.pay) G.money -= c.pay;
-  if (c.earn) G.money += c.earn;
-  if (c.sell) G.stock[c.sell] = Math.max(0, G.stock[c.sell] - 1);
-  if (c.outOf) {
-    const def = RESTOCK.find(r => r.item === c.outOf);
-    if (!G.stories.some(s => s.def === def && s.state === 'active')) startStory(def);
-  }
+  applyFx(c);
   if (c.next) autoSolve(c.next, depth + 1);
 }
 
@@ -1204,7 +1575,7 @@ function walkAlong(m, dt) {
   const ex = px - m.x;
   const ey = py - m.y;
   const d = Math.hypot(ex, ey);
-  const sp = FAMILY[famIndex(m.id)].speed * dt;
+  const sp = speedOf(m.id) * dt;
   if (d <= sp) { m.x = px; m.y = py; m.path.shift(); }
   else { m.x += (ex / d) * sp; m.y += (ey / d) * sp; }
   const sx = viewMode === 'iso' ? ex - ey : ex;
@@ -1245,7 +1616,7 @@ function autopilot(dt) {
       const s = todo(m.id)[0];
       if (!s) return;
       const away = sceneOfStep(stepOf(s)) !== m.scene;
-      G.auto[m.id] = { story: s, step: s.step, phase: 'go', until: G.clock + (away ? travelMin(m) : 0) };
+      G.auto[m.id] = { story: s, step: s.step, phase: 'go', until: G.clock + (away ? tripMin(m, sceneOfStep(stepOf(s))) : 0) };
       return;
     }
     if (job.phase === 'go') {
@@ -1313,7 +1684,7 @@ function update(dt) {
   autopilot(dt);
   const [dx, dy] = moveVector(m);
   if (dx || dy) {
-    const speed = selFam().speed;
+    const speed = speedOf(selFam().id);
     const n = Math.hypot(dx, dy);
     const sp = Math.min(speed * dt, m.path.length ? n : Infinity);
     const mx = (dx / n) * sp;
@@ -1366,7 +1737,8 @@ function checkTalk() {
     if (c) {
       if (c.story) {
         const s = c.story;
-        openNode(stepOf(s).node, () => { leave(c); advance(s); });
+        G.chainMiss = false;
+        openNode(stepOf(s).node, () => { leave(c); advance(s, true); });
       } else {
         openNode(customerNode(c), () => leave(c));
       }
@@ -1379,7 +1751,8 @@ function checkTalk() {
     const far = st.target.member ? 34 : selFam().reach;
     if (pos && pos[2] === m.scene && Math.hypot(pos[0] - m.x, pos[1] - m.y) < far) {
       const late = st.lateAt && G.clock >= st.lateAt;
-      openNode(late ? st.lateNode : st.node, () => advance(s));
+      G.chainMiss = false;
+      openNode(late ? st.lateNode : st.node, () => advance(s, true));
       return;
     }
   }
@@ -1417,7 +1790,7 @@ function drawTop(t) {
   ctx.drawImage(groundsTop[here], 0, 0);
   const things = [];
   const add = (y, fn) => things.push({ y, fn });
-  const inScene = x => x.scene === here;
+  const inScene = x => x.scene === here && today(x);
   for (const d of DECOR.filter(inScene)) add(d.y * TILE, () => drawLook(ctx, d.look, d.x * TILE, d.y * TILE, 0));
   for (const p of PLACES.filter(inScene)) add(p.y * TILE - 1, () => drawLook(ctx, p.look, p.x * TILE, p.y * TILE, 0));
   for (const n of NPCS.filter(inScene)) add(n.y * TILE, () => drawLook(ctx, n.look, n.x * TILE, n.y * TILE, 0));
@@ -1457,11 +1830,7 @@ function drawTop(t) {
     box(ctx, px + 8, py + 5, 1, 7, '#ffd166');
   }
   ctx.restore();
-  const eve = (G.clock - 960) / (DAY.end - 960);
-  if (eve > 0) {
-    ctx.fillStyle = `rgba(40, 20, 70, ${Math.min(0.35, eve * 0.35)})`;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  }
+  skyTint(here, t);
 }
 
 function drawIso(t) {
@@ -1486,7 +1855,7 @@ function drawIso(t) {
   const sprite = (u, v, fn) => add(u + v, () => fn(...at(u, v)));
   const cen = p => (p + 8) / TILE;
   for (const b of blocks[here]) add(b.x + b.y + 1, () => drawBlock(ctx, map, b.x, b.y, b.b));
-  const inScene = x => x.scene === here;
+  const inScene = x => x.scene === here && today(x);
   for (const d of DECOR.filter(inScene)) sprite(d.x + 0.5, d.y + 0.5, (X, Y) => drawLook(ctx, d.look, X, Y, 0));
   for (const p of PLACES.filter(inScene)) sprite(p.x + 0.5, p.y + 0.5, (X, Y) => drawLook(ctx, p.look, X, Y, 0));
   for (const n of NPCS.filter(inScene)) sprite(n.x + 0.5, n.y + 0.5, (X, Y) => drawLook(ctx, n.look, X, Y, 0));
@@ -1537,7 +1906,35 @@ function drawIso(t) {
     box(ctx, X + 8, Y + 12, 1, 5, '#ffd166');
   }
   ctx.restore();
-  /* Sera: il cielo si scurisce. */
+  skyTint(here, t);
+}
+
+/* La luce del giorno e il tempo: mattina dorata, sera viola; fuori la pioggia, le nuvole, il freddo. */
+const RAIN = Array.from({ length: 70 }, (_, i) => [(i * 53) % 211, (i * 97) % 263, 0.8 + (i % 5) / 4]);
+function skyTint(here, t) {
+  const out = sceneById(here).out;
+  const w = dayDef().weather;
+  const morning = (DAY.start + 75 - G.clock) / 75;
+  if (morning > 0) {
+    ctx.fillStyle = `rgba(255, 190, 90, ${Math.min(0.18, morning * 0.18)})`;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+  if (out && (w === 'rain' || w === 'cloud')) {
+    ctx.fillStyle = w === 'rain' ? 'rgba(40, 55, 80, .22)' : 'rgba(90, 95, 110, .14)';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+  if (out && w === 'cold') {
+    ctx.fillStyle = 'rgba(170, 210, 255, .12)';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
+  if (out && w === 'rain') {
+    ctx.fillStyle = 'rgba(190, 215, 255, .55)';
+    for (const [x0, y0, v] of RAIN) {
+      const x = (x0 + t * 30 * v) % (VIEW_W + 20) - 10;
+      const y = (y0 + t * 160 * v) % (VIEW_H + 10) - 5;
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 4);
+    }
+  }
   const eve = (G.clock - 960) / (DAY.end - 960);
   if (eve > 0) {
     ctx.fillStyle = `rgba(40, 20, 70, ${Math.min(0.35, eve * 0.35)})`;
@@ -1604,7 +2001,7 @@ let lastSig = '';
 function renderHud() {
   if (!G) return;
   const me = sel();
-  $('clock').textContent = `🕗 ${hhmm(G.clock)}`;
+  $('clock').textContent = `${dayShort(dayDef())} ${hhmm(G.clock)} ${WEATHER_ICON[dayDef().weather]}`;
   const sc = sceneById(me.scene);
   if ($('mapBtn').dataset.sc !== `${sc.id}${lang}`) {
     $('mapBtn').dataset.sc = `${sc.id}${lang}`;
@@ -1636,8 +2033,13 @@ function select(i) {
   renderTabs();
 }
 
-/* ---------- Dialoghi ---------- */
+/* ---------- Dialoghi ----------
+   Un nodo è una domanda: a scelta (ch), da ascoltare (listen), da comporre (spell), da ordinare (order),
+   dai la cosa giusta (pick), pexeso, il resto in monete (coins). */
 let talk = null;
+const PARTS = ['dOpts', 'dGap', 'dTiles', 'dTileBar', 'dPex', 'dCards', 'dListen'];
+const showParts = list => { for (const id of PARTS) $(id).hidden = !list.includes(id); };
+voce.btn = slow => $(slow ? 'dSlow' : 'dPlay');
 
 function openNode(idOrNode, onDone) {
   const n = typeof idOrNode === 'string' ? nodeOf(idOrNode) : idOrNode;
@@ -1645,27 +2047,44 @@ function openNode(idOrNode, onDone) {
   sel().path = [];
   keys.clear();
   padDir = null;
-  talk = { n, onDone, missed: false };
+  talk = { n, nid: typeof idOrNode === 'string' ? idOrNode : null, onDone, missed: false };
+  const kind = n.kind || 'choice';
   $('dialog').hidden = false;
-  $('dCards').hidden = true;
-  $('dOpts').hidden = false;
   $('dWho').textContent = n.who;
-  $('dSay').textContent = n.say;
+  /* Da ascoltare: la battuta si legge solo dopo (o subito, se il browser non sa parlare). */
+  const heard = kind === 'listen' || n.listen;
+  const hidden = heard && canSpeak;
+  $('dSay').textContent = hidden ? '🔊 …' : n.say;
   $('dIt').textContent = lang === 'cs' ? '' : L2(n.it);
   $('dIt').hidden = true;
-  $('dTr').hidden = lang === 'cs';
-  $('dTask').textContent = L3(n.task);
+  $('dTr').hidden = lang === 'cs' || hidden;
+  $('dTask').textContent = [L3(n.task), heard ? T(canSpeak ? '🔊 La frase si legge dopo la risposta.' : 'Questo browser non legge ad alta voce: ecco la frase.') : ''].filter(Boolean).join(' ');
   $('dTip').hidden = true;
   $('dNext').hidden = true;
-  const opts = $('dOpts');
-  opts.textContent = '';
-  for (const c of shuffle([...n.ch])) {
-    const b = el('button', 'opt', c.t);
-    b.type = 'button';
-    b.addEventListener('click', () => choose(c, b));
-    opts.append(b);
-  }
   G.asked++;
+  if (kind === 'choice' || kind === 'listen') {
+    showParts(['dOpts']);
+    const opts = $('dOpts');
+    opts.textContent = '';
+    /* Livello facile: la risposta giusta e una sola sbagliata. */
+    let list = n.ch;
+    if (level === 'base' && list.length > 2) list = [list.find(c => c.ok), any(list.filter(c => !c.ok))];
+    for (const c of shuffle([...list])) {
+      const b = el('button', 'opt', c.t);
+      b.type = 'button';
+      b.addEventListener('click', () => choose(c, b));
+      opts.append(b);
+    }
+  } else if (kind === 'spell') setupSpell(n);
+  else if (kind === 'order') setupOrder(n);
+  else if (kind === 'pick') { talk.round = 0; pickRound(); }
+  else if (kind === 'pexeso') setupPex(n);
+  else if (kind === 'coins') setupCoins(n);
+  else if (kind === 'route') setupRoute();
+  if (hidden) {
+    $('dListen').hidden = false;
+    setTimeout(() => talk && talk.n === n && speak(n.say), 250);
+  }
   $('dialog').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
@@ -1675,41 +2094,389 @@ function tip(kind, text) {
   $('dTip').hidden = false;
 }
 
+/* Un errore: si segna una volta sola per domanda (va nel quaderno), la spiegazione si vede sempre. */
+function miss(wrong, right, why) {
+  if (!talk.missed) {
+    talk.missed = true;
+    G.chainMiss = true;
+    G.errors.push({ wrong, right, why, nid: talk.nid && (talk.n.kind || 'choice') !== 'pick' ? talk.nid : null });
+  }
+  tip('bad', why);
+  sfx.bad();
+}
+
+/* Risposta giusta: effetti, spiegazione, e il pulsante Avanti. */
+function win(btn, text, fx) {
+  talk.solved = true;
+  if (!talk.missed) G.first++;
+  if (btn) {
+    btn.classList.add('right');
+    sparkle(btn);
+  } else sparkle($('dTip'));
+  sfx.good();
+  const extra = fx ? applyFx(fx) : '';
+  tip('good', `${text}${extra}`);
+  if (talk.n.kind === 'listen' || talk.n.listen) {
+    $('dSay').textContent = talk.n.say;
+    $('dTr').hidden = lang === 'cs';
+  }
+  renderHud();
+  talk.after = fx || talk.n;
+  $('dNext').hidden = false;
+  $('dNext').focus();
+}
+const meaningOf = tr => (lang === 'cs' || !tr ? '' : ` (${L2(tr)})`);
+
 function choose(c, btn) {
   if (!talk || talk.solved) return;
   if (!c.ok) {
     btn.classList.add('wrong');
     btn.disabled = true;
-    if (!talk.missed) {
-      talk.missed = true;
-      const right = talk.n.ch.find(x => x.ok);
-      G.errors.push({ wrong: c.t, right: right.t, why: L3(c.why) });
-    }
-    tip('bad', L3(c.why));
-    sfx.bad();
+    miss(c.t, talk.n.ch.find(x => x.ok).t, L3(c.why));
     return;
   }
-  talk.solved = true;
-  if (!talk.missed) G.first++;
-  btn.classList.add('right');
   for (const b of $('dOpts').children) b.disabled = true;
-  sparkle(btn);
-  sfx.good();
-  let extra = '';
-  if (c.pay) { G.money -= c.pay; extra = ` −${c.pay} Kč`; }
-  if (c.earn) { G.money += c.earn; extra = ` +${c.earn} Kč`; }
-  if (c.sell) G.stock[c.sell] = Math.max(0, G.stock[c.sell] - 1);
-  if (c.outOf) {
-    const def = RESTOCK.find(r => r.item === c.outOf);
-    if (!G.stories.some(s => s.def === def && s.state === 'active')) startStory(def);
-  }
-  const meaning = lang === 'cs' || !c.tr ? '' : ` (${L2(c.tr)})`;
-  tip('good', `${L3(c.why)}${meaning}${extra}`);
-  renderHud();
-  talk.after = c;
-  $('dNext').hidden = false;
-  $('dNext').focus();
+  win(btn, `${L3(c.why)}${meaningOf(c.tr)}`, c);
 }
+
+/* ---------- Componi la parola: le lettere giuste più qualche esca ---------- */
+const DECOY = 'aeiouyáéíěůrnlkmtsvdp';
+function setupSpell(n) {
+  showParts(['dGap', 'dTiles', 'dTileBar']);
+  $('dHint').hidden = false;
+  const letters = pismena(n.word);
+  const have = letters.map(x => x.toLowerCase());
+  const extra = [];
+  /* Prima le lettere delle forme sbagliate previste (le esche più furbe), poi a caso. */
+  for (const [form] of n.bad || []) {
+    for (const x of pismena(form.toLowerCase())) {
+      const i = have.indexOf(x);
+      if (i >= 0) have.splice(i, 1);
+      else if (extra.length < LV().extra) extra.push(x);
+    }
+  }
+  while (extra.length < LV().extra) extra.push(DECOY[rnd(DECOY.length)]);
+  talk.spell = { target: letters, built: [] };
+  const pane = $('dTiles');
+  pane.className = 'tiles';
+  pane.textContent = '';
+  for (const x of shuffle([...letters, ...extra])) {
+    const b = el('button', '', x);
+    b.type = 'button';
+    b.addEventListener('click', () => spellTap(b, x));
+    pane.append(b);
+  }
+  renderGap();
+}
+
+function renderGap() {
+  const g = $('dGap');
+  g.textContent = '';
+  if (talk.spell) {
+    const { target, built } = talk.spell;
+    const [a, b] = talk.n.gap.split('___');
+    g.append(a, el('span', 'hole', built.map(x => x.ch).join('') + '_'.repeat(Math.max(0, target.length - built.length))), b || '');
+  } else if (talk.order) {
+    const { built, sents, punct } = talk.order;
+    if (sents) {
+      const ol = el('ol');
+      for (const x of built) ol.append(el('li', '', x.w));
+      g.append(ol);
+    } else g.append(el('span', 'hole', built.map(x => x.w).join(' ') + (built.length === talk.order.tiles.length ? punct : ' …')));
+  }
+}
+
+function spellTap(btn, x) {
+  if (!talk || talk.solved || !talk.spell) return;
+  talk.spell.built.push({ ch: x, btn });
+  btn.classList.add('used');
+  renderGap();
+  if (talk.spell.built.length === talk.spell.target.length) checkSpell();
+}
+
+function checkSpell() {
+  const n = talk.n;
+  const got = talk.spell.built.map(x => x.ch).join('');
+  if (got.toLowerCase() === n.word.toLowerCase()) {
+    for (const b of $('dTiles').children) b.disabled = true;
+    return win(null, `${T('Giusto: {w}', { w: n.word })}. ${L3(n.why)}${meaningOf(n.tr)}`, n);
+  }
+  const known = (n.bad || []).find(([f]) => f.toLowerCase() === got.toLowerCase());
+  miss(got, n.word, `${T('Non è così. Serve: {w}', { w: n.word })}. ${known ? L3(known[1]) : L3(n.why)}`);
+  spellClear();
+}
+
+function spellClear(all = true) {
+  const st = talk.spell || talk.order;
+  if (!st) return;
+  const out = all ? st.built.splice(0) : st.built.splice(-1);
+  for (const x of out) x.btn.classList.remove('used');
+  renderGap();
+}
+
+/* ---------- Metti in ordine: parole (o frasi separate da |) ---------- */
+function setupOrder(n) {
+  showParts(['dGap', 'dTiles', 'dTileBar']);
+  $('dHint').hidden = false;
+  const sents = n.sentence.includes('|');
+  let tiles;
+  let punct = '';
+  if (sents) tiles = n.sentence.split('|');
+  else {
+    const m = /[.?!]$/.exec(n.sentence);
+    punct = m ? m[0] : '';
+    tiles = n.sentence.slice(0, n.sentence.length - punct.length).split(' ');
+    /* La maiuscola della prima parola non deve tradirla. */
+    if (!n.keepCase) tiles[0] = tiles[0][0].toLowerCase() + tiles[0].slice(1);
+  }
+  talk.order = { tiles, built: [], sents, punct };
+  const pane = $('dTiles');
+  pane.className = sents ? 'tiles sents' : 'tiles words';
+  pane.textContent = '';
+  let order = shuffle(tiles.map((w, i) => [w, i]));
+  /* Mai già in ordine. */
+  if (order.every(([, i], k) => i === k)) order = [...order.slice(1), order[0]];
+  for (const [w] of order) {
+    const b = el('button', '', w);
+    b.type = 'button';
+    b.addEventListener('click', () => orderTap(b, w));
+    pane.append(b);
+  }
+  renderGap();
+}
+
+function orderTap(btn, w) {
+  if (!talk || talk.solved || !talk.order) return;
+  talk.order.built.push({ w, btn });
+  btn.classList.add('used');
+  renderGap();
+  if (talk.order.built.length === talk.order.tiles.length) checkOrder();
+}
+
+function checkOrder() {
+  const n = talk.n;
+  const { tiles, built, sents } = talk.order;
+  const sep = sents ? '|' : ' ';
+  const got = built.map(x => x.w).join(sep);
+  const ok = [tiles.join(sep), ...(n.alts || []).map(a => (sents ? a : a.replace(/[.?!]$/, '')))].map(x => x.toLowerCase());
+  const shown = sents ? tiles.join(' → ') : n.sentence;
+  if (ok.includes(got.toLowerCase())) {
+    for (const b of $('dTiles').children) b.disabled = true;
+    return win(null, `${T('Giusto: {w}', { w: shown })} ${L3(n.why)}${meaningOf(n.tr)}`, n);
+  }
+  miss(got.replaceAll('|', ' → '), shown, `${T('Non è l’ordine giusto.')} ${L3(n.why)}`);
+  spellClear();
+}
+
+/* ---------- Dai la cosa giusta (come a prší, ma con quello che vuoi) ---------- */
+function pickRound() {
+  const n = talk.n;
+  const rounds = n.rounds || LV().rounds;
+  let want = any(n.items);
+  if (talk.want && n.items.length > 1) while (want === talk.want) want = any(n.items);
+  talk.want = want;
+  talk.missed = false;
+  talk.solved = false;
+  if (talk.round) G.asked++;
+  showParts(['dTiles']);
+  $('dWho').textContent = `${n.who} · ${T('Giro {a} di {b}', { a: talk.round + 1, b: rounds })}`;
+  $('dSay').textContent = n.ask.replace('{acc}', want.acc);
+  $('dIt').textContent = lang === 'cs' ? '' : L2(want.tr);
+  $('dIt').hidden = true;
+  $('dTr').hidden = lang === 'cs';
+  $('dTip').hidden = true;
+  $('dNext').hidden = true;
+  const others = shuffle(n.items.filter(x => x !== want)).slice(0, Math.min(5, n.items.length - 1));
+  const pane = $('dTiles');
+  pane.className = 'tiles words';
+  pane.textContent = '';
+  for (const it of shuffle([want, ...others])) {
+    /* iconOnly: si vede solo la figura (per esempio il valore di una moneta), il nome va capito. */
+    const b = el('button', '', n.iconOnly ? it.icon : `${it.icon} ${it.nom}`);
+    b.type = 'button';
+    b.addEventListener('click', () => pickTap(it, b));
+    pane.append(b);
+  }
+}
+
+function pickTap(it, btn) {
+  if (!talk || talk.solved) return;
+  const w = talk.want;
+  if (it !== w) {
+    btn.disabled = true;
+    btn.classList.add('wrong');
+    miss(it.nom, w.nom, `${T('Questo è: {c}', { c: it.nom })}. ${w.acc} → ${w.nom}${meaningOf(w.tr)}`);
+    return;
+  }
+  for (const b of $('dTiles').children) b.disabled = true;
+  win(btn, `${T('Giusto: {w}', { w: w.nom })}. ${w.acc} → ${w.nom}${meaningOf(w.tr)}`, null);
+}
+
+/* Finiti i giri: gli effetti del minigioco (soldi, indizi, raccolta) e il dialogo che segue. */
+function nextPick() {
+  talk.round++;
+  if (talk.round < (talk.n.rounds || LV().rounds)) return pickRound();
+  const done = talk.onDone;
+  const n = talk.n;
+  applyFx(n);
+  if (n.next) return openNode(n.next, done);
+  closeTalk();
+  done();
+}
+
+/* ---------- Pexeso: parola e figura ---------- */
+function setupPex(n) {
+  showParts(['dPex']);
+  const cards = shuffle(n.pairs.flatMap(([w, ic], i) => [{ i, face: w }, { i, face: ic, ic: true }]));
+  talk.pex = { cards, open: [], found: 0, tries: 0 };
+  const pane = $('dPex');
+  pane.textContent = '';
+  for (const c of cards) {
+    const b = el('button', '', '❔');
+    b.type = 'button';
+    c.btn = b;
+    b.addEventListener('click', () => pexTap(c));
+    pane.append(b);
+  }
+}
+
+function pexTap(c) {
+  const p = talk && talk.pex;
+  if (!p || talk.solved || c.gone || p.open.includes(c) || p.open.length >= 2) return;
+  c.btn.textContent = '';
+  c.btn.append(c.ic ? el('span', 'ic', c.face) : c.face);
+  c.btn.classList.add('open');
+  p.open.push(c);
+  if (p.open.length < 2) return;
+  p.tries++;
+  const [a, b] = p.open;
+  if (a.i === b.i) {
+    for (const x of [a, b]) { x.gone = true; x.btn.className = 'gone'; }
+    p.open = [];
+    p.found++;
+    sfx.good();
+    if (p.found === talk.n.pairs.length) {
+      /* Più di due tentativi a coppia: non è al primo colpo. */
+      if (p.tries > talk.n.pairs.length * 2) talk.missed = true;
+      win(null, T('Tentativi: {n}', { n: p.tries }), talk.n);
+    }
+    return;
+  }
+  setTimeout(() => {
+    for (const x of [a, b]) { x.btn.textContent = '❔'; x.btn.classList.remove('open'); }
+    p.open = [];
+  }, 800);
+}
+
+/* ---------- Il resto in monete ---------- */
+function setupCoins(n) {
+  showParts(['dGap', 'dTiles', 'dTileBar']);
+  $('dHint').hidden = true;
+  talk.coins = { built: [] };
+  const pane = $('dTiles');
+  pane.className = 'tiles';
+  pane.textContent = '';
+  for (const v of COINS.filter(x => x < n.paid)) {
+    const b = el('button', v >= 100 ? 'coin note' : 'coin', `${v}`);
+    b.type = 'button';
+    b.addEventListener('click', () => coinTap(v));
+    pane.append(b);
+  }
+  renderCoins();
+}
+const coinSum = () => talk.coins.built.reduce((a, b) => a + b, 0);
+function renderCoins() {
+  const g = $('dGap');
+  g.textContent = '';
+  g.append(T('Resto: {n} Kč', { n: coinSum() }), ' ', el('span', 'hole', talk.coins.built.join(' + ')));
+}
+function coinTap(v) {
+  if (!talk || talk.solved || !talk.coins) return;
+  talk.coins.built.push(v);
+  renderCoins();
+}
+function checkCoins() {
+  const n = talk.n;
+  const want = n.paid - n.price;
+  const got = coinSum();
+  if (got === want) {
+    for (const b of $('dTiles').children) b.disabled = true;
+    return win(null, `${T('Giusto: {w}', { w: `${want} Kč` })}. ${T('Il cliente paga {p} Kč: il resto è {r} Kč.', { p: n.paid, r: want })}`, n);
+  }
+  miss(`${got} Kč`, `${want} Kč`, `${T('Hai dato {n} Kč: non è il resto giusto.', { n: got })} ${T('Il cliente paga {p} Kč: il resto è {r} Kč.', { p: n.paid, r: want })}`);
+  talk.coins.built = [];
+  renderCoins();
+}
+
+/* ---------- La strada: dalle indicazioni in ceco, il percorso con le frecce ---------- */
+const MOVES = { rovně: '⬆️', doleva: '⬅️', doprava: '➡️', zpátky: '⬇️' };
+function setupRoute() {
+  showParts(['dGap', 'dTiles', 'dTileBar']);
+  $('dHint').hidden = true;
+  talk.route = { built: [] };
+  const pane = $('dTiles');
+  pane.className = 'tiles words';
+  pane.textContent = '';
+  for (const [w, ic] of Object.entries(MOVES)) {
+    const b = el('button', '', `${ic} ${w}`);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      if (!talk || talk.solved || !talk.route) return;
+      talk.route.built.push(w);
+      renderRoute();
+    });
+    pane.append(b);
+  }
+  renderRoute();
+}
+function renderRoute() {
+  const g = $('dGap');
+  g.textContent = '';
+  const b = talk.route.built;
+  g.append(el('span', 'hole', b.length ? b.map(w => MOVES[w]).join(' ') : '🚐 …'));
+}
+function checkRoute() {
+  const n = talk.n;
+  const got = talk.route.built;
+  const show = a => a.map(w => `${MOVES[w]} ${w}`).join(', ');
+  if (got.join() === n.route.join()) {
+    for (const b of $('dTiles').children) b.disabled = true;
+    return win(null, `${T('Giusto: {w}', { w: show(n.route) })}. ${L3(n.why)}`, n);
+  }
+  miss(show(got), show(n.route), `${T('Non è così. Serve: {w}', { w: show(n.route) })}. ${L3(n.why)}`);
+  talk.route.built = [];
+  renderRoute();
+}
+
+$('dDel').addEventListener('click', () => {
+  if (!talk || talk.solved) return;
+  if (talk.coins) { talk.coins.built.pop(); renderCoins(); } else if (talk.route) { talk.route.built.pop(); renderRoute(); } else spellClear(false);
+});
+/* Aiuto: mette la prossima lettera (o parola) giusta; la risposta non vale più come «al primo colpo». */
+$('dHint').addEventListener('click', () => {
+  if (!talk || talk.solved || !(talk.spell || talk.order)) return;
+  const st = talk.spell || talk.order;
+  const want = talk.spell ? talk.spell.target.map(x => x) : talk.order.tiles;
+  /* Si tolgono le tessere sbagliate in fondo, poi si mette la prossima giusta. */
+  const key = x => (talk.spell ? x.ch : x.w);
+  while (st.built.length && key(st.built[st.built.length - 1]) !== want[st.built.length - 1]) spellClear(false);
+  const next = want[st.built.length];
+  if (next === undefined) return;
+  const btn = [...$('dTiles').children].find(b => b.textContent === next && !b.classList.contains('used'));
+  if (!btn) return;
+  talk.missed = true;
+  G.chainMiss = true;
+  btn.click();
+});
+$('dDone').addEventListener('click', () => {
+  if (!talk || talk.solved) return;
+  if (talk.coins) checkCoins();
+  else if (talk.route) { if (talk.route.built.length) checkRoute(); }
+  else if (talk.spell && talk.spell.built.length) checkSpell();
+  else if (talk.order && talk.order.built.length) checkOrder();
+});
+$('dPlay').addEventListener('click', () => talk && speak(talk.n.say));
+$('dSlow').addEventListener('click', () => talk && speak(talk.n.say, true));
 
 function nextStep() {
   if (!talk) return;
@@ -1723,6 +2490,7 @@ function nextStep() {
 
 function closeTalk() {
   talk = null;
+  if (canSpeak) speechSynthesis.cancel();
   $('dialog').hidden = true;
   if (G && !G.over) G.paused = false;
   board.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1782,7 +2550,7 @@ function cardRound() {
   $('dIt').textContent = lang === 'cs' ? '' : `${trObj(v)} · ${trObj(s)}`;
   $('dTr').hidden = lang === 'cs';
   $('dTask').textContent = `${T('Gioca la carta che ti chiedono.')} ${round ? '' : T('Le carte ceche hanno quattro semi: červené (cuori), zelené (foglie), žaludy (ghiande) e kule (campanelle). Le figure spodek, svršek e král all\'accusativo prendono -a, -e come le persone: zeleného krále.')}`.trim();
-  $('dOpts').hidden = true;
+  showParts(['dCards']);
   $('dTip').hidden = true;
   $('dNext').hidden = true;
   const cards = $('dCards');
@@ -1811,6 +2579,7 @@ function playCard(s, v, btn) {
     btn.disabled = true;
     if (!talk.missed) {
       talk.missed = true;
+      G.chainMiss = true;
       G.errors.push({ wrong: cardName(s, v, false), right, why: `Máš ${asked}? ${asked} = ${right}.` });
     }
     tip('bad', `${T('Questa è: {c}', { c: cardName(s, v, false) })}. ${asked} → ${right}.`);
@@ -1841,22 +2610,36 @@ function endDay() {
   G.over = true;
   G.paused = true;
   store.set('save', null);
+  closeBook();
+  const d = dayDef();
   const done = G.stories.filter(s => s.state === 'done');
   const failed = G.stories.filter(s => s.state === 'failed');
   const r = G.asked ? G.first / G.asked : 0;
   const ratio = G.stories.length ? done.length / G.stories.length : 0;
   const stars = Math.max(1, Math.round(((r + ratio) / 2) * 3));
   store.set('best', Math.max(store.get('best', 0), done.length));
+  /* Quello che resta per domani: soldi, stelle, errori nel quaderno. */
+  WK.money = G.money;
+  WK.stars[WK.day] = Math.max(WK.stars[WK.day] || 0, stars);
+  WK.done += done.length;
+  WK.total += G.stories.length;
+  for (const e of G.errors) if (e.nid && !WK.notebook.some(x => x.nid === e.nid)) WK.notebook.push({ ...e, day: WK.day });
+  WK.notebook = WK.notebook.slice(-30);
+  const isLast = WK.day >= DAYS.length - 1;
+  /* Si salva subito il giorno dopo: se chiudi la pagina, domani riparte da qui. */
+  store.set('week', isLast ? null : { ...clone(WK), day: WK.day + 1 });
+  $('endTitle').textContent = T('Fine di {d}', { d: L3(d.name) });
   $('endStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
   const stats = $('endStats');
   stats.textContent = '';
   const stat = (v, label) => {
-    const d = el('div');
-    d.append(el('b', '', v), el('small', '', label));
-    stats.append(d);
+    const cell = el('div');
+    cell.append(el('b', '', v), el('small', '', label));
+    stats.append(cell);
   };
   stat(`${done.length}/${G.stories.length}`, T('Storie finite: {a} su {b}', { a: done.length, b: G.stories.length }));
   stat(`${G.first}/${G.asked}`, T('al primo colpo'));
+  stat(`${G.money - G.startMoney >= 0 ? '+' : ''}${G.money - G.startMoney}`, T('Guadagnati oggi'));
   stat(`${G.money}`, T('Kč nella cassa di famiglia'));
   if (G.lost) stat(`${G.lost}`, T('Clienti persi: {n}', { n: G.lost }));
   if (failed.length) stat(`${failed.length}`, T('Storie andate male: {n}', { n: failed.length }));
@@ -1871,22 +2654,201 @@ function endDay() {
     list.append(li);
   }
   $('errBlock').hidden = !G.errors.length;
+  renderWeek(isLast);
+  startReview();
+  renderGoalShop();
+  $('nextDayBtn').textContent = isLast ? `🔄 ${T('Nuova settimana')}` : `▶ ${T('Avanti: {d}', { d: L3(DAYS[WK.day + 1].name) })}`;
   showView('endView');
   Punti.partita({ giuste: G.first, perfetta: stars === 3 });
   if (stars === 3) celebrate();
   else sfx.level();
 }
 
+/* L'ultimo giorno: le stelle di tutta la settimana e il giallo. */
+function renderWeek(isLast) {
+  $('weekBlock').hidden = !isLast;
+  if (!isLast) return;
+  const pane = $('weekStars');
+  pane.textContent = '';
+  DAYS.forEach((d, i) => pane.append(el('span', '', `${dayShort(d)} ${'★'.repeat(WK.stars[i] || 0)}${'☆'.repeat(3 - (WK.stars[i] || 0))}`)));
+  const total = WK.stars.reduce((a, b) => a + (b || 0), 0);
+  store.set('bestWeek', Math.max(store.get('bestWeek', 0), total));
+  const hearts = Object.values(WK.hearts).reduce((a, b) => a + b, 0);
+  $('weekInfo').textContent = [
+    `★ ${total}/${DAYS.length * 3}`,
+    `✅ ${WK.done}/${WK.total}`,
+    `❤ ${hearts}`,
+    `🔎 ${WK.clues.length}/${CLUES.length}`,
+    `${KIND_ICON.thing} ${WK.coll.length}/${COLLECTION.length}`,
+    WK.flags.mourek ? `🐈 ${T('Mistero risolto!')}` : `🐈 ${T('Mistero non risolto.')}`
+  ].join(' · ');
+  if (total >= DAYS.length * 2) celebrate();
+}
+
+/* ---------- Il ripasso della sera: tre errori di oggi, di nuovo ---------- */
+let rev = null;
+function startReview() {
+  const pool = G.errors.filter(e => e.nid && nodeOf(e.nid) && nodeOf(e.nid).ch);
+  const seen = new Set();
+  rev = { list: shuffle(pool.filter(e => !seen.has(e.nid) && seen.add(e.nid))).slice(0, 3), i: 0 };
+  $('revBlock').hidden = !rev.list.length;
+  if (rev.list.length) reviewAsk();
+}
+
+function reviewAsk() {
+  const e = rev.list[rev.i];
+  const n = nodeOf(e.nid);
+  $('revLead').textContent = `${T('Tre errori di oggi, ancora una volta. Se rispondi giusto, spariscono dal quaderno.')} (${rev.i + 1}/${rev.list.length})`;
+  $('revSay').textContent = `${n.who}: ${n.say}`;
+  $('revTip').hidden = true;
+  const pane = $('revOpts');
+  pane.textContent = '';
+  let missed = false;
+  for (const c of shuffle([...n.ch])) {
+    const b = el('button', 'opt', c.t);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      const t = $('revTip');
+      t.hidden = false;
+      t.textContent = L3(c.why) + (c.ok ? meaningOf(c.tr) : '');
+      if (!c.ok) {
+        missed = true;
+        b.classList.add('wrong');
+        b.disabled = true;
+        t.className = 'tip bad';
+        sfx.bad();
+        return;
+      }
+      b.classList.add('right');
+      t.className = 'tip good';
+      sparkle(b);
+      sfx.good();
+      for (const x of pane.children) x.disabled = true;
+      /* Giusta al primo colpo: l'errore esce dal quaderno. */
+      if (!missed) WK.notebook = WK.notebook.filter(x => x.nid !== e.nid);
+      const nb = store.get('week', null);
+      if (nb) store.set('week', { ...nb, notebook: WK.notebook });
+      const nx = el('button', 'opt', rev.i + 1 < rev.list.length ? T('Avanti') : '✓');
+      nx.type = 'button';
+      nx.addEventListener('click', () => {
+        rev.i++;
+        if (rev.i < rev.list.length) reviewAsk();
+        else $('revBlock').hidden = true;
+      });
+      pane.append(nx);
+    });
+    pane.append(b);
+  }
+}
+
+/* ---------- Gli obiettivi: si comprano la sera ---------- */
+function renderGoalShop() {
+  $('goalMoney').textContent = T('Soldi di famiglia: {n} Kč', { n: WK.money });
+  const ul = $('goalList');
+  ul.textContent = '';
+  for (const g of GOALS) {
+    const li = el('li');
+    const name = el('span', 'gname');
+    name.append(el('b', '', `${g.icon} ${L3(g.name)} · ${g.price} Kč`), el('small', '', L3(g.fx)));
+    li.append(name);
+    const b = el('button', bought(g.id) ? 'small' : WK.money >= g.price ? 'small primary' : 'small', bought(g.id) ? `✓ ${T('Comprato')}` : WK.money >= g.price ? T('Compra') : T('Mancano {n} Kč', { n: g.price - WK.money }));
+    b.type = 'button';
+    b.disabled = bought(g.id) || WK.money < g.price;
+    b.addEventListener('click', () => {
+      if (bought(g.id) || WK.money < g.price) return;
+      WK.money -= g.price;
+      WK.bought.push(g.id);
+      const nb = store.get('week', null);
+      if (nb) store.set('week', { ...nb, money: WK.money, bought: WK.bought });
+      sparkle(b);
+      sfx.level();
+      renderGoalShop();
+    });
+    li.append(b);
+    ul.append(li);
+  }
+}
+
+$('nextDayBtn').addEventListener('click', () => {
+  if (WK.day >= DAYS.length - 1) {
+    WK = newWeek();
+    store.set('starts', {});
+  } else WK.day++;
+  startDay();
+});
+
+/* ---------- Il quaderno ---------- */
+function openBook() {
+  if (!G || G.over || !$('dialog').hidden || !$('travel').hidden || !$('settings').hidden) return;
+  G.paused = true;
+  keys.clear();
+  padDir = null;
+  sel().path = [];
+  renderBook();
+  $('book').hidden = false;
+  $('book').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function closeBook() {
+  if ($('book').hidden) return;
+  $('book').hidden = true;
+  if (G && !G.over) G.paused = false;
+}
+
+function renderBook() {
+  const b = $('bookBody');
+  b.textContent = '';
+  const head = t => b.append(el('h4', '', t));
+  const row = (left, right, small, cls) => {
+    const r = el('div', cls ? `row ${cls}` : 'row');
+    r.append(left);
+    if (right) r.append(el('b', '', right));
+    if (small) r.append(el('small', '', small));
+    b.append(r);
+  };
+  const empty = t => b.append(el('div', 'empty', t));
+  /* La settimana: le stelle dei giorni finiti, oggi in evidenza. */
+  head(`📅 ${T('Giorni')}`);
+  row(DAYS.map((d, i) => `${i === WK.day ? '▶' : ''}${dayShort(d)} ${i < WK.day ? '★'.repeat(WK.stars[i] || 0) || '·' : i === WK.day ? WEATHER_ICON[d.weather] : '·'}`).join('  '));
+  head(`💰 ${T('Obiettivi')} · ${T('Soldi di famiglia: {n} Kč', { n: G.money })}`);
+  for (const g of GOALS) row(`${g.icon} ${L3(g.name)}`, bought(g.id) ? '✓' : `${g.price} Kč`, L3(g.fx), bought(g.id) ? 'done' : '');
+  empty(T('Gli obiettivi si comprano la sera, alla fine della giornata.'));
+  head(`❤ ${T('Amici')}`);
+  const friends = Object.entries(WK.hearts).filter(([, h]) => h > 0).sort((a, c) => c[1] - a[1]);
+  for (const [id, h] of friends) row(npcById(id) ? npcById(id).name : id, '❤'.repeat(h) + '♡'.repeat(HEART_MAX - h));
+  if (!friends.length) empty(T('Nessuno ancora: parla con la gente del paese.'));
+  head(`🔎 ${T('Indizi')} · ${T('Indovina dov’è Mourek')}`);
+  for (const id of WK.clues) {
+    const c = CLUES.find(x => x.id === id);
+    if (c) row(`• ${L3(c.text)}`);
+  }
+  if (!WK.clues.length) empty(T('Ancora nessun indizio.'));
+  head(`${KIND_ICON.card} ${T('Raccolta')} · ${WK.coll.length}/${COLLECTION.length}`);
+  for (const id of WK.coll) {
+    const c = COLLECTION.find(x => x.id === id);
+    if (c) row(`${KIND_ICON[c.kind]} ${c.cs}`, '', lang === 'cs' ? '' : L2(c.tr));
+  }
+  if (!WK.coll.length) empty(T('Ancora niente.'));
+  head(`✏️ ${T('Errori da ripassare')}`);
+  const errs = [...WK.notebook, ...G.errors.filter(e => !e.nid || !WK.notebook.some(x => x.nid === e.nid))].slice(-10).reverse();
+  for (const e of errs) row(e.right, '', `✗ ${e.wrong}`);
+  if (!errs.length) empty(T('Ancora niente.'));
+}
+$('bookBtn').addEventListener('click', () => ($('book').hidden ? openBook() : closeBook()));
+$('bookClose').addEventListener('click', closeBook);
+
 /* ---------- Comandi ---------- */
 document.addEventListener('keydown', e => {
   if (!G || $('playView').hidden) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-  if (['1', '2', '3', '4'].includes(k) && !G.paused) {
+  if (/^[1-9]$/.test(k) && Number(k) <= FAMILY.length && !G.paused) {
     select(Number(k) - 1);
     return;
   }
   if (k === 'm' && !G.paused) return openTravel();
+  if (k === 'q' && !G.paused) return openBook();
   if (e.key === 'Escape' && !$('travel').hidden) return closeTravel();
+  if (e.key === 'Escape' && !$('book').hidden) return closeBook();
   if (e.key === 'Escape' && !$('settings').hidden) return closeSettings();
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'].includes(k) && !G.paused) {
     keys.add(k);
@@ -1968,7 +2930,17 @@ function toggleStock(open) {
 $('stockBtn').addEventListener('click', () => toggleStock($('stockMenu').hidden));
 
 /* ---------- Cambiare posto ---------- */
-const travelMin = m => FAMILY[famIndex(m.id)].travel * (m.id === 'tata' && G.flags.slow ? 3 : 1);
+/* Quanto ci mette a cambiare posto: la bici di Klárka e il furgone revisionato accorciano i viaggi. */
+function travelMin(m) {
+  let t = FAMILY[famIndex(m.id)].travel;
+  if (m.id === 'klarka' && bought('kolo')) t = 5;
+  if (m.id === 'tata' && bought('dodavka')) t = 4;
+  if (m.id === 'tata' && G.flags.slow) t *= 3;
+  return t;
+}
+/* Un viaggio verso un posto lontano (Praga) o da lì costa in più: è il treno. */
+const tripMin = (m, to) => travelMin(m) + (sceneById(m.scene).far || 0) + (sceneById(to).far || 0);
+const speedOf = id => FAMILY[famIndex(id)].speed + (id === 'babicka' && bought('lazne') ? 14 : 0) + (id === 'klarka' && bought('kolo') ? 6 : 0);
 
 function openTravel() {
   if (!G || G.paused || G.over) return;
@@ -1981,7 +2953,7 @@ function openTravel() {
   $('tTask').textContent = T('Ogni viaggio costa {n} minuti.', { n: travelMin(m) });
   const list = $('tOpts');
   list.textContent = '';
-  for (const sc of SCENES) {
+  for (const sc of SCENES.filter(sceneOpen)) {
     const here = sc.id === m.scene;
     const b = el('button', here ? 'opt here' : 'opt');
     b.type = 'button';
@@ -1991,6 +2963,7 @@ function openTravel() {
     if (jobs) b.append(el('span', 'jobs', `❗ ${jobs}`));
     const info = [];
     if (here) info.push(T('Sei qui'));
+    else if (sc.far || sceneById(m.scene).far) info.push(`🚆 ${tripMin(m, sc.id)} min`);
     const others = G.members.filter(x => x !== m && x.scene === sc.id).map(x => FAMILY[famIndex(x.id)].name.split(' ').pop());
     if (others.length) info.push(`👤 ${others.join(', ')}`);
     if (info.length) b.append(el('small', '', info.join(' · ')));
@@ -2010,7 +2983,7 @@ function travel(id) {
   const m = sel();
   closeTravel();
   if (id === m.scene) return;
-  passTime(m, travelMin(m));
+  passTime(m, tripMin(m, id));
   m.scene = id;
   const sc = sceneById(id);
   m.x = sc.entry[0] * TILE;
@@ -2018,6 +2991,7 @@ function travel(id) {
   m.path = [];
   flash(sceneLabel(sc), 'info');
   sfx.good();
+  collect(`p_${id}`, true);
   renderTabs();
   renderHud();
 }
@@ -2075,7 +3049,7 @@ DAY.speed = store.get('speed', DAY.speed);
 
 function snapshot() {
   return {
-    v: 2, at: Date.now(), sel: G.sel, clock: G.clock,
+    v: 3, at: Date.now(), sel: G.sel, clock: G.clock, W: clone(WK), startMoney: G.startMoney,
     members: G.members.map(m => ({ id: m.id, scene: m.scene, x: m.x, y: m.y })),
     stock: G.stock, money: G.money, flags: G.flags,
     stories: G.stories.map(s => ({ id: s.def.id, step: s.step, state: s.state })),
@@ -2090,14 +3064,17 @@ function saveGame() {
 
 function loadGame() {
   const d = store.get('save', null);
-  if (!d || (d.v !== 1 && d.v !== 2)) return false;
+  if (!d || ![1, 2, 3].includes(d.v)) return false;
   closeTalk();
   closeTravel();
   closeSettings();
-  startDay();
+  closeBook();
+  /* I salvataggi di prima della settimana sono di lunedì. */
+  WK = d.W ? { ...newWeek(), ...d.W } : newWeek();
+  startDay(false);
   const defs = [...STORIES, ...RESTOCK];
   Object.assign(G, { stock: d.stock, money: d.money, flags: d.flags, nextShopper: d.nextShopper, lastItem: d.lastItem,
-    asked: d.asked, first: d.first, errors: d.errors, lost: d.lost, log: d.log || [] });
+    asked: d.asked, first: d.first, errors: d.errors, lost: d.lost, log: d.log || [], startMoney: d.startMoney ?? WK.money });
   G.chatted = (d.chatted || []).map(i => SMALLTALK[i]).filter(Boolean);
   G.stories = d.stories.map(s => ({ def: defs.find(x => x.id === s.id), step: s.step, state: s.state, spawned: false })).filter(s => s.def);
   for (const s of d.members) {
@@ -2139,29 +3116,6 @@ function renderSettings() {
     b.addEventListener('click', () => setLang(code));
     lb.append(b);
   }
-  const sb = $('setSchool');
-  sb.textContent = '';
-  for (const [id, L] of Object.entries(SCHOOL)) {
-    const b = el('button', school === id ? 'opt on' : 'opt');
-    b.type = 'button';
-    b.append(el('b', '', L3(L.name)), el('small', '', L3(L.cls)));
-    b.addEventListener('click', () => {
-      school = id;
-      store.set('school', id);
-      setSchoolRoom();
-      buildGround(sceneById('skola'));
-      /* Chi era in aula su un banco nuovo torna alla porta. */
-      for (const m of G.members) {
-        if (m.scene !== 'skola' || tryMove(m, m.x, m.y)) continue;
-        const sc = sceneById('skola');
-        m.x = sc.entry[0] * TILE;
-        m.y = sc.entry[1] * TILE;
-        m.path = [];
-      }
-      renderSettings();
-    });
-    sb.append(b);
-  }
   const vb = $('setView');
   vb.textContent = '';
   for (const [mode, name] of [['iso', 'Isometrica'], ['top', 'Dall’alto']]) {
@@ -2186,12 +3140,41 @@ function renderSettings() {
     });
     sp.append(b);
   }
+  const mb = $('setMusic');
+  mb.textContent = '';
+  for (const [on, name] of [[true, 'Accesa'], [false, 'Spenta']]) {
+    const b = el('button', musicOn === on ? 'opt on' : 'opt', `${on ? '🎵' : '🔇'} ${T(name)}`);
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      musicOn = on;
+      store.set('music', on);
+      renderSettings();
+    });
+    mb.append(b);
+  }
   $('restartBtn').dataset.sure = '';
   $('restartBtn').textContent = `🔄 ${T('Ricomincia la giornata')}`;
 }
 
+/* ---------- Musica: spenta all'inizio, bassissima; una melodia fuori, una dentro, una per la pioggia e una per la festa ---------- */
+let musicOn = store.get('music', false);
+const TUNES = {
+  out: [0, 4, 7, 9, 7, 4, 2, 4, 0, -3, 0, 2, 4, 7, 4, 2],
+  in: [0, 3, 7, 3, 5, 3, 0, -2, 0, 3, 5, 7, 5, 3, 0, -5],
+  rain: [0, -2, -5, -2, 0, 3, 0, -2, -5, -7, -5, -2, 0, -2, -5, -9],
+  fair: [0, 4, 7, 4, 0, 4, 7, 12, 9, 7, 5, 4, 2, 4, 0, -5]
+};
+let musicStep = 0;
+setInterval(() => {
+  if (!musicOn || !G || G.over || document.hidden || $('playView').hidden) return;
+  const sc = sceneById(sel().scene);
+  const tune = dayDef().id === 'so' && sc.id === 'vesnice' ? TUNES.fair : !sc.out ? TUNES.in : dayDef().weather === 'rain' ? TUNES.rain : TUNES.out;
+  const st = tune[musicStep++ % tune.length];
+  withAudio((c, o, t) => playNote(c, o, hz(392, st), t, 'harp', VOLUME * 0.35));
+}, 480);
+
 function openSettings() {
-  if (!G || G.over || !$('dialog').hidden || !$('travel').hidden) return;
+  if (!G || G.over || !$('dialog').hidden || !$('travel').hidden || !$('book').hidden) return;
   G.paused = true;
   keys.clear();
   padDir = null;
@@ -2225,14 +3208,29 @@ $('restartBtn').addEventListener('click', () => {
   }
   closeSettings();
   store.set('save', null);
+  /* Si riparte dal mattino di oggi, con la settimana com'era. */
+  const st = store.get('starts', {})[WK.day];
+  if (st) WK = st;
   startDay();
 });
-$('resumeBtn').addEventListener('click', () => loadGame());
+/* Continua: la partita salvata a metà giornata, oppure il mattino del giorno dopo. */
+$('resumeBtn').addEventListener('click', () => {
+  if (store.get('save', null)) return loadGame();
+  const wk = store.get('week', null);
+  if (!wk) return;
+  WK = { ...newWeek(), ...wk };
+  startDay();
+});
 setInterval(() => { if (G && !G.over && $('dialog').hidden) saveGame(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 addEventListener('pagehide', saveGame);
 
-$('startBtn').addEventListener('click', startDay);
+$('startBtn').addEventListener('click', () => {
+  store.set('save', null);
+  store.set('starts', {});
+  WK = newWeek();
+  startDay();
+});
 $('againBtn').addEventListener('click', () => { G = null; renderStart(); showView('startView'); });
 $('dTr').addEventListener('click', () => {
   $('dIt').hidden = false;
@@ -2240,6 +3238,7 @@ $('dTr').addEventListener('click', () => {
 });
 $('dNext').addEventListener('click', () => {
   if (talk && talk.cards) nextCard();
+  else if (talk && talk.n && talk.n.kind === 'pick') nextPick();
   else nextStep();
 });
 
@@ -2247,10 +3246,51 @@ function renderStart() {
   const p = $('portraits');
   p.textContent = '';
   for (const f of FAMILY) p.append(faceCanvas(f, 20));
+  /* Il livello: si sceglie qui, con le scritte. */
+  const lv = $('levels');
+  lv.textContent = '';
+  for (const [id, L] of Object.entries(LEVELS)) {
+    const b = el('button', level === id ? 'on' : '');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(level === id));
+    b.append(L3(L.name), el('small', '', L3(L.desc)));
+    b.addEventListener('click', () => {
+      level = id;
+      store.set('level', id);
+      school = LV().school;
+      setSchoolRoom();
+      buildGround(sceneById('skola'));
+      renderStart();
+    });
+    lv.append(b);
+  }
   const best = store.get('best', 0);
+  const bestWeek = store.get('bestWeek', 0);
   const d = store.get('save', null);
-  $('resumeBtn').hidden = !d;
-  $('record').textContent = [best ? T('Record: {n} storie', { n: best }) : '', d ? T('Partita salvata del {d}', { d: saveDate(d.at) }) : ''].filter(Boolean).join(' · ');
+  const wk = store.get('week', null);
+  const rb = $('resumeBtn');
+  rb.hidden = !d && !wk;
+  if (d) rb.textContent = `▶ ${T('Continua la partita salvata')} · ${dayShort(DAYS[(d.W && d.W.day) || 0])} ${hhmm(d.clock)}`;
+  else if (wk) rb.textContent = `▶ ${T('Avanti: {d}', { d: L3(DAYS[wk.day].name) })}`;
+  $('record').textContent = [best ? T('Record: {n} storie', { n: best }) : '', bestWeek ? `${T('Stelle della settimana')}: ★ ${bestWeek}` : '',
+    d ? T('Partita salvata del {d}', { d: saveDate(d.at) }) : ''].filter(Boolean).join(' · ');
+  /* Rigiocare un giorno già raggiunto, con la settimana com'era quella mattina. */
+  const starts = store.get('starts', {});
+  const chips = $('dayChips');
+  chips.textContent = '';
+  DAYS.forEach((dd, i) => {
+    if (!starts[i]) return;
+    const b = el('button', '', `${dayShort(dd)} ${WEATHER_ICON[dd.weather]}`);
+    b.type = 'button';
+    b.append(el('small', '', L3(dd.name)));
+    b.addEventListener('click', () => {
+      store.set('save', null);
+      WK = { ...newWeek(), ...clone(starts[i]) };
+      startDay();
+    });
+    chips.append(b);
+  });
+  $('replayBox').hidden = !chips.children.length;
 }
 
 function onLang() {
@@ -2259,6 +3299,7 @@ function onLang() {
     renderTabs();
     renderHud();
     if (!$('settings').hidden) renderSettings();
+    if (!$('book').hidden) renderBook();
   }
 }
 

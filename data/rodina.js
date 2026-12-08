@@ -2153,5 +2153,7 @@ TR.en = {
   "fante": "jack (spodek)",
   "cavallo": "queen (svršek)",
   "re": "king",
-  "asso": "ace"
+  "asso": "ace",
+  "50 + 35 = 85: osmdesát pět korun.": "50 + 35 = 85: osmdesát pět korun.",
+  "Osm è 8; 18 si dice osmnáct.": "Osm is 8; 18 is osmnáct."
 };

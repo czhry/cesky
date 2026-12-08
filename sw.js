@@ -2,7 +2,7 @@
 /* Service worker: salva tutti i file del sito per giocare anche senza rete.
    VERSION e FILES li scrive tools/pwa.mjs: non modificarli a mano. */
 
-const VERSION = '91d07d1520';
+const VERSION = '46332739e3';
 const FILES = [
   './',
   'casovani.html',
@@ -78,6 +78,13 @@ const FILES = [
   'data/prislovi.js',
   'data/protiklady.js',
   'data/retez-slov.js',
+  'data/rodina-ct.js',
+  'data/rodina-pa.js',
+  'data/rodina-po.js',
+  'data/rodina-so.js',
+  'data/rodina-st.js',
+  'data/rodina-tyden.js',
+  'data/rodina-ut.js',
   'data/rodina.js',
   'data/rozumeni.js',
   'data/sedm-padu.js',
