@@ -2,7 +2,7 @@
 <html lang="it" data-game="ten-ta-to">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-jV6vjJnlQJWIpDZpQ6NIx1OPZPjfXWdoq/dBHeViTC4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-f2aoF5xf5DlPiNjR3D48HUxBU3sUeREqmPwuXMUvhNM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -938,6 +938,8 @@ function onTouch(A, B) {
   for (const [b, o] of [[A, B], [B, A]]) {
     if (!b.kin || o.tag === 'wall') continue;
     b.kin = false;
+    /* Un triangolo a punta in giù scende dritto; quando tocca riceve una piccola spinta e si ribalta, invece di restare in bilico. */
+    if (b.item && b.item.kind === 'tri' && Math.abs(Math.round(b.a / (Math.PI / 3))) % 2 === 1) b.w = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random());
     if (b.item) b.item.state = 'floor';
   }
 }
@@ -999,8 +1001,7 @@ function spawnShape(t) {
   if (lat) {
     /* Negli Incastri le forme scendono dritte, senza girare, sulle colonne del reticolo:
        così ogni tanto si incastrano. I triangoli a punta in giù hanno una spinta piccolissima per ribaltarsi. */
-    const tilt = (Math.random() < 0.5 ? -1 : 1) * (0.08 + Math.random() * 0.07);
-    body.a = kind === 'tri' && Math.random() < 0.5 ? Math.PI / 3 + tilt : (Math.random() - 0.5) * 0.08;
+    body.a = kind === 'tri' && Math.random() < 0.5 ? Math.PI / 3 : 0;
     body.w = 0;
   } else {
     /* Scendendo girano poco, così la scritta dritta resta dentro la forma. */
@@ -1051,10 +1052,10 @@ function drawPiece(it) {
   let ox = c * b.lab[0] - s * b.lab[1];
   let oy = s * b.lab[0] + c * b.lab[1];
   if (it.kind === 'tri') {
-    /* Nel triangolo la scritta sta verso il lato più orizzontale, dove c'è più posto. */
+    /* Nel triangolo la scritta sta in mezzo, appena spostata verso il lato più orizzontale, dove c'è più posto. */
     let n = b.wn[0];
     for (const m of b.wn) if (Math.abs(m[1]) > Math.abs(n[1])) n = m;
-    const d = Math.max(0, game.lat.s / (2 * Math.sqrt(3)) - it.lh - 2);
+    const d = 0.35 * Math.max(0, game.lat.s / (2 * Math.sqrt(3)) - it.lh - 2);
     ox = n[0] * d;
     oy = n[1] * d;
   }
@@ -1202,6 +1203,21 @@ function latticeStep(dt) {
     it.slide = { x0: b.x, y0: b.y, a0: b.a, x: p.x, y: p.y, a: p.a, t: 0 };
     it.cells = p.cells;
     for (const k of p.cells) L.occ.set(k, it);
+  }
+  /* Ogni tanto: una forma incastrata che non poggia più su niente (quella sotto si è spostata) si sblocca e cade. */
+  L.check = (L.check || 0) + dt;
+  if (L.check > 0.3) {
+    L.check = 0;
+    for (const it of game.items) {
+      if (!it.cells || it.slide) continue;
+      const g = Object.assign({}, it.body, { y: it.body.y + 3 });
+      pose(g);
+      const held = game.world.bodies.some(o => o !== it.body && o.tag !== 'wall' && (collide(g, o) || []).some(q => q.d > 1));
+      if (!held) {
+        unsnap(it);
+        it.calm = 0;
+      }
+    }
   }
   /* Una striscia conta quando tutte le sue forme sono arrivate al loro posto. */
   for (const it of game.items) if (it.cells && !it.slide) for (const k of it.cells) rows.add(Number(k.split(':')[0]));
