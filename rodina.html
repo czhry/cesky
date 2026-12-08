@@ -2,7 +2,7 @@
 <html lang="it" data-game="rodina">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-T778Tk6waua1S+PcjiSc7DZki6ZII4eIzpXmcGRJ714='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-+Vp1zg/4I3a7bX8ji2fJcM2CFtnaV6mHxodtZFyHX/I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1293,7 +1293,8 @@ function failStory(s) {
 function advance(s, played) {
   const st = stepOf(s);
   const fx = st.effect || {};
-  if (fx.stock) for (const [k, v] of Object.entries(fx.stock)) G.stock[k] = Math.max(0, G.stock[k] + v);
+  /* Solo le merci che il negozio tiene davvero (ITEMS): le altre non hanno scorte. */
+  if (fx.stock) for (const [k, v] of Object.entries(fx.stock)) if (ITEMS[k]) G.stock[k] = Math.max(0, (G.stock[k] || 0) + v);
   if (fx.flag) Object.assign(G.flags, fx.flag);
   applyFx({ earn: fx.earn, clue: fx.clue, collect: fx.collect, wflag: fx.wflag });
   /* Chi risponde sempre giusto al primo colpo diventa più amico di chi gli parla. */
@@ -2120,10 +2121,11 @@ function win(btn, text, fx) {
     $('dSay').textContent = talk.n.say;
     $('dTr').hidden = lang === 'cs';
   }
-  renderHud();
+  /* Avanti si mostra prima di ridisegnare il resto: se qualcosa va storto, non si resta bloccati. */
   talk.after = fx || talk.n;
   $('dNext').hidden = false;
   $('dNext').focus();
+  renderHud();
 }
 const meaningOf = tr => (lang === 'cs' || !tr ? '' : ` (${L2(tr)})`);
 
@@ -2912,6 +2914,7 @@ function renderStock() {
   menu.textContent = '';
   for (const [k, v] of Object.entries(G.stock)) {
     const it = ITEMS[k];
+    if (!it) continue;
     const row = el('div', v > 0 ? 'row' : 'row out');
     row.append(`${it.icon} ${it.name[1]}`);
     if (lang !== 'cs') row.append(el('small', '', L3(it.name)));
@@ -3075,6 +3078,8 @@ function loadGame() {
   const defs = [...STORIES, ...RESTOCK];
   Object.assign(G, { stock: d.stock, money: d.money, flags: d.flags, nextShopper: d.nextShopper, lastItem: d.lastItem,
     asked: d.asked, first: d.first, errors: d.errors, lost: d.lost, log: d.log || [], startMoney: d.startMoney ?? WK.money });
+  /* Le scorte salvate valgono solo per le merci di adesso, e solo se sono numeri. */
+  G.stock = Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, Number.isFinite(d.stock?.[k]) ? d.stock[k] : v.start]));
   G.chatted = (d.chatted || []).map(i => SMALLTALK[i]).filter(Boolean);
   G.stories = d.stories.map(s => ({ def: defs.find(x => x.id === s.id), step: s.step, state: s.state, spawned: false })).filter(s => s.def);
   for (const s of d.members) {

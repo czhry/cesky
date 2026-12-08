@@ -25,6 +25,10 @@
 * {
   box-sizing: border-box;
 }
+/* Niente zoom col doppio tocco (iPhone): con i tocchi veloci la pagina si ingrandiva da sola. */
+html {
+  touch-action: manipulation;
+}
 body {
   background: var(--bg);
   color: var(--ink);

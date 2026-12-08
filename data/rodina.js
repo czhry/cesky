@@ -581,7 +581,7 @@ const STORIES = [
     fail: tx('Paní Dvořáková è andata via senza birra.', 'Paní Dvořáková odešla bez piva.', 'Пані Дворжакова пішла без пива.') },
   { id: 'zlodej', trigger: { at: 600 }, title: tx('Al ladro!', 'Zloděj!', 'Злодій!'),
     steps: [
-      { who: 'mama', target: { customer: { name: 'Kluk v kapuci', look: 'thief', run: true } }, node: 'zl1', effect: { stock: { cokolada: -1 } }, goal: tx('Un ragazzo col cappuccio al banco', 'Kluk v kapuci u pultu', 'Хлопець у каптурі біля прилавка') },
+      { who: 'mama', target: { customer: { name: 'Kluk v kapuci', look: 'thief', run: true } }, node: 'zl1', goal: tx('Un ragazzo col cappuccio al banco', 'Kluk v kapuci u pultu', 'Хлопець у каптурі біля прилавка') },
       { who: 'mama', target: { customer: { name: 'Paní Horáková', look: 'granny2' } }, node: 'zl2', goal: tx('Una cliente ha visto scappare il ladro', 'Zákaznice viděla utíkat zloděje', 'Клієнтка бачила, як тікав злодій') }
     ],
     fail: tx('Il ragazzo è andato via.', 'Kluk odešel.', 'Хлопець пішов.') },
