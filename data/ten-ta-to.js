@@ -79,7 +79,10 @@ const TR = {
   "Parole: rettangoli in pila": "Slova: obdélníky na sobě",
   "Forme: cadono con la gravità": "Tvary: padají s gravitací",
   "Le parole cadono dritte e si mettono in pila una sopra l'altra.": "Slova padají rovně a skládají se jedno na druhé.",
-  "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Padají trojúhelníky, kruhy, kosočtverce, čtverce a obdélníky: koulejí se, převracejí a dole se nahromadí, jak to zrovna vyjde."
+  "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Padají trojúhelníky, kruhy, kosočtverce, čtverce a obdélníky: koulejí se, převracejí a dole se nahromadí, jak to zrovna vyjde.",
+  "Incastri: esagoni e triangoli": "Skládačka: šestiúhelníky a trojúhelníky",
+  "Cadono solo esagoni e triangoli, e un esagono è fatto di sei triangoli. Quando per caso si incastrano bene e riempiono una striscia da una parete all'altra, la striscia sparisce.": "Padají jen šestiúhelníky a trojúhelníky a jeden šestiúhelník se skládá ze šesti trojúhelníků. Když do sebe náhodou přesně zapadnou a vyplní pruh od stěny ke stěně, celý pruh zmizí.",
+  "Striscia piena: sparisce!": "Plný pruh: mizí!"
  },
  "uk": {
   "← Menu": "← Меню",
@@ -158,7 +161,10 @@ const TR = {
   "Parole: rettangoli in pila": "Слова: прямокутники стосом",
   "Forme: cadono con la gravità": "Фігури: падають із гравітацією",
   "Le parole cadono dritte e si mettono in pila una sopra l'altra.": "Слова падають рівно й складаються одне на одне.",
-  "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Падають трикутники, круги, ромби, квадрати й прямокутники: вони котяться, перевертаються й унизу збираються в купу як прийдеться."
+  "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Падають трикутники, круги, ромби, квадрати й прямокутники: вони котяться, перевертаються й унизу збираються в купу як прийдеться.",
+  "Incastri: esagoni e triangoli": "Пазл: шестикутники й трикутники",
+  "Cadono solo esagoni e triangoli, e un esagono è fatto di sei triangoli. Quando per caso si incastrano bene e riempiono una striscia da una parete all'altra, la striscia sparisce.": "Падають лише шестикутники й трикутники, а шестикутник складається з шести трикутників. Коли вони випадково точно складуться й заповнять смугу від стіни до стіни, уся смуга зникає.",
+  "Striscia piena: sparisce!": "Повна смуга: зникає!"
  }
 };
 
@@ -696,6 +702,9 @@ TR.en = {
   "Forme: cadono con la gravità": "Shapes: they fall with gravity",
   "Le parole cadono dritte e si mettono in pila una sopra l'altra.": "The words fall straight down and stack on top of each other.",
   "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Triangles, circles, diamonds, squares and rectangles fall: they roll, tip over and pile up at the bottom any old way.",
+  "Incastri: esagoni e triangoli": "Puzzle: hexagons and triangles",
+  "Cadono solo esagoni e triangoli, e un esagono è fatto di sei triangoli. Quando per caso si incastrano bene e riempiono una striscia da una parete all'altra, la striscia sparisce.": "Only hexagons and triangles fall, and a hexagon is made of six triangles. When by chance they fit together exactly and fill a strip from wall to wall, the whole strip disappears.",
+  "Striscia piena: sparisce!": "Full strip: it disappears!",
   "uomo": "man",
   "ragazzo": "boy",
   "ragazzo, bambino": "boy, child",
