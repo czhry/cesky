@@ -74,7 +74,12 @@ const TR = {
   "femminile": "ženského rodu",
   "neutro": "středního rodu",
   "La forma è giusta, ma «{p}» non ha senso.": "Tvar je správně, ale „{p}“ nedává smysl.",
-  "La pila è arrivata in alto.": "Hromada dosáhla až nahoru."
+  "La pila è arrivata in alto.": "Hromada dosáhla až nahoru.",
+  "Variante": "Varianta",
+  "Parole: rettangoli in pila": "Slova: obdélníky na sobě",
+  "Forme: cadono con la gravità": "Tvary: padají s gravitací",
+  "Le parole cadono dritte e si mettono in pila una sopra l'altra.": "Slova padají rovně a skládají se jedno na druhé.",
+  "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Padají trojúhelníky, kruhy, kosočtverce, čtverce a obdélníky: koulejí se, převracejí a dole se nahromadí, jak to zrovna vyjde."
  },
  "uk": {
   "← Menu": "← Меню",
@@ -148,7 +153,12 @@ const TR = {
   "femminile": "жіночий рід",
   "neutro": "середній рід",
   "La forma è giusta, ma «{p}» non ha senso.": "Форма правильна, але «{p}» не має сенсу.",
-  "La pila è arrivata in alto.": "Купа дійшла до верху."
+  "La pila è arrivata in alto.": "Купа дійшла до верху.",
+  "Variante": "Варіант",
+  "Parole: rettangoli in pila": "Слова: прямокутники стосом",
+  "Forme: cadono con la gravità": "Фігури: падають із гравітацією",
+  "Le parole cadono dritte e si mettono in pila una sopra l'altra.": "Слова падають рівно й складаються одне на одне.",
+  "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Падають трикутники, круги, ромби, квадрати й прямокутники: вони котяться, перевертаються й унизу збираються в купу як прийдеться."
  }
 };
 
@@ -681,6 +691,11 @@ TR.en = {
   "neutro": "neuter",
   "La forma è giusta, ma «{p}» non ha senso.": "The form is right, but “{p}” makes no sense.",
   "La pila è arrivata in alto.": "The pile reached the top.",
+  "Variante": "Variant",
+  "Parole: rettangoli in pila": "Words: rectangles in a stack",
+  "Forme: cadono con la gravità": "Shapes: they fall with gravity",
+  "Le parole cadono dritte e si mettono in pila una sopra l'altra.": "The words fall straight down and stack on top of each other.",
+  "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Triangles, circles, diamonds, squares and rectangles fall: they roll, tip over and pile up at the bottom any old way.",
   "uomo": "man",
   "ragazzo": "boy",
   "ragazzo, bambino": "boy, child",

@@ -2,7 +2,7 @@
 <html lang="it" data-game="ten-ta-to">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-6JCqGYn6bsyxw7SElUe9Z/eN8J4MKbXG0uICJsTrySA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-bRBbPo2zBJdp4xm4jpPDRdQDhs+nitKzzzvSkH5Xpo0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -171,10 +171,29 @@ legend { padding: 0; margin-bottom: 4px; font-size: .85rem; color: var(--muted);
 .feedback.good { border-left-color: var(--ok); }
 .feedback.bad { border-left-color: var(--accent); }
 .feedback small { display: block; color: var(--muted); }
+/* Variante Forme: triangoli, cerchi, rombi... con la gravità. La forma gira, la scritta resta dritta. */
+.piece { position: absolute; top: 0; left: 0; z-index: 2; cursor: pointer; will-change: transform; }
+.piece svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.piece .shp { fill: var(--tile); stroke: var(--line); stroke-width: 2; stroke-linejoin: round; }
+.piece.adj .shp { fill: var(--adj); stroke: var(--adj-line); stroke-dasharray: 6 4; }
+.piece .lbl {
+  position: absolute; top: 50%; left: 50%;
+  text-align: center; white-space: nowrap;
+  font: 600 1.1rem/1.1 var(--serif); color: var(--ink);
+  pointer-events: none;
+}
+.piece.adj .lbl { font-style: italic; }
+.piece .lbl small { display: block; font: 400 .7rem/1.2 system-ui, sans-serif; font-style: normal; color: var(--muted); }
+.piece.sel .shp { fill: var(--sel); stroke: var(--sel); stroke-dasharray: none; }
+.piece.sel .lbl, .piece.sel .lbl small { color: var(--sel-ink); }
+.piece.good { opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+.piece.good .shp { stroke: var(--ok); }
+.piece.bad .shp { stroke: var(--accent); }
+.piece.bad { animation: shake .4s ease; }
 @media (prefers-reduced-motion: reduce) {
   .banner.show { animation-duration: .01s; }
-  .tile.good, .tile.floor { transition: none; }
-  .tile.bad { animation: none; }
+  .tile.good, .tile.floor, .piece.good { transition: none; }
+  .tile.bad, .piece.bad { animation: none; }
 }
 @media (max-width: 600px) {
   .app:has(.overlay:not([hidden])) .feedback { display: none; }
@@ -213,6 +232,15 @@ legend { padding: 0; margin-bottom: 4px; font-size: .85rem; color: var(--muted);
         <div class="langs" id="langs" role="group" aria-label="Language"></div>
         <h2 data-t>Collega l'aggettivo al suo nome</h2>
         <p data-t>Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata non fa perdere, ma le parole restano lì.</p>
+
+        <fieldset>
+          <legend data-t>Variante</legend>
+          <div class="seg">
+            <label><input type="radio" name="variant" value="parole" checked><span data-t>Parole: rettangoli in pila</span></label>
+            <label><input type="radio" name="variant" value="forme"><span data-t>Forme: cadono con la gravità</span></label>
+          </div>
+        </fieldset>
+        <p id="variantNote"></p>
 
         <fieldset>
           <legend data-t>Difficoltà</legend>
@@ -332,14 +360,26 @@ const ui = {
 };
 
 const radio = name => document.querySelector(`input[name="${name}"]:checked`).value;
-const settings = () => ({ diff: Number(radio('diff')), showTrans: ui.showTrans.checked });
+const settings = () => ({ diff: Number(radio('diff')), variant: radio('variant'), showTrans: ui.showTrans.checked });
 function restoreSettings() {
   const s = store.get('pairs', null);
   if (!s) return;
   const d = document.querySelector(`input[name="diff"][value="${s.diff}"]`);
   if (d) d.checked = true;
+  const v = document.querySelector(`input[name="variant"][value="${s.variant}"]`);
+  if (v) v.checked = true;
   ui.showTrans.checked = s.showTrans !== false;
 }
+/* Sotto la scelta della variante, una frase che la spiega. */
+const VARIANT_NOTE = {
+  parole: "Le parole cadono dritte e si mettono in pila una sopra l'altra.",
+  forme: 'Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.'
+};
+function showVariantNote() {
+  const note = VARIANT_NOTE[radio('variant')];
+  $('variantNote').textContent = T(note);
+}
+document.querySelectorAll('input[name="variant"]').forEach(r => r.addEventListener('change', showVariantNote));
 
 /* Stato di gioco */
 let game = null;
@@ -350,6 +390,14 @@ new ResizeObserver(() => {
   stageW = ui.stage.clientWidth;
   stageH = ui.stage.clientHeight;
   if (!game) return;
+  if (game.world) {
+    game.world.walls(stageW, stageH);
+    for (const o of game.items) {
+      o.body.x = Math.max(o.body.r, Math.min(o.body.x, stageW - o.body.r));
+      drawPiece(o);
+    }
+    return;
+  }
   for (const o of game.items) {
     o.x = Math.max(6, Math.min(o.x, stageW - o.w - 6));
     if (o.state === 'floor') o.y = rowY(o.row);
@@ -407,8 +455,12 @@ function startGame() {
   game = {
     s, mode: MODES[s.diff], queue: [], items: [], sel: null, drag: null,
     score: 0, level: 1, streak: 0, pairs: 0, errors: [],
-    spawnIn: 0, paused: false, ending: false, lastX: -999, lastT: performance.now(), tileH: 0
+    spawnIn: 0, paused: false, ending: false, lastX: -999, lastT: performance.now(), tileH: 0, world: null
   };
+  if (s.variant === 'forme') {
+    game.world = makeWorld(onTouch);
+    game.world.walls(stageW, stageH);
+  }
   renderHud();
   setFeedback('', hint());
   showView(null);
@@ -422,7 +474,7 @@ function hint() {
 }
 
 function clearTiles() {
-  ui.stage.querySelectorAll('.tile').forEach(t => t.remove());
+  ui.stage.querySelectorAll('.tile, .piece').forEach(t => t.remove());
   ui.line.setAttribute('visibility', 'hidden');
 }
 function showView(id) {
@@ -442,6 +494,12 @@ function setFeedback(kind, text, sub) {
 function spawn() {
   if (!game.queue.length) refill();
   const t = game.queue.shift();
+  if (game.world) {
+    /* Se adesso non c'è posto, la forma aspetta un attimo. */
+    if (spawnShape(t)) return true;
+    game.queue.unshift(t);
+    return false;
+  }
   const node = el('div', 'tile' + (t.type === 'adj' ? ' adj' : ''));
   const word = t.type === 'adj' ? form(t.adj, t.g) : t.w.word;
   node.append(word);
@@ -520,6 +578,490 @@ function settle() {
   }
 }
 
+/* ===== Variante Forme: una piccola fisica 2D (poligoni convessi e cerchi) =====
+   Le forme scendono piano e dritte come le parole della variante classica (body.kin);
+   appena toccano il fondo o un'altra forma, le prende la gravità: rotolano, si girano e si ammucchiano. */
+const PHYS = {
+  g: 1800, /* gravità, px/s² */
+  step: 1 / 120, iter: 10, slop: 0.8, beta: 0.25, maxBias: 300,
+  sleepV: 10, sleepW: 0.2, sleepT: 0.5, wakeV: 50
+};
+const cross = (ax, ay, bx, by) => ax * by - ay * bx;
+
+/* Un corpo: verts = poligono convesso attorno al centro della scritta, oppure r = cerchio.
+   Il corpo si mette nel baricentro; lab dice dove sta la scritta rispetto al baricentro. */
+function makeBody(o) {
+  const b = {
+    x: o.x || 0, y: o.y || 0, a: o.a || 0, vx: 0, vy: 0, w: 0, invM: 0, invI: 0,
+    fixed: !!o.fixed, kin: false, sleep: false, still: 0, touch: 0, moving: false,
+    tag: o.tag || '', circle: false, r: 0, lab: [0, 0], verts: null, norms: null, wv: null, wn: null,
+    minX: 0, minY: 0, maxX: 0, maxY: 0
+  };
+  if (o.verts) {
+    let v = o.verts;
+    let A = 0;
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < v.length; i++) {
+      const [x1, y1] = v[i];
+      const [x2, y2] = v[(i + 1) % v.length];
+      const c = cross(x1, y1, x2, y2);
+      A += c / 2;
+      cx += (x1 + x2) * c / 6;
+      cy += (y1 + y2) * c / 6;
+    }
+    cx /= A;
+    cy /= A;
+    if (A < 0) {
+      v = v.slice().reverse();
+      A = -A;
+    }
+    v = v.map(([x, y]) => [x - cx, y - cy]);
+    let I = 0;
+    for (let i = 0; i < v.length; i++) {
+      const [x1, y1] = v[i];
+      const [x2, y2] = v[(i + 1) % v.length];
+      I += cross(x1, y1, x2, y2) * (x1 * x1 + x1 * x2 + x2 * x2 + y1 * y1 + y1 * y2 + y2 * y2) / 12;
+    }
+    b.verts = v;
+    b.norms = v.map(([x1, y1], i) => {
+      const [x2, y2] = v[(i + 1) % v.length];
+      const l = Math.hypot(x2 - x1, y2 - y1);
+      return [(y2 - y1) / l, -(x2 - x1) / l];
+    });
+    b.r = Math.max(...v.map(([x, y]) => Math.hypot(x, y)));
+    b.lab = [-cx, -cy];
+    b.x += cx;
+    b.y += cy;
+    if (!b.fixed) {
+      b.invM = 1 / A;
+      b.invI = 1 / I;
+    }
+  } else {
+    b.circle = true;
+    b.r = o.r;
+    const m = Math.PI * o.r * o.r;
+    b.invM = 1 / m;
+    b.invI = 2 / (m * o.r * o.r);
+  }
+  pose(b);
+  return b;
+}
+
+/* Vertici e normali nel campo, e il rettangolo che contiene il corpo. */
+function pose(b) {
+  if (b.circle) {
+    b.minX = b.x - b.r; b.maxX = b.x + b.r; b.minY = b.y - b.r; b.maxY = b.y + b.r;
+    return;
+  }
+  const c = Math.cos(b.a);
+  const s = Math.sin(b.a);
+  b.wv = b.verts.map(([x, y]) => [b.x + c * x - s * y, b.y + s * x + c * y]);
+  b.wn = b.norms.map(([x, y]) => [c * x - s * y, s * x + c * y]);
+  b.minX = b.minY = Infinity;
+  b.maxX = b.maxY = -Infinity;
+  for (const [x, y] of b.wv) {
+    b.minX = Math.min(b.minX, x); b.maxX = Math.max(b.maxX, x);
+    b.minY = Math.min(b.minY, y); b.maxY = Math.max(b.maxY, y);
+  }
+}
+
+/* Collisioni: ogni contatto ha la normale da A verso B, il punto e quanto i corpi si compenetrano. */
+function maxSep(A, B) {
+  let best = -Infinity;
+  let idx = 0;
+  for (let i = 0; i < A.wv.length; i++) {
+    const [nx, ny] = A.wn[i];
+    const [vx, vy] = A.wv[i];
+    let m = Infinity;
+    for (const [x, y] of B.wv) m = Math.min(m, nx * (x - vx) + ny * (y - vy));
+    if (m > best) {
+      best = m;
+      idx = i;
+    }
+  }
+  return [best, idx];
+}
+function clipSeg(p, nx, ny, off) {
+  const d0 = nx * p[0][0] + ny * p[0][1] - off;
+  const d1 = nx * p[1][0] + ny * p[1][1] - off;
+  const out = [];
+  if (d0 <= 0) out.push(p[0]);
+  if (d1 <= 0) out.push(p[1]);
+  if (d0 * d1 < 0) {
+    const t = d0 / (d0 - d1);
+    out.push([p[0][0] + t * (p[1][0] - p[0][0]), p[0][1] + t * (p[1][1] - p[0][1])]);
+  }
+  return out;
+}
+function polyPoly(A, B) {
+  const [sa, ia] = maxSep(A, B);
+  if (sa > 0) return null;
+  const [sb, ib] = maxSep(B, A);
+  if (sb > 0) return null;
+  const flip = sb > sa + 0.1;
+  const ref = flip ? B : A;
+  const inc = flip ? A : B;
+  const i = flip ? ib : ia;
+  const [nx, ny] = ref.wn[i];
+  let j = 0;
+  let low = Infinity;
+  for (let k = 0; k < inc.wn.length; k++) {
+    const d = nx * inc.wn[k][0] + ny * inc.wn[k][1];
+    if (d < low) {
+      low = d;
+      j = k;
+    }
+  }
+  const r1 = ref.wv[i];
+  const r2 = ref.wv[(i + 1) % ref.wv.length];
+  const l = Math.hypot(r2[0] - r1[0], r2[1] - r1[1]);
+  const ux = (r2[0] - r1[0]) / l;
+  const uy = (r2[1] - r1[1]) / l;
+  let pts = [inc.wv[j], inc.wv[(j + 1) % inc.wv.length]];
+  pts = clipSeg(pts, -ux, -uy, -(ux * r1[0] + uy * r1[1]));
+  if (pts.length < 2) return null;
+  pts = clipSeg(pts, ux, uy, ux * r2[0] + uy * r2[1]);
+  if (pts.length < 2) return null;
+  const out = [];
+  for (const [px, py] of pts) {
+    const s = nx * (px - r1[0]) + ny * (py - r1[1]);
+    if (s <= 0) out.push({ nx: flip ? -nx : nx, ny: flip ? -ny : ny, px, py, d: -s });
+  }
+  return out.length ? out : null;
+}
+function polyCircle(P, C) {
+  let best = -Infinity;
+  let i0 = 0;
+  for (let i = 0; i < P.wv.length; i++) {
+    const s = P.wn[i][0] * (C.x - P.wv[i][0]) + P.wn[i][1] * (C.y - P.wv[i][1]);
+    if (s > C.r) return null;
+    if (s > best) {
+      best = s;
+      i0 = i;
+    }
+  }
+  const [nx, ny] = P.wn[i0];
+  const v1 = P.wv[i0];
+  const v2 = P.wv[(i0 + 1) % P.wv.length];
+  const face = [{ nx, ny, px: C.x - nx * C.r, py: C.y - ny * C.r, d: C.r - best }];
+  if (best < 1e-6) return face;
+  const u1 = (C.x - v1[0]) * (v2[0] - v1[0]) + (C.y - v1[1]) * (v2[1] - v1[1]);
+  const u2 = (C.x - v2[0]) * (v1[0] - v2[0]) + (C.y - v2[1]) * (v1[1] - v2[1]);
+  if (u1 > 0 && u2 > 0) return face;
+  const [qx, qy] = u1 <= 0 ? v1 : v2;
+  const dist = Math.hypot(C.x - qx, C.y - qy);
+  if (dist > C.r || dist < 1e-9) return null;
+  return [{ nx: (C.x - qx) / dist, ny: (C.y - qy) / dist, px: qx, py: qy, d: C.r - dist }];
+}
+function collide(A, B) {
+  if (A.circle && B.circle) {
+    const dx = B.x - A.x;
+    const dy = B.y - A.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist >= A.r + B.r || dist < 1e-9) return null;
+    return [{ nx: dx / dist, ny: dy / dist, px: A.x + dx / dist * A.r, py: A.y + dy / dist * A.r, d: A.r + B.r - dist }];
+  }
+  if (B.circle) return polyCircle(A, B);
+  if (A.circle) {
+    const cs = polyCircle(B, A);
+    if (cs) for (const c of cs) { c.nx = -c.nx; c.ny = -c.ny; }
+    return cs;
+  }
+  return polyPoly(A, B);
+}
+
+/* Il mondo: corpi, pareti, e un passo di simulazione a impulsi. */
+function makeWorld(touch) {
+  const bodies = [];
+  const dyn = b => !b.fixed && !b.kin && !b.sleep;
+  const wake = b => {
+    b.sleep = false;
+    b.still = 0;
+  };
+  const speed = b => Math.hypot(b.vx, b.vy) + Math.abs(b.w) * b.r;
+
+  function walls(W, H) {
+    for (let i = bodies.length - 1; i >= 0; i--) if (bodies[i].fixed) bodies.splice(i, 1);
+    const box = (x0, y0, x1, y1, tag) => makeBody({ fixed: true, tag, verts: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
+    bodies.push(box(-300, H, W + 300, H + 300, 'ground'), box(-300, -3000, 0, H + 300, 'wall'), box(W, -3000, W + 300, H + 300, 'wall'));
+    bodies.forEach(wake);
+  }
+
+  function sub(h) {
+    for (const b of bodies) {
+      if (dyn(b)) {
+        b.vy += PHYS.g * h;
+        b.w *= 1 - Math.min(1, h * (b.circle ? 1.5 : 0.6));
+        b.vx *= 1 - h * 0.1;
+      }
+      b.touch = 0;
+    }
+    /* Contatti */
+    const cs = [];
+    for (let i = 0; i < bodies.length; i++) {
+      const A = bodies[i];
+      for (let k = i + 1; k < bodies.length; k++) {
+        const B = bodies[k];
+        if ((A.fixed && B.fixed) || A.maxX < B.minX || B.maxX < A.minX || A.maxY < B.minY || B.maxY < A.minY) continue;
+        const found = collide(A, B);
+        if (!found) continue;
+        A.touch++;
+        B.touch++;
+        if (A.kin || B.kin) touch(A, B);
+        if (A.sleep && dyn(B) && speed(B) > PHYS.wakeV) wake(A);
+        if (B.sleep && dyn(A) && speed(A) > PHYS.wakeV) wake(B);
+        for (const c of found) cs.push(Object.assign(c, { A, B }));
+      }
+    }
+    /* Chi dorme e non tocca più niente (gli hanno tolto l'appoggio) si sveglia. */
+    for (const b of bodies) if (b.sleep && !b.touch) wake(b);
+
+    /* Preparazione dei contatti */
+    const live = [];
+    for (const c of cs) {
+      const { A, B } = c;
+      c.mA = dyn(A) ? A.invM : 0; c.iA = dyn(A) ? A.invI : 0;
+      c.mB = dyn(B) ? B.invM : 0; c.iB = dyn(B) ? B.invI : 0;
+      c.rAx = c.px - A.x; c.rAy = c.py - A.y;
+      c.rBx = c.px - B.x; c.rBy = c.py - B.y;
+      const rnA = cross(c.rAx, c.rAy, c.nx, c.ny);
+      const rnB = cross(c.rBx, c.rBy, c.nx, c.ny);
+      const kN = c.mA + c.mB + c.iA * rnA * rnA + c.iB * rnB * rnB;
+      if (kN <= 0) continue;
+      const rtA = cross(c.rAx, c.rAy, -c.ny, c.nx);
+      const rtB = cross(c.rBx, c.rBy, -c.ny, c.nx);
+      c.kN = kN;
+      c.kT = c.mA + c.mB + c.iA * rtA * rtA + c.iB * rtB * rtB;
+      const vn = relV(c, c.nx, c.ny);
+      const bounce = vn < -80 ? -0.15 * vn : 0;
+      c.target = Math.max(bounce, Math.min(PHYS.maxBias, PHYS.beta / h * Math.max(0, c.d - PHYS.slop)));
+      c.pn = 0;
+      c.pt = 0;
+      live.push(c);
+    }
+    for (let it = 0; it < PHYS.iter; it++) {
+      for (const c of live) {
+        const vn = relV(c, c.nx, c.ny);
+        let l = (c.target - vn) / c.kN;
+        const pn = Math.max(0, c.pn + l);
+        l = pn - c.pn;
+        c.pn = pn;
+        push(c, c.nx * l, c.ny * l);
+        const tx = -c.ny;
+        const ty = c.nx;
+        const vt = relV(c, tx, ty);
+        const max = 0.5 * c.pn;
+        const pt = Math.max(-max, Math.min(max, c.pt - vt / c.kT));
+        const lt = pt - c.pt;
+        c.pt = pt;
+        push(c, tx * lt, ty * lt);
+      }
+    }
+    /* Movimento */
+    for (const b of bodies) {
+      if (b.fixed || b.sleep) continue;
+      b.x += b.vx * h;
+      b.y += b.vy * h;
+      b.a += b.w * h;
+      pose(b);
+      b.moving = Math.hypot(b.vx, b.vy) > PHYS.sleepV || Math.abs(b.w) > PHYS.sleepW;
+    }
+    /* Si addormenta chi sta fermo da un po' e non tocca niente che si muove. */
+    for (const c of cs) {
+      if (c.A.moving && !c.A.kin) c.B.still = 0;
+      if (c.B.moving && !c.B.kin) c.A.still = 0;
+    }
+    for (const b of bodies) {
+      if (!dyn(b)) continue;
+      b.still = b.moving ? 0 : b.still + h;
+      if (b.still > PHYS.sleepT) {
+        b.sleep = true;
+        b.vx = b.vy = b.w = 0;
+      }
+    }
+  }
+  function relV(c, nx, ny) {
+    const { A, B } = c;
+    const vx = B.vx - B.w * c.rBy - A.vx + A.w * c.rAy;
+    const vy = B.vy + B.w * c.rBx - A.vy - A.w * c.rAx;
+    return vx * nx + vy * ny;
+  }
+  function push(c, px, py) {
+    const { A, B } = c;
+    A.vx -= px * c.mA; A.vy -= py * c.mA; A.w -= c.iA * cross(c.rAx, c.rAy, px, py);
+    B.vx += px * c.mB; B.vy += py * c.mB; B.w += c.iB * cross(c.rBx, c.rBy, px, py);
+  }
+
+  return {
+    bodies,
+    walls,
+    add: b => bodies.push(b),
+    remove: b => {
+      const i = bodies.indexOf(b);
+      if (i >= 0) bodies.splice(i, 1);
+    },
+    wakeAll: () => bodies.forEach(wake),
+    step(dt) {
+      const n = Math.max(1, Math.ceil(dt / PHYS.step - 1e-6));
+      for (let i = 0; i < n; i++) sub(dt / n);
+    }
+  };
+}
+
+/* Una forma che cade tocca il fondo o un'altra forma: da lì in poi la muove la gravità. */
+function onTouch(A, B) {
+  for (const [b, o] of [[A, B], [B, A]]) {
+    if (!b.kin || o.tag === 'wall') continue;
+    b.kin = false;
+    if (b.item) b.item.state = 'floor';
+  }
+}
+
+/* La forma attorno alla scritta (larga w, alta h): le parole lunghe hanno forme allungate. */
+function makeShape(w, h) {
+  const kinds = w <= 80 ? ['rect', 'square', 'circle', 'rhomb', 'tri', 'hex'] : ['rect', 'hex'];
+  const kind = any(kinds);
+  if (kind === 'circle') return { r: Math.max(Math.hypot(w, h) / 2 + 5, 28) };
+  let v;
+  if (kind === 'square') {
+    const s = Math.max(w + 18, h + 18, 52) / 2;
+    v = [[-s, -s], [s, -s], [s, s], [-s, s]];
+  } else if (kind === 'rhomb') {
+    const a = w * 0.95 + 10;
+    const b = h * 0.85 + 8;
+    v = [[-a, 0], [0, -b], [a, 0], [0, b]];
+  } else if (kind === 'tri') {
+    const B = w + 8 + (h + 5) / 0.87;
+    const foot = h / 2 + 5;
+    v = [[-B / 2, foot], [0, foot - B * 0.87], [B / 2, foot]];
+  } else if (kind === 'hex') {
+    const W = w / 2 + 18;
+    const H = h / 2 + 7;
+    v = [[-W, 0], [-W + 14, -H], [W - 14, -H], [W, 0], [W - 14, H], [-W + 14, H]];
+  } else {
+    const W = (w + 22) / 2;
+    const H = Math.max(h + 12, 42) / 2;
+    v = [[-W, -H], [W, -H], [W, H], [-W, H]];
+  }
+  return { verts: v };
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+function spawnShape(t) {
+  const node = el('div', 'piece' + (t.type === 'adj' ? ' adj' : ''));
+  const word = t.type === 'adj' ? form(t.adj, t.g) : t.w.word;
+  const lab = el('div', 'lbl');
+  lab.append(word);
+  const sub = t.type === 'adj' ? tr(t.adj) : tr(t.w);
+  if (game.s.showTrans && sub) lab.append(el('small', '', sub));
+  node.append(lab);
+  ui.stage.append(node);
+  const sh = makeShape(Math.max(36, lab.offsetWidth), lab.offsetHeight);
+  const body = makeBody(sh);
+  const R = Math.ceil(body.r) + 3;
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', `${-R} ${-R} ${2 * R} ${2 * R}`);
+  svg.setAttribute('aria-hidden', 'true');
+  const shp = document.createElementNS(SVG, sh.r ? 'circle' : 'polygon');
+  if (sh.r) shp.setAttribute('r', sh.r);
+  else shp.setAttribute('points', body.verts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' '));
+  shp.setAttribute('class', 'shp');
+  svg.append(shp);
+  node.prepend(svg);
+  node.style.width = node.style.height = `${2 * R}px`;
+  /* Le forme che scendono vanno tutte alla stessa velocità: se partono abbastanza lontane, girando non si toccano mai. */
+  const near = game.items.filter(o => o.state === 'fall' && o.body.y - o.body.r < R + body.r + 4);
+  const free = x => near.every(o => Math.abs(o.body.x - x) >= o.body.r + body.r + 4 || Math.abs(o.body.y + R) >= o.body.r + body.r + 4);
+  let x;
+  let tries = 0;
+  do { x = R + 4 + Math.random() * Math.max(0, stageW - 2 * R - 8); } while (!free(x) && ++tries < 12);
+  if (!free(x)) {
+    node.remove();
+    return false;
+  }
+  body.x = x;
+  body.y = -R;
+  body.a = (Math.random() - 0.5) * 0.8;
+  body.w = (Math.random() - 0.5) * 1.2;
+  body.kin = true;
+  pose(body);
+  const item = { t, node, word, body, svg, lab, R, state: 'fall', high: 0 };
+  body.item = item;
+  node.item = item;
+  game.items.push(item);
+  game.world.add(body);
+  drawPiece(item);
+  return true;
+}
+
+function drawPiece(it) {
+  const b = it.body;
+  const c = Math.cos(b.a);
+  const s = Math.sin(b.a);
+  const ox = c * b.lab[0] - s * b.lab[1];
+  const oy = s * b.lab[0] + c * b.lab[1];
+  it.node.style.transform = `translate(${(b.x - it.R).toFixed(1)}px, ${(b.y - it.R).toFixed(1)}px)`;
+  it.svg.style.transform = `rotate(${b.a.toFixed(3)}rad)`;
+  it.lab.style.transform = `translate(-50%, -50%) translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
+}
+
+/* Un passo della variante Forme. Restituisce false quando la partita finisce. */
+function physStep(dt, speed) {
+  for (const it of game.items) {
+    if (it.state !== 'fall') continue;
+    it.body.vx = 0;
+    it.body.vy = speed;
+  }
+  game.world.step(dt);
+  for (const it of game.items.slice()) {
+    const b = it.body;
+    /* Se per sbaglio una forma esce dal campo, riparte dall'alto. */
+    if (b.y > stageH + 200 || b.x < -200 || b.x > stageW + 200) {
+      b.x = stageW / 2;
+      b.y = -it.R;
+      b.vx = b.w = 0;
+      b.kin = true;
+      it.state = 'fall';
+    }
+    /* Si perde quando una forma ferma sporge sopra il campo. */
+    if (it.state === 'floor') {
+      const still = b.sleep || Math.hypot(b.vx, b.vy) < 15;
+      it.high = b.minY < 0 && still ? it.high + dt : 0;
+      if (it.high > 0.7) {
+        drawPiece(it);
+        overflow(it);
+        return false;
+      }
+    }
+    if (!b.sleep || it.drawn !== b.a + b.x + b.y) {
+      drawPiece(it);
+      it.drawn = b.a + b.x + b.y;
+    }
+  }
+  return true;
+}
+
+/* Quale forma c'è sotto il dito: un po' di margine, che sul telefono le forme piccole si prendono male. */
+function pieceAt(p) {
+  const PAD = 8;
+  let best = null;
+  let bestD = Infinity;
+  for (const it of game.items) {
+    const b = it.body;
+    const dx = p.x - b.x;
+    const dy = p.y - b.y;
+    let inside;
+    if (b.circle) inside = Math.hypot(dx, dy) <= b.r + PAD;
+    else inside = b.wv.every(([vx, vy], i) => b.wn[i][0] * (p.x - vx) + b.wn[i][1] * (p.y - vy) <= PAD);
+    if (inside && Math.hypot(dx, dy) < bestD) {
+      best = it;
+      bestD = Math.hypot(dx, dy);
+    }
+  }
+  return best;
+}
+
 let rafId = 0;
 function schedule() {
   cancelAnimationFrame(rafId);
@@ -532,7 +1074,8 @@ function loop(now) {
   game.lastT = now;
   if (game.paused || game.ending) return;
   const speed = stageH / fallSeconds();
-  for (const it of game.items) {
+  if (game.world && !physStep(dt, speed)) return;
+  for (const it of game.world ? [] : game.items) {
     if (it.state !== 'fall') continue;
     it.y += speed * dt;
     const r = landingRow(it);
@@ -547,8 +1090,7 @@ function loop(now) {
   game.spawnIn -= dt;
   const falling = game.items.filter(it => it.state === 'fall').length;
   if (game.spawnIn <= 0 && falling < 14 + game.level) {
-    spawn();
-    game.spawnIn = spawnGap();
+    game.spawnIn = spawn() === false ? 0.15 : spawnGap();
   }
   schedule();
 }
@@ -559,7 +1101,7 @@ function select(item) {
   game.sel = item;
   if (item) item.node.classList.add('sel');
 }
-const center = it => ({ x: it.x + it.w / 2, y: it.y + (game.tileH || 48) / 2 });
+const center = it => (it.body ? { x: it.body.x, y: it.body.y } : { x: it.x + it.w / 2, y: it.y + (game.tileH || 48) / 2 });
 function drawLine() {
   if (!game.sel) return;
   const a = center(game.sel);
@@ -574,6 +1116,7 @@ function stopDrag() {
   ui.line.setAttribute('visibility', 'hidden');
 }
 function tileAt(e) {
+  if (game.world) return pieceAt(stagePoint(e));
   const node = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile');
   return node && node.item && game.items.includes(node.item) ? node.item : null;
 }
@@ -657,7 +1200,10 @@ function goodPair(a, b, pair, both) {
     it.state = 'gone';
     it.node.classList.add('good');
     setTimeout(() => it.node.remove(), 320);
+    /* Tolta la coppia, quello che ci stava sopra riprende a cadere. */
+    if (game.world) game.world.remove(it.body);
   }
+  if (game.world) game.world.wakeAll();
   game.items = game.items.filter(it => it.state !== 'gone');
   sparkle(nounNode(a, b));
   sfx.good();
@@ -667,7 +1213,7 @@ function goodPair(a, b, pair, both) {
   game.score += Math.round((10 * game.level + Math.min(game.streak, 10)) * mult);
   setFeedback('good', pair, both);
   if (game.pairs % PAIRS_PER_LEVEL === 0) levelUp();
-  settle();
+  if (!game.world) settle();
   renderHud();
 }
 
@@ -694,7 +1240,7 @@ function endGame() {
   if (!game) return;
   const g = game;
   clearTiles();
-  const key = `best.pairs.${g.s.diff}`;
+  const key = `best.${g.world ? 'forme' : 'pairs'}.${g.s.diff}`;
   const best = store.get(key, 0);
   const record = g.score > best;
   if (record) store.set(key, g.score);
@@ -752,6 +1298,7 @@ document.addEventListener('keydown', e => {
 
 function onLang() {
   if (!game) setFeedback('', hint());
+  showVariantNote();
 }
 
 restoreSettings();
