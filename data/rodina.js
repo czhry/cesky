@@ -998,46 +998,6 @@ const NODES = {
       { t: 'Na, můžeš si ho nechat do zítřka.', why: tx('Tužka è femminile: ji, non ho.', 'Tužka je ženského rodu: ji.', 'Tužka — жіночого роду: ji, не ho.') },
       { t: 'Na, můžete si ji nechat do zítřka.', why: tx('Fra compagni ci si dà del tu: můžeš.', 'Spolužáci si tykají: můžeš.', 'Однокласники звертаються на «ти»: můžeš.') }
     ] },
-  d_q1: { who: 'Paní učitelka', say: 'První otázka: jaký je druhý pád od slova „škola“?', it: ['Prima domanda: qual è il genitivo della parola «škola»?', 'Перше питання: який родовий відмінок слова «škola»?'],
-    task: tx('Scegli la forma giusta.', 'Vyber správný tvar.', 'Вибери правильну форму.'),
-    ch: [
-      { t: 'školy', tr: ['della scuola (bez školy)', 'школи (bez školy)'], ok: true, next: 'd_q3',
-        why: tx('Genitivo dei femminili in -a: -y, come bez školy.', '2. pád: bez školy.', 'Родовий жіночих на -a: -y, як bez školy.') },
-      { t: 'škole', why: tx('Škole è dativo o locativo: ve škole.', 'Škole je 3. nebo 6. pád: ve škole.', 'Škole — давальний або місцевий: ve škole.') },
-      { t: 'školu', why: tx('Školu è accusativo: vidím školu.', 'Školu je 4. pád: vidím školu.', 'Školu — знахідний: vidím školu.') }
-    ] },
-  d_q3: { who: 'Paní učitelka', say: 'Druhá otázka: jaký rod má slovo „kost“?', it: ['Seconda domanda: di che genere è la parola «kost»?', 'Друге питання: якого роду слово «kost»?'],
-    task: tx('Scegli il genere.', 'Vyber rod.', 'Вибери рід.'),
-    ch: [
-      { t: 'ženský', tr: ['femminile', 'жіночий'], ok: true, next: 'd_q4',
-        why: tx('Kost è femminile anche se finisce in consonante: ta kost.', 'Kost je ženského rodu: ta kost.', 'Kost — жіночого роду, хоч і на приголосний: ta kost.') },
-      { t: 'mužský', why: tx('Molti nomi in consonante sono maschili, ma kost è femminile.', 'Kost je výjimka: ženský rod.', 'Багато іменників на приголосний — чоловічого роду, але kost — жіночого.') },
-      { t: 'střední', why: tx('I neutri finiscono di solito in -o, -e, -í: kost è femminile.', 'Střední rod končí obvykle na -o, -e, -í.', 'Середній рід зазвичай на -o, -e, -í: kost — жіночого.') }
-    ] },
-  d_q4: { who: 'Paní učitelka', say: 'Třetí otázka: doplň „Včera jsme byli v …“ (divadlo).', it: ['Terza domanda: completa «Ieri siamo stati al …» (teatro).', 'Третє питання: доповни «Учора ми були в …» (театр).'],
-    task: tx('Scegli la forma giusta.', 'Vyber správný tvar.', 'Вибери правильну форму.'),
-    ch: [
-      { t: 'divadle', tr: ['a teatro', 'у театрі'], ok: true, next: 'd_q5',
-        why: tx('V + locativo: v divadle.', 'V + 6. pád: v divadle.', 'V + місцевий: v divadle.') },
-      { t: 'divadlu', why: tx('Divadlu è dativo: k divadlu.', 'Divadlu je 3. pád: k divadlu.', 'Divadlu — давальний: k divadlu.') },
-      { t: 'divadla', why: tx('Divadla è genitivo: do divadla.', 'Divadla je 2. pád: do divadla.', 'Divadla — родовий: do divadla.') }
-    ] },
-  d_q5: { who: 'Paní učitelka', say: 'Čtvrtá otázka: „Děti si … na zahradě.“ (hrát, minulý čas)', it: ['Quarta domanda: «I bambini … in giardino.» (giocare, passato)', 'Четверте питання: «Діти … у саду.» (гратися, минулий час)'],
-    task: tx('Scegli la forma giusta.', 'Vyber správný tvar.', 'Вибери правильну форму.'),
-    ch: [
-      { t: 'hrály', tr: ['giocavano', 'гралися'], ok: true, next: 'd_q6',
-        why: tx('Děti al plurale si accorda come un femminile: hrály.', 'Děti: hrály (koncovka -y).', 'Děti в множині узгоджуються як жіночий рід: hrály.') },
-      { t: 'hráli', why: tx('Con děti il passato finisce in -y: hrály.', 'S podmětem děti píšeme -y: hrály.', 'Із děti минулий час закінчується на -y: hrály.') },
-      { t: 'hrála', why: tx('Hrála è singolare: i bambini sono tanti.', 'Hrála je jednotné číslo.', 'Hrála — однина: дітей багато.') }
-    ] },
-  d_q6: { who: 'Paní učitelka', say: 'Poslední otázka: jak se řekne pět … (kniha)?', it: ['Ultima domanda: come si dice cinque … (libro)?', 'Останнє питання: як сказати п’ять … (книга)?'],
-    task: tx('Scegli la forma giusta.', 'Vyber správný tvar.', 'Вибери правильну форму.'),
-    ch: [
-      { t: 'pět knih', tr: ['cinque libri', 'п’ять книжок'], ok: true,
-        why: tx('Da cinque in su: genitivo plurale, knih.', 'Od pěti výš: 2. pád množného čísla, knih.', 'Від п’яти: родовий множини, knih.') },
-      { t: 'pět knihy', why: tx('Knihy va con 2, 3, 4: dvě knihy.', 'Knihy jen po 2, 3, 4.', 'Knihy — після 2, 3, 4: dvě knihy.') },
-      { t: 'pět knihách', why: tx('Knihách è locativo: v knihách.', 'Knihách je 6. pád.', 'Knihách — місцевий: v knihách.') }
-    ] },
   /* Verifica della prima elementare (livello Base): per chi non parla ancora ceco. */
   z_q1: { who: 'Paní učitelka', say: 'Ahoj, Klárko! Jak se jmenuješ? Řekni to celé třídě.', it: ['Ciao, Klárka! Come ti chiami? Dillo a tutta la classe.', 'Привіт, Кларко! Як тебе звати? Скажи це всьому класу.'],
     task: tx('Di’ come ti chiami.', 'Řekni, jak se jmenuješ.', 'Скажи, як тебе звати.'),
@@ -1079,46 +1039,95 @@ const NODES = {
       { t: 'Středa.', why: tx('Středa è mercoledì: viene dopo úterý.', 'Středa je až po úterý.', 'Středa — середа: вона після úterý.') },
       { t: 'Neděle.', why: tx('Neděle è domenica: viene prima di lunedì.', 'Neděle je před pondělím.', 'Neděle — неділя: вона перед понеділком.') }
     ] },
-  /* Verifica del ginnasio (livello Avanzato). */
-  g_q1: { who: 'Paní učitelka', say: 'První otázka: „Kdybych měla čas, … do kina.“ (jít)', it: ['Prima domanda: «Se avessi tempo, … al cinema.» (andare)', 'Перше питання: «Якби я мала час, … в кіно.» (піти)'],
+  /* Verifica della prima media (livello Intermedio): la vecchia verifica del ginnasio. */
+  d_q1: { who: 'Paní učitelka', say: 'První otázka: „Kdybych měla čas, … do kina.“ (jít)', it: ['Prima domanda: «Se avessi tempo, … al cinema.» (andare)', 'Перше питання: «Якби я мала час, … в кіно.» (піти)'],
     task: tx('Scegli il condizionale.', 'Vyber podmiňovací způsob.', 'Вибери умовний спосіб.'),
     ch: [
-      { t: 'šla bych', tr: ['andrei', 'пішла б'], ok: true, next: 'g_q2',
+      { t: 'šla bych', tr: ['andrei', 'пішла б'], ok: true, next: 'd_q2',
         why: tx('Kdybych… vuole il condizionale: šla bych. Klárka è una ragazza: šla.', 'Kdybych… → podmiňovací způsob: šla bych.', 'Kdybych… → умовний спосіб: šla bych. Кларка — дівчина: šla.') },
       { t: 'půjdu', why: tx('Půjdu è futuro: dopo kdybych serve il condizionale.', 'Půjdu je budoucí čas; po kdybych patří podmiňovací způsob.', 'Půjdu — майбутній час: після kdybych потрібен умовний спосіб.') },
       { t: 'šla jsem', why: tx('Šla jsem è passato: dopo kdybych serve šla bych.', 'Šla jsem je minulý čas.', 'Šla jsem — минулий час: після kdybych потрібно šla bych.') }
     ] },
-  g_q2: { who: 'Paní učitelka', say: 'Druhá otázka: „Celý večer jsem … úkol, ale nedodělala jsem ho.“ (dělat, udělat)', it: ['Seconda domanda: «Tutta la sera … il compito, ma non l’ho finito.» (fare)', 'Друге питання: «Цілий вечір я … завдання, але не доробила його.» (робити, зробити)'],
+  d_q2: { who: 'Paní učitelka', say: 'Druhá otázka: „Celý večer jsem … úkol, ale nedodělala jsem ho.“ (dělat, udělat)', it: ['Seconda domanda: «Tutta la sera … il compito, ma non l’ho finito.» (fare)', 'Друге питання: «Цілий вечір я … завдання, але не доробила його.» (робити, зробити)'],
     task: tx('Scegli l’aspetto giusto del verbo.', 'Vyber správný vid.', 'Вибери правильний вид дієслова.'),
     ch: [
-      { t: 'dělala', tr: ['ho fatto (stavo facendo)', 'робила'], ok: true, next: 'g_q3',
+      { t: 'dělala', tr: ['ho fatto (stavo facendo)', 'робила'], ok: true, next: 'd_q3',
         why: tx('Tutta la sera e il compito non è finito: aspetto imperfettivo, dělala.', 'Děj trval a nebyl dokončen: nedokonavý vid, dělala.', 'Цілий вечір і не закінчила: недоконаний вид, dělala.') },
       { t: 'udělala', why: tx('Udělala vuol dire che il compito è finito: ma non lo è.', 'Udělala je dokonavé: úkol by byl hotový.', 'Udělala означає, що завдання готове, а воно не готове.') },
       { t: 'udělám', why: tx('Udělám è futuro: la frase parla di ieri sera.', 'Udělám je budoucí čas.', 'Udělám — майбутній час, а речення про вчорашній вечір.') }
     ] },
-  g_q3: { who: 'Paní učitelka', say: 'Třetí otázka: „Na hory jsme jeli s … kamarády.“ (dva)', it: ['Terza domanda: «In montagna siamo andati con … amici.» (due)', 'Третє питання: «У гори ми поїхали з … друзями.» (два)'],
+  d_q3: { who: 'Paní učitelka', say: 'Třetí otázka: „Na hory jsme jeli s … kamarády.“ (dva)', it: ['Terza domanda: «In montagna siamo andati con … amici.» (due)', 'Третє питання: «У гори ми поїхали з … друзями.» (два)'],
     task: tx('Scegli la forma del numero.', 'Vyber tvar číslovky.', 'Вибери форму числівника.'),
     ch: [
-      { t: 'dvěma', tr: ['due', 'двома'], ok: true, next: 'g_q4',
+      { t: 'dvěma', tr: ['due', 'двома'], ok: true, next: 'd_q4',
         why: tx('S + strumentale: s dvěma kamarády.', 'S + 7. pád: s dvěma kamarády.', 'S + орудний: s dvěma kamarády.') },
       { t: 'dvou', why: tx('Dvou è genitivo o locativo: bez dvou kamarádů.', 'Dvou je 2. nebo 6. pád: bez dvou kamarádů.', 'Dvou — родовий або місцевий: bez dvou kamarádů.') },
       { t: 'dva', why: tx('Dva è nominativo: dopo s il numero cambia.', 'Dva je 1. pád; po s je 7. pád.', 'Dva — називний: після s число змінюється.') }
     ] },
-  g_q4: { who: 'Paní učitelka', say: 'Čtvrtá otázka: „Ženy a muži … pozdě.“ (přijít, minulý čas)', it: ['Quarta domanda: «Le donne e gli uomini … tardi.» (arrivare, passato)', 'Четверте питання: «Жінки й чоловіки … пізно.» (прийти, минулий час)'],
+  d_q4: { who: 'Paní učitelka', say: 'Čtvrtá otázka: „Ženy a muži … pozdě.“ (přijít, minulý čas)', it: ['Quarta domanda: «Le donne e gli uomini … tardi.» (arrivare, passato)', 'Четверте питання: «Жінки й чоловіки … пізно.» (прийти, минулий час)'],
     task: tx('Scegli la desinenza giusta.', 'Vyber správnou koncovku.', 'Вибери правильне закінчення.'),
     ch: [
-      { t: 'přišli', tr: ['sono arrivati', 'прийшли'], ok: true, next: 'g_q5',
+      { t: 'přišli', tr: ['sono arrivati', 'прийшли'], ok: true, next: 'd_q5',
         why: tx('Basta un maschile animato nel soggetto: -i, přišli.', 'Je-li v podmětu mužský životný rod, píšeme -i: přišli.', 'Якщо в підметі є чоловічий істотовий рід: -i, přišli.') },
       { t: 'přišly', why: tx('-y va solo se sono tutte donne: ženy přišly.', '-y jen bez mužského životného: ženy přišly.', '-y — лише якщо самі жінки: ženy přišly.') },
       { t: 'přišla', why: tx('Přišla è singolare: i soggetti sono tanti.', 'Přišla je jednotné číslo.', 'Přišla — однина: підметів багато.') }
     ] },
-  g_q5: { who: 'Paní učitelka', say: 'Poslední otázka: kdo napsal Babičku?', it: ['Ultima domanda: chi ha scritto «Babička» (La nonna)?', 'Останнє питання: хто написав «Babička» («Бабуся»)?'],
+  d_q5: { who: 'Paní učitelka', say: 'Poslední otázka: kdo napsal Babičku?', it: ['Ultima domanda: chi ha scritto «Babička» (La nonna)?', 'Останнє питання: хто написав «Babička» («Бабуся»)?'],
     task: tx('Scegli l’autrice.', 'Vyber autorku.', 'Вибери авторку.'),
     ch: [
       { t: 'Božena Němcová', tr: ['Božena Němcová', 'Божена Немцова'], ok: true,
         why: tx('Babička (1855) è il romanzo più famoso di Božena Němcová.', 'Babičku napsala Božena Němcová (1855).', '«Бабуся» (1855) — найвідоміший роман Божени Немцової.') },
       { t: 'Karel Čapek', why: tx('Karel Čapek ha scritto R.U.R., dove nasce la parola robot.', 'Karel Čapek napsal R.U.R.', 'Карел Чапек написав R.U.R., звідки слово «робот».') },
       { t: 'Jan Neruda', why: tx('Jan Neruda ha scritto i Racconti di Malá Strana.', 'Jan Neruda napsal Povídky malostranské.', 'Ян Неруда написав «Малостранські оповідання».') }
+    ] },
+  /* Verifica del ginnasio (livello Avanzato): kvinta, letteratura e grammatica da superiori. */
+  g_q1: { who: 'Paní učitelka', say: 'První otázka: „… domů, potkala jsem Kubu.“ (jít, přechodník přítomný)', it: ['Prima domanda: «… verso casa, ho incontrato Kuba.» (andare, gerundio presente)', 'Перше питання: «… додому, я зустріла Кубу.» (іти, дієприслівник теперішнього часу)'],
+    task: tx('Scegli il přechodník giusto.', 'Vyber správný přechodník.', 'Вибери правильний přechodník (дієприслівник).'),
+    ch: [
+      { t: 'Jdouc', tr: ['Andando', 'Ідучи'], ok: true, next: 'g_q2',
+        why: tx('Il soggetto è Klárka, femminile singolare: jdouc. Jda è maschile, jdouce plurale.', 'Podmět je Klárka (ženský rod, jednotné číslo): jdouc.', 'Підмет — Кларка, жіночий рід однини: jdouc. Jda — чоловічий, jdouce — множина.') },
+      { t: 'Jda', why: tx('Jda va solo con il maschile singolare: Kuba, jda domů…', 'Jda je jen pro mužský rod jednotného čísla.', 'Jda — лише для чоловічого роду однини.') },
+      { t: 'Jdouce', why: tx('Jdouce è plurale: jdouce domů, potkali jsme Kubu.', 'Jdouce je množné číslo.', 'Jdouce — множина: jdouce domů, potkali jsme Kubu.') }
+    ] },
+  g_q2: { who: 'Paní učitelka', say: 'Druhá otázka: „Děvčata … ze školy pozdě.“ (přijít, minulý čas)', it: ['Seconda domanda: «Le ragazze … da scuola tardi.» (arrivare, passato)', 'Друге питання: «Дівчата … зі школи пізно.» (прийти, минулий час)'],
+    task: tx('Scegli la desinenza giusta.', 'Vyber správnou koncovku.', 'Вибери правильне закінчення.'),
+    ch: [
+      { t: 'přišla', tr: ['sono arrivate', 'прийшли'], ok: true, next: 'g_q3',
+        why: tx('Děvčata è neutro plurale: il passato finisce in -a, děvčata přišla.', 'Děvčata jsou střední rod množného čísla: přišla.', 'Děvčata — середній рід множини: минулий час на -a, děvčata přišla.') },
+      { t: 'přišly', why: tx('-y va con il femminile e il maschile inanimato: děvčata però è neutro.', 'Děvčata jsou středního rodu: koncovka -a.', '-y — для жіночого й чоловічого неістотового роду, а děvčata — середнього.') },
+      { t: 'přišli', why: tx('-i va con il maschile animato: chlapci přišli.', '-i píšeme po mužském životném rodě: chlapci přišli.', '-i — для чоловічого істотового роду: chlapci přišli.') }
+    ] },
+  g_q3: { who: 'Paní učitelka', say: 'Třetí otázka: jaký větný člen je „Klárce“ ve větě „Kuba dal Klárce knihu“?', it: ['Terza domanda: che funzione ha «Klárce» nella frase «Kuba ha dato un libro a Klárka»?', 'Третє питання: яким членом речення є «Klárce» в реченні «Куба дав Кларці книжку»?'],
+    task: tx('Scegli il větný člen (la funzione nella frase).', 'Vyber větný člen.', 'Вибери член речення.'),
+    ch: [
+      { t: 'předmět', tr: ['complemento (oggetto indiretto)', 'додаток'], ok: true, next: 'g_q4',
+        why: tx('Komu dal knihu? Klárce: è un předmět, al dativo.', 'Komu? Klárce: předmět ve 3. pádě.', 'Кому дав книжку? Klárce: додаток у давальному відмінку.') },
+      { t: 'podmět', why: tx('Il podmět (soggetto) è Kuba: chi ha dato il libro.', 'Podmět je Kuba: kdo dal knihu?', 'Підмет — Kuba: хто дав книжку.') },
+      { t: 'přívlastek', why: tx('Il přívlastek descrive un nome (červenou knihu): Klárce dipende dal verbo.', 'Přívlastek rozvíjí podstatné jméno; Klárce rozvíjí sloveso.', 'Означення описує іменник (červenou knihu), а Klárce залежить від дієслова.') }
+    ] },
+  g_q4: { who: 'Paní učitelka', say: 'Čtvrtá otázka: jaký literární druh je balada, třeba Erbenův Vodník?', it: ['Quarta domanda: a che genere letterario appartiene la ballata, per esempio «Vodník» di Erben?', 'Четверте питання: до якого літературного роду належить балада, наприклад «Водяник» Ербена?'],
+    task: tx('Scegli il genere letterario.', 'Vyber literární druh.', 'Вибери літературний рід.'),
+    ch: [
+      { t: 'lyrickoepický', tr: ['lirico-epico', 'ліро-епічний'], ok: true, next: 'g_q5',
+        why: tx('La ballata racconta una storia (epica) in versi e con emozione (lirica): lyrickoepický.', 'Balada má děj i city a je ve verších: lyrickoepický druh.', 'Балада розповідає історію (епос) віршами й з почуттями (лірика): ліро-епічний.') },
+      { t: 'lyrický', why: tx('La lirica pura esprime sentimenti senza una storia: la ballata invece ha una trama.', 'Lyrika nemá děj; balada děj má.', 'Чиста лірика не має сюжету, а балада має.') },
+      { t: 'dramatický', why: tx('Il dramma si scrive per il teatro, in dialoghi: la ballata no.', 'Drama je psané pro divadlo, v dialozích.', 'Драма пишеться для театру, у діалогах; балада — ні.') }
+    ] },
+  g_q5: { who: 'Paní učitelka', say: 'Pátá otázka: kdo napsal velký Slovník česko-německý a přeložil Miltonův Ztracený ráj?', it: ['Quinta domanda: chi ha scritto il grande Dizionario ceco-tedesco e tradotto «Il paradiso perduto» di Milton?', 'П’яте питання: хто написав великий «Чесько-німецький словник» і переклав «Втрачений рай» Мільтона?'],
+    task: tx('Scegli l’autore.', 'Vyber autora.', 'Вибери автора.'),
+    ch: [
+      { t: 'Josef Jungmann', tr: ['Josef Jungmann', 'Йосеф Юнгман'], ok: true, next: 'g_q6',
+        why: tx('Josef Jungmann, del risveglio nazionale: il suo dizionario (1834–1839) ha salvato e arricchito il ceco.', 'Josef Jungmann: Slovník česko-německý (1834–1839), národní obrození.', 'Йосеф Юнгман, діяч національного відродження: його словник (1834–1839) врятував і збагатив чеську.') },
+      { t: 'Josef Dobrovský', why: tx('Dobrovský ha scritto la grammatica del ceco, ma in tedesco.', 'Dobrovský napsal mluvnici češtiny, ale německy.', 'Добровський написав граматику чеської, але німецькою.') },
+      { t: 'Jan Hus', why: tx('Jan Hus è vissuto quattro secoli prima: gli si attribuiscono háček e čárka.', 'Jan Hus žil o čtyři sta let dřív; připisuje se mu háček a čárka.', 'Ян Гус жив на чотири століття раніше; йому приписують háček і čárku.') }
+    ] },
+  g_q6: { who: 'Paní učitelka', say: 'Poslední otázka: „Byl pozdní večer – první máj – večerní máj – byl lásky čas.“ Kdo to napsal?', it: ['Ultima domanda: «Era tarda sera, il primo maggio, sera di maggio, era il tempo dell’amore.» Chi l’ha scritto?', 'Останнє питання: «Був пізній вечір — перший травень — вечірній травень — був час кохання.» Хто це написав?'],
+    task: tx('Scegli il poeta.', 'Vyber básníka.', 'Вибери поета.'),
+    ch: [
+      { t: 'Karel Hynek Mácha', tr: ['Karel Hynek Mácha', 'Карел Гинек Маха'], ok: true,
+        why: tx('Sono i primi versi di «Máj» (1836) di Karel Hynek Mácha, il poema romantico ceco più famoso.', 'Máj (1836) napsal Karel Hynek Mácha.', 'Це перші рядки «Máj» (1836) Карела Гинека Махи, найвідомішої чеської романтичної поеми.') },
+      { t: 'Karel Jaromír Erben', why: tx('Erben ha scritto «Kytice», una raccolta di ballate.', 'Erben napsal Kytici, sbírku balad.', 'Ербен написав «Kytice», збірку балад.') },
+      { t: 'Jaroslav Seifert', why: tx('Seifert è il poeta del Novecento che ha vinto il Nobel (1984).', 'Seifert dostal Nobelovu cenu (1984).', 'Сейферт — поет XX століття, лауреат Нобелівської премії (1984).') }
     ] },
   s_ukol1: { who: 'Paní učitelka', say: 'Na zítra napište, jak vaše babička žila, když byla malá. Zeptejte se jí.', it: ['Per domani scrivete come viveva vostra nonna quando era piccola. Chiedeteglielo.', 'На завтра напишіть, як жила ваша бабуся, коли була маленькою. Запитайте її.'],
     task: tx('Di’ che lo chiederai alla nonna oggi pomeriggio.', 'Řekni, že se babičky zeptáš dnes odpoledne.', 'Скажи, що запитаєш бабусю сьогодні по обіді.'),
@@ -1420,6 +1429,41 @@ TR.en = {
   "Babička (1855) è il romanzo più famoso di Božena Němcová.": "Babička (1855) is Božena Němcová’s most famous novel.",
   "Karel Čapek ha scritto R.U.R., dove nasce la parola robot.": "Karel Čapek wrote R.U.R., where the word robot was born.",
   "Jan Neruda ha scritto i Racconti di Malá Strana.": "Jan Neruda wrote the Tales of the Little Quarter.",
+  "Prima domanda: «… verso casa, ho incontrato Kuba.» (andare, gerundio presente)": "First question: «… home, I met Kuba.» (to go, present transgressive)",
+  "Scegli il přechodník giusto.": "Choose the right přechodník (transgressive).",
+  "Andando": "Going",
+  "Il soggetto è Klárka, femminile singolare: jdouc. Jda è maschile, jdouce plurale.": "The subject is Klárka, feminine singular: jdouc. Jda is masculine, jdouce plural.",
+  "Jda va solo con il maschile singolare: Kuba, jda domů…": "Jda only goes with the masculine singular: Kuba, jda domů…",
+  "Jdouce è plurale: jdouce domů, potkali jsme Kubu.": "Jdouce is plural: jdouce domů, potkali jsme Kubu.",
+  "Seconda domanda: «Le ragazze … da scuola tardi.» (arrivare, passato)": "Second question: «The girls … from school late.» (to arrive, past)",
+  "sono arrivate": "arrived",
+  "Děvčata è neutro plurale: il passato finisce in -a, děvčata přišla.": "Děvčata is neuter plural: the past ends in -a, děvčata přišla.",
+  "-y va con il femminile e il maschile inanimato: děvčata però è neutro.": "-y goes with feminine and masculine inanimate: but děvčata is neuter.",
+  "-i va con il maschile animato: chlapci přišli.": "-i goes with masculine animate: chlapci přišli.",
+  "Terza domanda: che funzione ha «Klárce» nella frase «Kuba ha dato un libro a Klárka»?": "Third question: what sentence element is «Klárce» in «Kuba gave Klárka a book»?",
+  "Scegli il větný člen (la funzione nella frase).": "Choose the větný člen (the sentence element).",
+  "complemento (oggetto indiretto)": "object (indirect)",
+  "Komu dal knihu? Klárce: è un předmět, al dativo.": "Komu dal knihu? Klárce: it’s a předmět (object), in the dative.",
+  "Il podmět (soggetto) è Kuba: chi ha dato il libro.": "The podmět (subject) is Kuba: who gave the book.",
+  "Il přívlastek descrive un nome (červenou knihu): Klárce dipende dal verbo.": "A přívlastek describes a noun (červenou knihu): Klárce depends on the verb.",
+  "Quarta domanda: a che genere letterario appartiene la ballata, per esempio «Vodník» di Erben?": "Fourth question: what literary genre is the ballad, for example Erben’s «Vodník» (The Water Goblin)?",
+  "Scegli il genere letterario.": "Choose the literary genre.",
+  "lirico-epico": "lyric-epic",
+  "La ballata racconta una storia (epica) in versi e con emozione (lirica): lyrickoepický.": "A ballad tells a story (epic) in verse and with emotion (lyric): lyrickoepický.",
+  "La lirica pura esprime sentimenti senza una storia: la ballata invece ha una trama.": "Pure lyric expresses feelings without a story: a ballad has a plot.",
+  "Il dramma si scrive per il teatro, in dialoghi: la ballata no.": "Drama is written for the theatre, in dialogue: a ballad isn’t.",
+  "Quinta domanda: chi ha scritto il grande Dizionario ceco-tedesco e tradotto «Il paradiso perduto» di Milton?": "Fifth question: who wrote the great Czech-German Dictionary and translated Milton’s «Paradise Lost»?",
+  "Scegli l’autore.": "Choose the author.",
+  "Josef Jungmann": "Josef Jungmann",
+  "Josef Jungmann, del risveglio nazionale: il suo dizionario (1834–1839) ha salvato e arricchito il ceco.": "Josef Jungmann, of the National Revival: his dictionary (1834–1839) saved and enriched Czech.",
+  "Dobrovský ha scritto la grammatica del ceco, ma in tedesco.": "Dobrovský wrote the grammar of Czech, but in German.",
+  "Jan Hus è vissuto quattro secoli prima: gli si attribuiscono háček e čárka.": "Jan Hus lived four centuries earlier: háček and čárka are attributed to him.",
+  "Ultima domanda: «Era tarda sera, il primo maggio, sera di maggio, era il tempo dell’amore.» Chi l’ha scritto?": "Last question: «It was late evening, the first of May, an evening in May, the time of love.» Who wrote it?",
+  "Scegli il poeta.": "Choose the poet.",
+  "Karel Hynek Mácha": "Karel Hynek Mácha",
+  "Sono i primi versi di «Máj» (1836) di Karel Hynek Mácha, il poema romantico ceco più famoso.": "These are the first lines of «Máj» (1836) by Karel Hynek Mácha, the most famous Czech Romantic poem.",
+  "Erben ha scritto «Kytice», una raccolta di ballate.": "Erben wrote «Kytice», a collection of ballads.",
+  "Seifert è il poeta del Novecento che ha vinto il Nobel (1984).": "Seifert is the 20th-century poet who won the Nobel Prize (1984).",
   "Scorte": "Stock",
   "pz.": "pcs",
   "finito": "sold out",
