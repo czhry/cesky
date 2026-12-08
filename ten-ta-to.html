@@ -2,7 +2,7 @@
 <html lang="it" data-game="ten-ta-to">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-aCPP2KMn4kEUz/boxDtGRkawlVBw7bKdx4kpCAcQ+5E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-jV6vjJnlQJWIpDZpQ6NIx1OPZPjfXWdoq/dBHeViTC4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -382,7 +382,7 @@ function restoreSettings() {
 const VARIANT_NOTE = {
   parole: "Le parole cadono dritte e si mettono in pila una sopra l'altra.",
   forme: 'Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.',
-  incastri: "Cadono solo esagoni e triangoli, e un esagono è fatto di sei triangoli. Quando per caso si incastrano bene e riempiono una striscia da una parete all'altra, la striscia sparisce."
+  incastri: "Cadono solo esagoni e triangoli, e un esagono è fatto di sei triangoli. Quando per caso si incastrano bene e riempiono una striscia da una parete all'altra, oppure formano un triangolo più grande, spariscono."
 };
 function showVariantNote() {
   const note = VARIANT_NOTE[radio('variant')];
@@ -425,27 +425,34 @@ const maxRows = () => Math.max(2, Math.floor((stageH - 8) / rowH()));
    Al facile è lo stesso aggettivo in tre forme (hezký, hezká, hezké), poi tre aggettivi diversi.
    Al difficile c'è anche una trappola: un aggettivo del genere giusto che con quel nome non ha senso. */
 function refill() {
-  /* Ogni nome porta tre aggettivi ma ne usa uno: se sul campo ce ne sono già molti in più,
-     arriva solo un nome che si può abbinare a uno di loro (la scelta resta, la partita resta giocabile). */
+  /* Quanti aggettivi di ogni genere aspettano un nome (negativo: nomi che aspettano un aggettivo).
+     Ogni nome porta tre aggettivi ma ne usa uno: quelli che avanzano si contano per genere,
+     così il prossimo nome è del genere che ha più aggettivi senza compagno. */
   const onField = game.items.concat(game.queue.map(t => ({ t })));
-  const adjs = onField.filter(o => o.t.type === 'adj').map(o => o.t);
-  const nouns = onField.filter(o => o.t.type === 'noun').length;
-  if (adjs.length >= nouns + 6) {
-    const a = any(adjs);
-    const fit = NOUNS.filter(w => base(w.g) === a.g && fits(a.adj, w));
+  const extra = { m: 0, f: 0, n: 0 };
+  for (const o of onField) {
+    if (o.t.type === 'adj') extra[o.t.g]++;
+    else extra[base(o.t.w.g)]--;
+  }
+  const g = shuffle(['m', 'f', 'n']).reduce((a, b) => (extra[b] > extra[a] ? b : a));
+  const waiting = onField.filter(o => o.t.type === 'adj' && o.t.g === g).map(o => o.t.adj);
+  /* Troppi aggettivi in giro: arriva solo un nome che si abbina a uno di loro (al difficile anche col significato). */
+  if (extra.m + extra.f + extra.n >= 6 && waiting.length) {
+    const fit = NOUNS.filter(w => base(w.g) === g && waiting.some(a => fits(a, w)));
     if (fit.length) {
       game.queue.push({ type: 'noun', w: any(fit) });
       return;
     }
   }
-  const n = any(NOUNS);
-  const g = base(n.g);
+  const pool = extra[g] >= 2 ? NOUNS.filter(w => base(w.g) === g && (!game.mode.meaning || waiting.some(a => fits(a, w)))) : [];
+  const n = any(pool.length ? pool : NOUNS);
+  const ng = base(n.g);
   const right = any(ADJS.filter(a => fits(a, n)));
   const group = [{ type: 'noun', w: n }];
   const used = new Set([right.root]);
   for (const x of ['m', 'f', 'n']) {
     let adj = right;
-    if (x !== g && !game.mode.sameRoot) {
+    if (x !== ng && !game.mode.sameRoot) {
       adj = any(ADJS.filter(a => !used.has(a.root)));
       used.add(adj.root);
     }
@@ -453,7 +460,7 @@ function refill() {
   }
   if (game.mode.meaning) {
     const trap = ADJS.filter(a => !fits(a, n) && !used.has(a.root));
-    if (trap.length) group.push({ type: 'adj', adj: any(trap), g });
+    if (trap.length) group.push({ type: 'adj', adj: any(trap), g: ng });
   }
   game.queue.push(...shuffle(group));
 }
@@ -1161,6 +1168,7 @@ function snapPlace(it) {
 }
 function latticeStep(dt) {
   const L = game.lat;
+  let settled = false;
   const rows = new Set();
   for (const it of game.items) {
     const b = it.body;
@@ -1177,6 +1185,7 @@ function latticeStep(dt) {
         it.slide = null;
         it.node.classList.add('snap');
         withAudio((c, o, t) => playNote(c, o, voice.click[0], t, voice.click[1], CLICK_VOLUME * 2));
+        settled = true;
       }
       continue;
     }
@@ -1203,11 +1212,19 @@ function latticeStep(dt) {
     }
     return true;
   });
-  if (full.length) clearRows(full);
+  if (full.length) {
+    clearRows(full);
+    return;
+  }
+  const tri = settled ? bigTriangle() : null;
+  if (tri) clearPieces(tri, 1, T('Triangolo pieno: sparisce!'));
 }
 /* Una striscia piena sparisce, con tutte le forme che ci stanno dentro (anche gli esagoni a metà). */
 function clearRows(rows) {
   const gone = game.items.filter(it => it.cells && it.cells.some(k => rows.includes(Number(k.split(':')[0]))));
+  clearPieces(gone, rows.length, T('Striscia piena: sparisce!'));
+}
+function clearPieces(gone, mult, msg) {
   for (const it of gone) {
     unsnap(it);
     it.state = 'gone';
@@ -1222,11 +1239,42 @@ function clearRows(rows) {
   game.items = game.items.filter(it => it.state !== 'gone');
   game.world.wakeAll();
   relax();
-  const pts = 15 * game.level * gone.length * rows.length;
+  const pts = 15 * game.level * gone.length * mult;
   game.score += pts;
   renderHud();
   sfx.level();
-  setFeedback('good', T('Striscia piena: sparisce!'), `+${pts}`);
+  setFeedback('good', msg, `+${pts}`);
+}
+/* Un triangolo più grande (lato 2, 3, …), a punta in su o in giù, fatto solo di forme incastrate tutte dentro di lui:
+   per esempio un esagono con tre triangoli agli angoli. Restituisce le sue forme, i più grandi per primi. */
+function bigTriangle() {
+  const L = game.lat;
+  const ok = k => {
+    const o = L.occ.get(k);
+    return o && !o.slide;
+  };
+  let top = -1;
+  for (const k of L.occ.keys()) top = Math.max(top, Number(k.split(':')[0]));
+  for (let n = L.k; n >= 2; n--) {
+    for (let r = 0; r + n - 1 <= top; r++) {
+      for (const down of [false, true]) {
+        /* c0: il vertice in basso a sinistra (o in alto a sinistra) del triangolo grande, in mezzi lati. */
+        for (let c0 = 0; c0 <= 2 * L.k - 2 * n; c0++) {
+          if ((c0 - (down ? r + n : r)) % 2 !== 0) continue;
+          const cells = [];
+          for (let i = 0; i < n; i++) {
+            const row = down ? r + n - 1 - i : r + i;
+            for (let c = c0 + i + 1; c <= c0 + 2 * n - i - 1; c++) cells.push(`${row}:${c}`);
+          }
+          if (!cells.every(ok)) continue;
+          const inside = new Set(cells);
+          const pieces = [...new Set(cells.map(k => L.occ.get(k)))];
+          if (pieces.every(o => o.cells.every(k => inside.has(k)))) return pieces;
+        }
+      }
+    }
+  }
+  return null;
 }
 
 /* Quale forma c'è sotto il dito: un po' di margine, che sul telefono le forme piccole si prendono male. */
