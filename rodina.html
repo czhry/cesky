@@ -46,8 +46,7 @@ h1 { font: 700 1.25rem/1 var(--serif); margin: 0 auto 0 0; }
 .tab .badge { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--arc-gold); color: #1d2440;
   font: 800 .75rem/20px ui-monospace, Consolas, monospace; text-align: center; padding: 0 4px; }
 .tab .badge.hot { background: var(--arc-bad); color: #fff; }
-.tab.blink { animation: tabBlink .5s steps(2, jump-none) infinite; }
-@keyframes tabBlink { from { border-color: var(--arc-gold); background: #39447a; } to { border-color: #fff; background: var(--arc-bad); } }
+.tab.blink { border-color: var(--arc-bad); background: #5b3a5e; color: var(--arc-ink); box-shadow: 0 0 10px var(--arc-bad); }
 .hud { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font: 700 .85rem/1 ui-monospace, Consolas, monospace; }
 .hud .clock { font-size: 1.05rem; color: var(--arc-gold); }
 .hud .spacer { margin-left: auto; }

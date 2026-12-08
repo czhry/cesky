@@ -2,7 +2,7 @@
 <html lang="it" data-game="prislovi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-aV1xYuzs2bM5af+yoQIa3Kn+GUlXCsIXTbvpTNT6eVw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-G1OskxL3ij9iCpdXvCb0WmjIKxDqJNqaZJxLc69zQ5Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -157,8 +157,8 @@ function makeRound(level) {
   const pool = draw(level);
   return pool.map(x => {
     if (level === 3) {
-      const others = shuffle(ALL.filter(y => y !== x && HALF(y))).slice(0, 3).map(y => y.second);
-      return { x, kind: 'half', answer: x.second, options: shuffle([x.second, ...others]) };
+      /* Finali sbagliati scritti apposta per questo proverbio: hanno senso, ma non sono il proverbio. */
+      return { x, kind: 'half', answer: x.second, options: shuffle([x.second, ...x.h]) };
     }
     const n = level === 1 ? 3 : 4;
     return { x, kind: 'word', answer: x.word, options: shuffle([x.word, ...x.w].slice(0, n)) };

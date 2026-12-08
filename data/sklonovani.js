@@ -131,6 +131,12 @@ noha|gamba, piede|нога|3|noha;nohy;noze;nohu;noho;noze;nohou|nohy;nohou;noh�
     return { word, it, uk, lvl: Number(lvl), cells };
   });
 
+/* Trabocchetti: forme sbagliate che vengono spontanee per analogia e compaiono sempre fra le opzioni.
+   Chiave "s3" = singolare 3° caso, "p7" = plurale 7° caso. */
+const TRAPS = {
+  dcera: { s3: ['dceře'], s6: ['dceře'] }   /* come ženě, ma si dice dceři */
+};
+
 /* English */
 TR.en = {
   "← Menu": "← Menu",
