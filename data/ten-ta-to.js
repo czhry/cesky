@@ -4,7 +4,6 @@
 const TR = {
  "cs": {
   "← Menu": "← Menu",
-  "Vite": "Životy",
   "Punti": "Body",
   "Livello": "Úroveň",
   "Pausa": "Pauza",
@@ -59,7 +58,7 @@ const TR = {
   "Al femminile l'aggettivo finisce in -á.": "V ženském rodě končí přídavné jméno na -á.",
   "Al neutro l'aggettivo finisce in -é.": "Ve středním rodě končí přídavné jméno na -é.",
   "Collega l'aggettivo al suo nome": "Spoj přídavné jméno s jeho podstatným jménem",
-  "Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata costa una vita, e ne hai 3.": "Ke každému podstatnému jménu padají tři přídavná jména: jedno mužského, jedno ženského a jedno středního rodu. Ťukni na podstatné jméno a pak na správné přídavné jméno, nebo táhni od jednoho k druhému: hezká radost, nové auto. Správná dvojice zmizí, i když slova už leží na zemi. Slova, která dopadnou na zem, tam zůstanou jedno na druhém: když hromada dosáhne až nahoru, hra končí. Špatná dvojice stojí život a máš 3.",
+  "Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata non fa perdere, ma le parole restano lì.": "Ke každému podstatnému jménu padají tři přídavná jména: jedno mužského, jedno ženského a jedno středního rodu. Ťukni na podstatné jméno a pak na správné přídavné jméno, nebo táhni od jednoho k druhému: hezká radost, nové auto. Správná dvojice zmizí, i když slova už leží na zemi. Slova, která dopadnou na zem, tam zůstanou jedno na druhém: když hromada dosáhne až nahoru, hra končí. Kvůli špatné dvojici neprohraješ, ale slova zůstanou, kde jsou.",
   "Difficoltà": "Obtížnost",
   "Facile: conta solo il genere": "Lehká: počítá se jen rod",
   "Medio: più parole, più veloci": "Střední: víc slov a rychleji",
@@ -79,7 +78,6 @@ const TR = {
  },
  "uk": {
   "← Menu": "← Меню",
-  "Vite": "Життя",
   "Punti": "Бали",
   "Livello": "Рівень",
   "Pausa": "Пауза",
@@ -134,7 +132,7 @@ const TR = {
   "Al femminile l'aggettivo finisce in -á.": "У жіночому роді прикметник закінчується на -á.",
   "Al neutro l'aggettivo finisce in -é.": "У середньому роді прикметник закінчується на -é.",
   "Collega l'aggettivo al suo nome": "З’єднай прикметник з його іменником",
-  "Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata costa una vita, e ne hai 3.": "До кожного іменника падають три прикметники: один чоловічого, один жіночого й один середнього роду. Торкнися іменника, а потім правильного прикметника, або протягни від одного до іншого: hezká radost, nové auto. Правильна пара зникає, навіть коли слова вже лежать на землі. Слова, що впали на землю, лишаються там одне на одному: коли купа дійде до самого верху, гра закінчується. Неправильна пара коштує життя, а їх у тебе 3.",
+  "Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata non fa perdere, ma le parole restano lì.": "До кожного іменника падають три прикметники: один чоловічого, один жіночого й один середнього роду. Торкнися іменника, а потім правильного прикметника, або протягни від одного до іншого: hezká radost, nové auto. Правильна пара зникає, навіть коли слова вже лежать на землі. Слова, що впали на землю, лишаються там одне на одному: коли купа дійде до самого верху, гра закінчується. Через неправильну пару ти не програєш, але слова лишаються на місці.",
   "Difficoltà": "Складність",
   "Facile: conta solo il genere": "Легкий: важить лише рід",
   "Medio: più parole, più veloci": "Середній: більше слів і швидше",
@@ -612,7 +610,6 @@ letadlo|aereo|літак`
 /* English */
 TR.en = {
   "← Menu": "← Menu",
-  "Vite": "Lives",
   "Punti": "Points",
   "Livello": "Level",
   "Pausa": "Pause",
@@ -667,7 +664,7 @@ TR.en = {
   "Al femminile l'aggettivo finisce in -á.": "In the feminine the adjective ends in -á.",
   "Al neutro l'aggettivo finisce in -é.": "In the neuter the adjective ends in -é.",
   "Collega l'aggettivo al suo nome": "Connect the adjective to its noun",
-  "Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata costa una vita, e ne hai 3.": "For every noun three adjectives fall: one masculine, one feminine and one neuter. Tap the noun and then the right adjective, or drag from one to the other: hezká radost, nové auto. A right pair disappears, even when the words are already on the ground. Words that hit the ground stay there, one on top of the other: if the pile reaches the top, the game is over. A wrong pair costs a life, and you have 3.",
+  "Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata non fa perdere, ma le parole restano lì.": "For every noun three adjectives fall: one masculine, one feminine and one neuter. Tap the noun and then the right adjective, or drag from one to the other: hezká radost, nové auto. A right pair disappears, even when the words are already on the ground. Words that hit the ground stay there, one on top of the other: if the pile reaches the top, the game is over. A wrong pair does not lose the game, but the words stay where they are.",
   "Difficoltà": "Difficulty",
   "Facile: conta solo il genere": "Easy: only the gender counts",
   "Medio: più parole, più veloci": "Medium: more words, faster",

@@ -13,6 +13,10 @@
   --fx4: #b3364a;
   --serif: Georgia, "Times New Roman", serif;
 }
+/* I temi colorati sono solo chiari: così i telefoni col tema scuro forzato (Chrome, Samsung)
+   non scuriscono da soli le pagine e le scritte restano leggibili. Il Classico ha il suo scuro. */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: only light; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #17191f;

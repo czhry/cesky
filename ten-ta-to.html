@@ -2,7 +2,7 @@
 <html lang="it" data-game="ten-ta-to">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-+ynEM26QtgPwVF9JogIT8BzHZJYxonI7lsYE+sjwOAc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-6JCqGYn6bsyxw7SElUe9Z/eN8J4MKbXG0uICJsTrySA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -25,6 +25,7 @@
   --accent: #b3364a;
   --ok: #1f7a58;
   --sel: #2b5fab;
+  --sel-ink: #ffffff;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -37,6 +38,7 @@
     --accent: #ec7f90;
     --ok: #63c9a2;
     --sel: #8fb8ee;
+    --sel-ink: #14213a;
   }
 }
 html, body { height: 100%; margin: 0; }
@@ -53,7 +55,6 @@ header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 h1 { font: 700 1.25rem/1 var(--serif); margin: 0; margin-right: auto; }
 .hud { display: flex; align-items: center; gap: 14px; font-variant-numeric: tabular-nums; }
 .hud b { font-size: 1.05rem; }
-#lives { color: var(--accent); letter-spacing: 2px; min-width: 3.4em; }
 .icon {
   border: 1px solid var(--line); background: var(--panel); color: var(--ink);
   border-radius: 8px; height: 34px; min-width: 34px; padding: 0 8px; cursor: pointer; font-size: .95rem;
@@ -83,6 +84,7 @@ h1 { font: 700 1.25rem/1 var(--serif); margin: 0; margin-right: auto; }
   padding: 0 14px;
   border-radius: 10px;
   background: var(--tile);
+  color: var(--ink);
   border: 2px solid var(--line);
   font: 600 1.25rem/1.1 var(--serif);
   white-space: nowrap;
@@ -98,8 +100,10 @@ h1 { font: 700 1.25rem/1 var(--serif); margin: 0; margin-right: auto; }
   font-style: normal;
   color: var(--muted);
 }
+.tile.sel small { color: inherit; opacity: .85; }
 .tile.floor { transition: transform .25s ease; }
-.tile.sel { border-color: var(--sel); border-style: solid; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sel) 35%, transparent), 0 3px 10px rgb(0 0 0 / .2); }
+/* La parola scelta si colora tutta, scritta compresa. */
+.tile.sel { background: var(--sel); color: var(--sel-ink); border-color: var(--sel); border-style: solid; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sel) 35%, transparent), 0 3px 10px rgb(0 0 0 / .2); }
 .tile.good { border-color: var(--ok); opacity: 0; transition: opacity .3s ease; pointer-events: none; }
 .tile.bad { border-color: var(--accent); animation: shake .4s ease; }
 @keyframes shake {
@@ -193,7 +197,6 @@ legend { padding: 0; margin-bottom: 4px; font-size: .85rem; color: var(--muted);
     <a id="menuLink" href="index.html" style="color:inherit;font-size:.85rem;text-decoration:underline;white-space:nowrap" data-t>← Menu</a>
     <h1>Jaký? Jaká? Jaké?</h1>
     <div class="hud">
-      <span id="lives" role="img" aria-label="Vite" data-ta>♥♥♥</span>
       <span><small data-t>Punti</small> <b id="score">0</b></span>
       <span><small data-t>Livello</small> <b id="level">1</b></span>
     </div>
@@ -209,7 +212,7 @@ legend { padding: 0; margin-bottom: 4px; font-size: .85rem; color: var(--muted);
       <div class="card">
         <div class="langs" id="langs" role="group" aria-label="Language"></div>
         <h2 data-t>Collega l'aggettivo al suo nome</h2>
-        <p data-t>Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata costa una vita, e ne hai 3.</p>
+        <p data-t>Per ogni nome cadono tre aggettivi: uno maschile, uno femminile e uno neutro. Tocca il nome e poi l'aggettivo giusto, oppure trascina dall'uno all'altro: hezká radost, nové auto. La coppia giusta sparisce, anche quando le parole sono già a terra. Le parole che toccano terra restano lì, una sopra l'altra: se la pila arriva in cima, la partita finisce. Una coppia sbagliata non fa perdere, ma le parole restano lì.</p>
 
         <fieldset>
           <legend data-t>Difficoltà</legend>
@@ -323,7 +326,7 @@ const GAP_X = 4;
 
 const store = makeStore('tentato.');
 const ui = {
-  stage: $('stage'), banner: $('banner'), lives: $('lives'), score: $('score'), level: $('level'),
+  stage: $('stage'), banner: $('banner'), score: $('score'), level: $('level'),
   feedback: $('feedback'), startView: $('startView'), pauseView: $('pauseView'), endView: $('endView'),
   showTrans: $('showTrans'), pauseBtn: $('pauseBtn'), mistakes: $('mistakes'), line: document.querySelector('#line line')
 };
@@ -403,7 +406,7 @@ function startGame() {
   clearTiles();
   game = {
     s, mode: MODES[s.diff], queue: [], items: [], sel: null, drag: null,
-    lives: 3, score: 0, level: 1, streak: 0, pairs: 0, errors: [],
+    score: 0, level: 1, streak: 0, pairs: 0, errors: [],
     spawnIn: 0, paused: false, ending: false, lastX: -999, lastT: performance.now(), tileH: 0
   };
   renderHud();
@@ -426,7 +429,6 @@ function showView(id) {
   for (const v of ['startView', 'pauseView', 'endView']) ui[v].hidden = v !== id;
 }
 function renderHud() {
-  ui.lives.textContent = '♥'.repeat(game.lives) + '♡'.repeat(3 - game.lives);
   ui.score.textContent = game.score;
   ui.level.textContent = game.level;
 }
@@ -627,7 +629,7 @@ function connect(a, b) {
     return;
   }
 
-  game.lives--;
+  /* Niente vite: si perde solo quando la pila arriva in cima. */
   game.streak = 0;
   sfx.bad();
   for (const it of [adjIt, nounIt]) {
@@ -648,10 +650,6 @@ function connect(a, b) {
     game.errors.push({ text: `✗ ${pair}`, sub: both, why: '' });
   }
   renderHud();
-  if (game.lives <= 0) {
-    game.ending = true;
-    setTimeout(endGame, 1200);
-  }
 }
 
 function goodPair(a, b, pair, both) {
