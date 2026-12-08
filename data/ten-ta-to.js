@@ -81,7 +81,7 @@ const TR = {
   "Le parole cadono dritte e si mettono in pila una sopra l'altra.": "Slova padají rovně a skládají se jedno na druhé.",
   "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Padají trojúhelníky, kruhy, kosočtverce, čtverce a obdélníky: koulejí se, převracejí a dole se nahromadí, jak to zrovna vyjde.",
   "Incastri: esagoni e triangoli": "Skládačka: šestiúhelníky a trojúhelníky",
-  "Cadono solo esagoni e triangoli, e un esagono è fatto di sei triangoli. Quando per caso si incastrano bene e riempiono una striscia da una parete all'altra, oppure formano un triangolo più grande, spariscono.": "Padají jen šestiúhelníky a trojúhelníky a jeden šestiúhelník se skládá ze šesti trojúhelníků. Když do sebe náhodou přesně zapadnou a vyplní pruh od stěny ke stěně nebo složí větší trojúhelník, zmizí.",
+  "Cadono esagoni e triangoli (un esagono è fatto di sei triangoli): appena toccano qualcosa, una calamita li fa scattare al loro posto. Una striscia piena da una parete all'altra, o un triangolo più grande, sparisce. Ogni tanto cadono anche quadrati e cerchi: non si incastrano, si tolgono solo con le coppie.": "Padají šestiúhelníky a trojúhelníky (šestiúhelník se skládá ze šesti trojúhelníků): jakmile se něčeho dotknou, magnet je zacvakne na místo. Plný pruh od stěny ke stěně nebo větší trojúhelník zmizí. Občas padají i čtverce a kruhy: nikam nezapadnou, zmizí jen ve dvojici.",
   "Triangolo pieno: sparisce!": "Celý trojúhelník: mizí!",
   "Striscia piena: sparisce!": "Plný pruh: mizí!"
  },
@@ -164,7 +164,7 @@ const TR = {
   "Le parole cadono dritte e si mettono in pila una sopra l'altra.": "Слова падають рівно й складаються одне на одне.",
   "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Падають трикутники, круги, ромби, квадрати й прямокутники: вони котяться, перевертаються й унизу збираються в купу як прийдеться.",
   "Incastri: esagoni e triangoli": "Пазл: шестикутники й трикутники",
-  "Cadono solo esagoni e triangoli, e un esagono è fatto di sei triangoli. Quando per caso si incastrano bene e riempiono una striscia da una parete all'altra, oppure formano un triangolo più grande, spariscono.": "Падають лише шестикутники й трикутники, а шестикутник складається з шести трикутників. Коли вони випадково точно складуться й заповнять смугу від стіни до стіни або утворять більший трикутник, вони зникають.",
+  "Cadono esagoni e triangoli (un esagono è fatto di sei triangoli): appena toccano qualcosa, una calamita li fa scattare al loro posto. Una striscia piena da una parete all'altra, o un triangolo più grande, sparisce. Ogni tanto cadono anche quadrati e cerchi: non si incastrano, si tolgono solo con le coppie.": "Падають шестикутники й трикутники (шестикутник складається з шести трикутників): щойно вони чогось торкнуться, магніт клацає їх на місце. Повна смуга від стіни до стіни або більший трикутник зникає. Іноді падають і квадрати та кола: вони нікуди не вписуються, зникають лише в парі.",
   "Triangolo pieno: sparisce!": "Цілий трикутник: зникає!",
   "Striscia piena: sparisce!": "Повна смуга: зникає!"
  }
@@ -705,7 +705,7 @@ TR.en = {
   "Le parole cadono dritte e si mettono in pila una sopra l'altra.": "The words fall straight down and stack on top of each other.",
   "Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.": "Triangles, circles, diamonds, squares and rectangles fall: they roll, tip over and pile up at the bottom any old way.",
   "Incastri: esagoni e triangoli": "Puzzle: hexagons and triangles",
-  "Cadono solo esagoni e triangoli, e un esagono è fatto di sei triangoli. Quando per caso si incastrano bene e riempiono una striscia da una parete all'altra, oppure formano un triangolo più grande, spariscono.": "Only hexagons and triangles fall, and a hexagon is made of six triangles. When by chance they fit together exactly and fill a strip from wall to wall, or make a bigger triangle, they disappear.",
+  "Cadono esagoni e triangoli (un esagono è fatto di sei triangoli): appena toccano qualcosa, una calamita li fa scattare al loro posto. Una striscia piena da una parete all'altra, o un triangolo più grande, sparisce. Ogni tanto cadono anche quadrati e cerchi: non si incastrano, si tolgono solo con le coppie.": "Hexagons and triangles fall (a hexagon is made of six triangles): as soon as they touch something, a magnet clicks them into place. A full strip from wall to wall, or a bigger triangle, disappears. Now and then squares and circles fall too: they don't fit anywhere and only go away in a pair.",
   "Triangolo pieno: sparisce!": "Full triangle: it disappears!",
   "Striscia piena: sparisce!": "Full strip: it disappears!",
   "uomo": "man",

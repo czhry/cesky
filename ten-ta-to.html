@@ -2,7 +2,7 @@
 <html lang="it" data-game="ten-ta-to">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-T15ySZINK3cnTHVDjebDV1M/8q7wunKoL03YCBTES2g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-gZzZ564gXrfMgUD+g5U0Gh3+atSL6DUB1XXXQvWjvJo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -383,7 +383,7 @@ function restoreSettings() {
 const VARIANT_NOTE = {
   parole: "Le parole cadono dritte e si mettono in pila una sopra l'altra.",
   forme: 'Cadono triangoli, cerchi, rombi, quadrati e rettangoli: rotolano, si girano e in fondo si ammucchiano come capita.',
-  incastri: "Cadono solo esagoni e triangoli, e un esagono è fatto di sei triangoli. Quando per caso si incastrano bene e riempiono una striscia da una parete all'altra, oppure formano un triangolo più grande, spariscono."
+  incastri: "Cadono esagoni e triangoli (un esagono è fatto di sei triangoli): appena toccano qualcosa, una calamita li fa scattare al loro posto. Una striscia piena da una parete all'altra, o un triangolo più grande, sparisce. Ogni tanto cadono anche quadrati e cerchi: non si incastrano, si tolgono solo con le coppie."
 };
 function showVariantNote() {
   const note = VARIANT_NOTE[radio('variant')];
@@ -939,10 +939,16 @@ function makeWorld(touch) {
 function onTouch(A, B) {
   for (const [b, o] of [[A, B], [B, A]]) {
     if (!b.kin || o.tag === 'wall') continue;
+    /* Incastri: un triangolo o un esagono che tocca qualcosa scatta subito al posto libero più vicino (calamita).
+       Se non c'è un posto, continua a scendere finché poggia su qualcosa; poi lo prende la gravità. */
+    if (game.lat && b.item && isLat(b.item.kind)) {
+      if (magnet(b.item) || !resting(b) || magnet(b.item, 2.5)) continue;
+    }
     b.kin = false;
-    /* Un triangolo a punta in giù scende dritto; quando tocca riceve una piccola spinta e si ribalta, invece di restare in bilico. */
-    if (b.item && b.item.kind === 'tri' && Math.abs(Math.round(b.a / (Math.PI / 3))) % 2 === 1) b.w = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random());
-    if (b.item) b.item.state = 'floor';
+    if (b.item) {
+      b.item.state = 'floor';
+      b.item.drop = false;
+    }
   }
 }
 
@@ -986,7 +992,9 @@ function spawnShape(t) {
   if (game.s.showTrans && sub) lab.append(el('small', '', sub));
   node.append(lab);
   ui.stage.append(node);
-  const kind = lat ? (Math.random() < 0.25 ? 'hex' : 'tri') : '';
+  /* Negli Incastri ogni tanto cade un quadrato o un cerchio: non si incastra, si toglie solo con le coppie. */
+  const roll = Math.random();
+  const kind = lat ? (roll < 0.05 ? 'sq' : roll < 0.1 ? 'circ' : roll < 0.32 ? 'hex' : 'tri') : '';
   const sh = lat ? latShape(kind) : makeShape(Math.max(36, lab.offsetWidth), lab.offsetHeight);
   const body = makeBody(sh);
   const R = Math.ceil(body.r) + 3;
@@ -1001,8 +1009,7 @@ function spawnShape(t) {
   node.prepend(svg);
   node.style.width = node.style.height = `${2 * R}px`;
   if (lat) {
-    /* Negli Incastri le forme scendono dritte, senza girare, sulle colonne del reticolo:
-       così ogni tanto si incastrano. I triangoli a punta in giù hanno una spinta piccolissima per ribaltarsi. */
+    /* Negli Incastri le forme scendono dritte, senza girare, sulle colonne del reticolo. */
     body.a = kind === 'tri' && Math.random() < 0.5 ? Math.PI / 3 : 0;
     body.w = 0;
   } else {
@@ -1021,8 +1028,8 @@ function spawnShape(t) {
   if (lat) {
     const cols = [];
     for (let c = kind === 'hex' ? 2 : 1; c <= 2 * lat.k - (kind === 'hex' ? 2 : 1); c++) if (free(c * lat.s / 2)) cols.push(c * lat.s / 2);
-    /* Un piccolo spostamento: due forme una sopra l'altra non restano in bilico punta contro punta. */
-    x = cols.length ? any(cols) + (Math.random() - 0.5) * 0.1 * lat.s : -1;
+    /* Triangoli ed esagoni scendono proprio sulla colonna del reticolo; quadrati e cerchi un po' storti. */
+    x = cols.length ? any(cols) + (isLat(kind) ? 0 : (Math.random() - 0.5) * 0.3 * lat.s) : -1;
   } else {
     let tries = 0;
     do { x = R + 4 + Math.random() * Math.max(0, stageW - 2 * R - 8); } while (!free(x) && ++tries < 12);
@@ -1074,7 +1081,7 @@ function physStep(dt, speed) {
   for (const it of game.items) {
     if (it.state !== 'fall') continue;
     it.body.vx = 0;
-    it.body.vy = speed;
+    it.body.vy = it.drop ? Math.max(speed, 420) : speed;
   }
   game.world.step(dt);
   if (game.lat) latticeStep(dt);
@@ -1111,9 +1118,12 @@ function physStep(dt, speed) {
    ogni triangolo della striscia si riconosce dalla x del baricentro, sempre un multiplo di s/2: cella "r:c" con c = 2x/s.
    Le celle intere fra le pareti sono c = 1 … 2k-1. Un esagono copre 6 celle, 3 in una striscia e 3 in quella sopra. */
 const fieldW = () => (game.lat ? game.lat.k * game.lat.s : stageW);
+const isLat = kind => kind === 'tri' || kind === 'hex';
 function latShape(kind) {
   const s = game.lat.s;
   const hh = game.lat.hh;
+  if (kind === 'circ') return { r: s * 0.5 };
+  if (kind === 'sq') return { verts: [[-s / 2, -s / 2], [s / 2, -s / 2], [s / 2, s / 2], [-s / 2, s / 2]] };
   if (kind === 'hex') return { verts: [[-s, 0], [-s / 2, -hh], [s / 2, -hh], [s, 0], [s / 2, hh], [-s / 2, hh]] };
   return { verts: [[-s / 2, hh / 3], [0, -2 * hh / 3], [s / 2, hh / 3]] };
 }
@@ -1128,46 +1138,95 @@ function unsnap(it) {
 function relax() {
   for (const it of game.items) if (it.cells) unsnap(it);
 }
-/* Dove si incastrerebbe una forma ferma, se è quasi al posto giusto: le celle, oppure null. */
-function snapPlace(it) {
+/* La forma poggia su qualcosa: spostata di 3 px in giù entrerebbe nel fondo o in un'altra forma. */
+function resting(b, g = b) {
+  const d = Object.assign({}, g, { y: g.y + 3 });
+  pose(d);
+  return game.world.bodies.some(o => o !== b && o.tag !== 'wall' && (collide(d, o) || []).some(q => q.d > 1));
+}
+/* Una forma del reticolo sta su se poggia come nella realtà: un lato orizzontale sopra il fondo o sopra un'altra forma
+   incastrata, oppure tutti e due i lati in basso, a destra e a sinistra (come un cuneo). Oppure poggia su un quadrato,
+   un cerchio o una forma rimasta libera. */
+function latHeld(it, cells, g) {
+  const occ = game.lat.occ;
+  const mine = new Set(cells);
+  const other = k => !mine.has(k) && occ.has(k) && occ.get(k) !== it;
+  let left = false;
+  let right = false;
+  for (const k of cells) {
+    const [r, c] = k.split(':').map(Number);
+    if ((c - r) % 2 !== 0) {
+      if (r === 0 || other(`${r - 1}:${c}`)) return true;
+    } else {
+      left = left || other(`${r}:${c - 1}`);
+      right = right || other(`${r}:${c + 1}`);
+    }
+  }
+  if (left && right) return true;
+  const d = Object.assign({}, g, { y: g.y + 3 });
+  pose(d);
+  return game.world.bodies.some(o => o !== it.body && o.item && !o.item.cells && !o.kin && (collide(d, o) || []).some(q => q.d > 1));
+}
+/* Il posto del reticolo più vicino dove la forma sta tutta libera e appoggiata: { x, y, a, cells } oppure null.
+   I triangoli possono anche girarsi (punta in su o in giù), se così trovano posto. */
+function bestPlace(it, wide = 1) {
   const L = game.lat;
   const b = it.body;
   const step = Math.PI / 3;
-  const n = Math.round(b.a / step);
-  if (Math.abs(b.a - n * step) > 0.15) return null;
-  let x;
-  let y;
-  let cells;
+  const n0 = Math.round(b.a / step);
+  const rows = Math.ceil(stageH / L.hh) + 2;
+  const near = (x, y) => Math.abs(x - b.x) <= 1.6 * wide * L.s && Math.abs(y - b.y) <= 2.2 * wide * L.hh;
+  const cand = [];
   if (it.kind === 'hex') {
-    const m = Math.round((stageH - b.y) / L.hh);
-    if (m < 1) return null;
-    const c2 = Math.round((2 * b.x / L.s - m) / 2) * 2 + m;
-    if (c2 < 2 || c2 > 2 * L.k - 2) return null;
-    x = c2 * L.s / 2;
-    y = stageH - m * L.hh;
-    cells = [m - 1, m].flatMap(r => [c2 - 1, c2, c2 + 1].map(c => `${r}:${c}`));
+    for (let m = 1; m <= rows; m++) {
+      const y = stageH - m * L.hh;
+      for (let c2 = 2; c2 <= 2 * L.k - 2; c2++) {
+        if ((c2 - m) % 2 !== 0 || !near(c2 * L.s / 2, y)) continue;
+        cand.push({ x: c2 * L.s / 2, y, a: n0 * step, turn: 0, cells: [m - 1, m].flatMap(r => [c2 - 1, c2, c2 + 1].map(c => `${r}:${c}`)) });
+      }
+    }
   } else {
-    const up = Math.abs(n) % 2 === 0;
-    const lift = up ? L.hh / 3 : 2 * L.hh / 3;
-    const r = Math.round((stageH - lift - b.y) / L.hh);
-    if (r < 0) return null;
-    const par = up ? r + 1 : r;
-    const c2 = Math.round((2 * b.x / L.s - par) / 2) * 2 + par;
-    if (c2 < 1 || c2 > 2 * L.k - 1) return null;
-    x = c2 * L.s / 2;
-    y = stageH - r * L.hh - lift;
-    cells = [`${r}:${c2}`];
+    for (let r = 0; r <= rows; r++) {
+      for (let c2 = 1; c2 <= 2 * L.k - 1; c2++) {
+        const up = (c2 - r) % 2 !== 0;
+        const y = stageH - r * L.hh - (up ? L.hh / 3 : 2 * L.hh / 3);
+        if (!near(c2 * L.s / 2, y)) continue;
+        /* La rotazione più corta che porta la punta nel verso giusto. */
+        const n = Math.abs(n0) % 2 === (up ? 0 : 1) ? n0 : n0 + 1;
+        cand.push({ x: c2 * L.s / 2, y, a: n * step, turn: n === n0 ? 0 : 1, cells: [`${r}:${c2}`] });
+      }
+    }
   }
-  /* Una calamita leggera: la forma ferma scivola al posto giusto, se ci è vicina e se lì non c'è già un'altra forma. */
-  if (Math.abs(x - b.x) > L.s / 2 + 1 || Math.abs(y - b.y) > 0.2 * L.hh || cells.some(k => L.occ.has(k))) return null;
-  const g = Object.assign({}, b, { x, y, a: n * step });
-  pose(g);
-  for (const o of game.world.bodies) {
-    if (o === b || o.fixed) continue;
-    const hit = collide(g, o);
-    if (hit && hit.some(q => q.d > 2)) return null;
+  for (const p of cand) p.d = Math.hypot(p.x - b.x, p.y - b.y) + p.turn * 0.3 * L.s;
+  cand.sort((p, q) => p.d - q.d);
+  for (const p of cand) {
+    if (p.cells.some(k => L.occ.has(k))) continue;
+    const g = Object.assign({}, b, { x: p.x, y: p.y, a: p.a });
+    pose(g);
+    if (!latHeld(it, p.cells, g)) continue;
+    if (game.world.bodies.some(o => o !== b && o.maxX > g.minX && g.maxX > o.minX && o.maxY > g.minY && g.maxY > o.minY &&
+      (collide(g, o) || []).some(q => q.d > 2))) continue;
+    return p;
   }
-  return { x, y, a: n * step, cells };
+  return null;
+}
+/* Clic! La forma si blocca nel suo posto del reticolo e ci scivola in un attimo. */
+function magnet(it, wide) {
+  const p = bestPlace(it, wide);
+  if (!p) return false;
+  const b = it.body;
+  b.kin = false;
+  b.vx = b.vy = b.w = 0;
+  b.lock = true;
+  b.moving = false;
+  b.sleep = false;
+  it.state = 'floor';
+  it.drop = false;
+  it.calm = 0;
+  it.slide = { x0: b.x, y0: b.y, a0: b.a, x: p.x, y: p.y, a: p.a, t: 0, dur: 0.12 + Math.hypot(p.x - b.x, p.y - b.y) / 1500 };
+  it.cells = p.cells;
+  for (const k of p.cells) game.lat.occ.set(k, it);
+  return true;
 }
 function latticeStep(dt) {
   const L = game.lat;
@@ -1178,7 +1237,7 @@ function latticeStep(dt) {
     if (it.slide) {
       /* Incastrata, la forma è bloccata e scivola al suo posto in un attimo. */
       const m = it.slide;
-      m.t = Math.min(1, m.t + dt / 0.25);
+      m.t = Math.min(1, m.t + dt / m.dur);
       const e = m.t * m.t * (3 - 2 * m.t);
       b.x = m.x0 + (m.x - m.x0) * e;
       b.y = m.y0 + (m.y - m.y0) * e;
@@ -1192,33 +1251,27 @@ function latticeStep(dt) {
       }
       continue;
     }
-    if (it.cells || it.state !== 'floor') continue;
-    /* Si incastra una forma quasi ferma da un attimo. */
-    const slow = b.sleep || Math.hypot(b.vx, b.vy) + Math.abs(b.w) * b.r < 25;
+    if (it.cells || it.state !== 'floor' || !isLat(it.kind)) continue;
+    /* Una forma rimasta libera (per esempio caduta su un quadrato) prova di nuovo la calamita appena rallenta. */
+    const slow = b.sleep || Math.hypot(b.vx, b.vy) + Math.abs(b.w) * b.r < 60;
     it.calm = slow ? (it.calm || 0) + dt : 0;
-    if (it.calm < 0.25) continue;
-    const p = snapPlace(it);
-    if (!p) continue;
-    b.vx = b.vy = b.w = 0;
-    b.lock = true;
-    b.moving = false;
-    it.slide = { x0: b.x, y0: b.y, a0: b.a, x: p.x, y: p.y, a: p.a, t: 0 };
-    it.cells = p.cells;
-    for (const k of p.cells) L.occ.set(k, it);
+    if (it.calm < 0.1) continue;
+    it.calm = 0;
+    magnet(it, 2.5);
   }
-  /* Ogni tanto: una forma incastrata che non poggia più su niente (quella sotto si è spostata) si sblocca e cade. */
+  /* Spesso: una forma incastrata che non poggia più su niente (hanno tolto quella sotto) si sblocca
+     e scende dritta, veloce, finché la calamita la blocca di nuovo più in basso. */
   L.check = (L.check || 0) + dt;
-  if (L.check > 0.3) {
+  if (L.check > 0.08) {
     L.check = 0;
     for (const it of game.items) {
-      if (!it.cells || it.slide) continue;
-      const g = Object.assign({}, it.body, { y: it.body.y + 3 });
-      pose(g);
-      const held = game.world.bodies.some(o => o !== it.body && o.tag !== 'wall' && (collide(g, o) || []).some(q => q.d > 1));
-      if (!held) {
-        unsnap(it);
-        it.calm = 0;
-      }
+      if (!it.cells || it.slide || latHeld(it, it.cells, it.body)) continue;
+      unsnap(it);
+      it.calm = 0;
+      it.state = 'fall';
+      it.drop = true;
+      it.body.kin = true;
+      it.body.sleep = false;
     }
   }
   /* Una striscia conta quando tutte le sue forme sono arrivate al loro posto. */
@@ -1256,7 +1309,6 @@ function clearPieces(gone, mult, msg) {
   }
   game.items = game.items.filter(it => it.state !== 'gone');
   game.world.wakeAll();
-  relax();
   const pts = 15 * game.level * gone.length * mult;
   game.score += pts;
   renderHud();
@@ -1457,7 +1509,6 @@ function goodPair(a, b, pair, both) {
     if (game.world) game.world.remove(it.body);
   }
   if (game.world) game.world.wakeAll();
-  if (game.lat) relax();
   game.items = game.items.filter(it => it.state !== 'gone');
   sparkle(nounNode(a, b));
   sfx.good();
