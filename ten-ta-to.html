@@ -2,7 +2,7 @@
 <html lang="it" data-game="ten-ta-to">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-f2aoF5xf5DlPiNjR3D48HUxBU3sUeREqmPwuXMUvhNM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kNJ+pe9GUFn3xXDA/3KldGqsDYec0Abr2rfBuqHP6xY=' 'sha256-T15ySZINK3cnTHVDjebDV1M/8q7wunKoL03YCBTES2g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://czhry.goatcounter.com; connect-src 'self' https://czhry.goatcounter.com; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b3364a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -351,9 +351,10 @@ function explain(w) {
   return T('Neutro: da memorizzare.');
 }
 
-/* Difficoltà: secondi per cadere dall'alto a terra, secondi fra due parole, punti. */
+/* Difficoltà: secondi per cadere dall'alto a terra, secondi fra due parole, punti.
+   step = quanto accelera a ogni livello; slow = quanto più lente sono Forme e Incastri. */
 const MODES = {
-  1: { fall: 15, gap: 1.4, minGap: 0.7, sameRoot: true, meaning: false, mult: 1 },
+  1: { fall: 19, gap: 1.8, minGap: 0.9, step: 0.6, minFall: 8, slow: { forme: 1.25, incastri: 1.6 }, sameRoot: true, meaning: false, mult: 1 },
   2: { fall: 12, gap: 1.1, minGap: 0.55, sameRoot: false, meaning: false, mult: 1.5 },
   3: { fall: 13, gap: 1.1, minGap: 0.55, sameRoot: false, meaning: true, mult: 2 }
 };
@@ -415,8 +416,9 @@ new ResizeObserver(() => {
   }
 }).observe(ui.stage);
 
-const fallSeconds = () => Math.max(5, game.mode.fall - 0.9 * (game.level - 1));
-const spawnGap = () => Math.max(game.mode.minGap, game.mode.gap - 0.13 * (game.level - 1));
+const slowBy = () => (game.mode.slow && game.mode.slow[game.s.variant]) || 1;
+const fallSeconds = () => slowBy() * Math.max(game.mode.minFall || 5, game.mode.fall - (game.mode.step || 0.9) * (game.level - 1));
+const spawnGap = () => slowBy() * Math.max(game.mode.minGap, game.mode.gap - 0.13 * (game.level - 1));
 const rowH = () => (game.tileH || 48) + 4;
 /* Si perde quando la pila arriva in cima al campo. */
 const maxRows = () => Math.max(2, Math.floor((stageH - 8) / rowH()));
